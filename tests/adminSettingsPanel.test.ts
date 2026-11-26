@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { readAdminSDKSource } from "./helpers/sdkSource.ts";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
@@ -43,8 +44,7 @@ const diffModalSource = readFileSync(
   "utf8"
 );
 // Wire shapes live in the generated contract; the admin module aliases them.
-const apiSource = readFileSync(new URL("../node_modules/@91/client/src/admin.ts", import.meta.url), "utf8") +
-  readFileSync(new URL("../node_modules/@91/client/src/contract.ts", import.meta.url), "utf8");
+const apiSource = readAdminSDKSource();
 const adminCss = readFileSync(
   new URL("../src/styles/admin.css", import.meta.url),
   "utf8"
@@ -96,33 +96,24 @@ test("configuration panel groups typed fields from the real YAML document", () =
   assert.match(apiSource, /nightlyTimezone: string/);
 });
 
-test("media generation exposes three independent global concurrency controls", () => {
+test("media generation exposes one unified global concurrency control", () => {
   assert.match(pageSource, /id: "config-preview"/);
   assert.match(pageSource, /title="媒体生成"/);
-  assert.match(pageSource, /控制视频资源生成的并发数，请根据服务器性能和网盘 API 风控调整，如果性能允许推荐 1-3-1/);
-  for (const label of ["封面并发", "预览并发", "视频指纹并发"]) {
-    assert.ok(pageSource.includes(`label: "${label}"`));
-  }
-  for (const field of ["thumbnailConcurrency", "previewConcurrency", "fingerprintConcurrency"]) {
-    assert.ok(configYamlSource.includes(`${field}: number`));
-    assert.ok(apiSource.includes(`${field}: number`));
-  }
-  assert.doesNotMatch(pageSource, /单盘预览并发|封面与预览总并发|PREVIEW_CONCURRENCY_OPTIONS/);
-  assert.match(pageSource, /GENERATION_CONCURRENCY_OPTIONS\.map/);
-  assert.match(configYamlSource, /\["thumbnailConcurrency", "generation", "thumbnail_concurrency"\]/);
+  assert.match(pageSource, /label="生成并发"/);
+  assert.ok(configYamlSource.includes("generationConcurrency: number"));
+  assert.doesNotMatch(configYamlSource, /thumbnailConcurrency|previewConcurrency|fingerprintConcurrency/);
+  assert.doesNotMatch(pageSource, /封面并发|预览并发|视频指纹并发|单盘预览并发|封面与预览总并发|PREVIEW_CONCURRENCY_OPTIONS/);
+  assert.match(pageSource, /<select[\s\S]*?id="generationConcurrency"[\s\S]*?GENERATION_CONCURRENCY_OPTIONS\.map/);
+  assert.match(configYamlSource, /\["generationConcurrency", "generation", "concurrency"\]/);
   assert.match(adminCss, /\.admin-config-picker-field--concurrency\s*\{/);
 });
 
-test("media generation uses one column on mobile and three concurrency columns on desktop", () => {
-  assert.match(
-    pageSource,
-    /const GENERATION_FIELDS = \[\s*\{\s*field: "thumbnailConcurrency",[\s\S]*?field: "previewConcurrency",[\s\S]*?field: "fingerprintConcurrency",/
-  );
+test("media generation uses one column on mobile and three columns on desktop", () => {
   const mediaSection = pageSource.slice(
     pageSource.indexOf('activeSection === "config-preview"'),
     pageSource.indexOf('<TelegramSettingsSection')
   );
-  assert.match(mediaSection, /GENERATION_FIELDS\.map[\s\S]*?label="预览视频"/);
+  assert.match(mediaSection, /label="生成并发"[\s\S]*?label="预览视频"[\s\S]*?<GPUAccelerationSettings/);
   assert.match(
     adminCss,
     /#config-preview \.admin-config-section__body\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/s
@@ -478,7 +469,7 @@ test("compact configuration rows stay inline on mobile", () => {
 
   assert.match(markup, /class="admin-config-row admin-config-row--inline"/);
   assert.match(pageSource, /label="启动时间"[\s\S]*?layout="inline"/);
-  assert.match(pageSource, /label=\{label\}[\s\S]*?layout="inline"/);
+  assert.match(pageSource, /label="生成并发"[\s\S]*?layout="inline"/);
   assert.match(
     adminCss,
     /@media \(max-width: 768px\)[\s\S]*?\.admin-config-row--inline\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto;[^}]*align-items:\s*center;/s

@@ -157,6 +157,7 @@ export default function HomePage() {
           {hasActiveFilter ? (
             <SortToolbar
               sort={searchSort}
+              showRelevance={hasActiveSearch}
               sortDisabled={homeFeed.initialLoading}
               onSortChange={handleSearchSortChange}
             />

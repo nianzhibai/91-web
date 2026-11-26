@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { readAdminSDKSource } from "./helpers/sdkSource.ts";
 
 const drivesPageSource = readFileSync(
   new URL("../src/admin/DrivesPage.tsx", import.meta.url),
@@ -82,10 +83,7 @@ const loginCss = readFileSync(
   new URL("../src/styles/login.css", import.meta.url),
   "utf8"
 );
-const apiSource = readFileSync(
-  new URL("../node_modules/@91/client/src/admin.ts", import.meta.url),
-  "utf8"
-);
+const apiSource = readAdminSDKSource();
 const constantsSource = readFileSync(
   new URL("../src/admin/drive/constants.ts", import.meta.url),
   "utf8"
@@ -334,7 +332,7 @@ test("p115 drive form supports qr login and manual cookie fallback", () => {
   assert.match(driveFormSource, /<DriveQRLogin/);
   assert.match(driveQRLoginSource, /"p115"/);
   assert.match(driveQRLoginSource, /<span className="admin-form__label">扫码登录<\/span>/);
-  assert.match(apiSource, /request<DriveLoginSession>\("\/drive-logins", \{ method: "POST", body: JSON\.stringify\(\{ kind \}\)/);
+  assert.match(apiSource, /request<DriveLoginSession>\("\/drive-logins", \{\s*method: "POST",\s*body: JSON\.stringify\(\{ kind \}\)/);
 
   const match =
     /case "p115":\s*return \[([\s\S]*?)\];\s*case "p123":/.exec(
@@ -350,7 +348,7 @@ test("quark drive form supports qr login and manual cookie fallback", () => {
   assert.match(driveFormSource, /<DriveQRLogin/);
   assert.match(driveQRLoginSource, /"quark"/);
   assert.match(driveQRLoginSource, /<span className="admin-form__label">扫码登录<\/span>/);
-  assert.match(apiSource, /request<DriveLoginSession>\("\/drive-logins", \{ method: "POST", body: JSON\.stringify\(\{ kind \}\)/);
+  assert.match(apiSource, /request<DriveLoginSession>\("\/drive-logins", \{\s*method: "POST",\s*body: JSON\.stringify\(\{ kind \}\)/);
 
   const match =
     /case "quark":\s*return \[([\s\S]*?)\];\s*case "p115":/.exec(
@@ -393,7 +391,7 @@ test("guangyapan drive form exposes qr login and token fields", () => {
   assertDriveTypeOption("guangyapan", "光鸭网盘");
   assert.match(driveFormSource, /<DriveQRLogin/);
   assert.match(driveQRLoginSource, /"guangyapan"/);
-  assert.match(apiSource, /request<DriveLoginSession>\("\/drive-logins", \{ method: "POST", body: JSON\.stringify\(\{ kind \}\)/);
+  assert.match(apiSource, /request<DriveLoginSession>\("\/drive-logins", \{\s*method: "POST",\s*body: JSON\.stringify\(\{ kind \}\)/);
 
   const match =
     /case "guangyapan":\s*return \[([\s\S]*?)\];\s*case "onedrive":/.exec(
@@ -1336,4 +1334,10 @@ test("drive skip directory selections auto-save without polling away local edits
 test("drive cards label fingerprint count as video fingerprint count", () => {
   assert.match(driveComponentsSource, /视频指纹数 \(就绪\/失败\)/);
   assert.doesNotMatch(driveComponentsSource, />指纹数 \(就绪\/失败\)</);
+});
+
+test("drive generation parallelism offers a plain default and explains it in the tooltip", () => {
+  assert.match(driveComponentsSource, /<option value="0">默认<\/option>/);
+  assert.match(driveComponentsSource, /title="同时生成资源的视频数；默认按来源类型（云盘 1，本地来源只受全局名额限制），立即生效"/);
+  assert.doesNotMatch(driveComponentsSource, /LOCAL_GENERATION_KINDS/);
 });

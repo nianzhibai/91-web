@@ -1,4 +1,6 @@
-import { Activity } from "lucide-react";
+import { useState } from "react";
+import { Activity, ChevronDown } from "lucide-react";
+import { useToast } from "@/components/ToastContext";
 import * as api from "../api";
 import { DriveGenerationActions } from "./DriveGenerationActions";
 import {
@@ -66,23 +68,71 @@ export function DriveCardMetrics({ d }: { d: api.AdminDrive }) {
   );
 }
 
+const DRIVE_PARALLELISM_OPTIONS = ["1", "2", "3", "4", "5"] as const;
+
 export function DriveGenerationPanel({
   d,
   runtimeLoading = false,
   countsLoading = false,
   onGenerationUpdated,
+  onParallelismSaved,
 }: {
   d: api.AdminDrive;
   runtimeLoading?: boolean;
   countsLoading?: boolean;
   onGenerationUpdated: () => void;
+  onParallelismSaved?: (saved: api.DriveConfigSaveResult & { generationParallelism: number }) => void;
 }) {
+  const { show } = useToast();
+  const [savingParallelism, setSavingParallelism] = useState(false);
+  const parallelism = d.generationParallelism ?? 0;
+
+  async function handleParallelismChange(next: number) {
+    if (savingParallelism || next === parallelism) return;
+    setSavingParallelism(true);
+    try {
+      const saved = await api.setDriveGenerationParallelism(d.id, next);
+      onParallelismSaved?.(saved);
+      show(
+        next === 0 ? "已恢复默认生成并发" : `单盘生成并发已设为 ${next}`,
+        "success"
+      );
+    } catch (error) {
+      show(error instanceof Error ? error.message : "设置生成并发失败", "error");
+    } finally {
+      setSavingParallelism(false);
+    }
+  }
+
   return (
     <div className="admin-detail-card">
       <header className="admin-detail-card__title">
         <div className="admin-detail-card__title-left">
           <Activity size={16} />
           <span>生成状态</span>
+        </div>
+        <div
+          className="admin-drive-parallelism"
+          title="同时生成资源的视频数；默认按来源类型（云盘 1，本地来源只受全局名额限制），立即生效"
+        >
+          <span className="admin-drive-parallelism__label" aria-hidden="true">生成并发</span>
+          <div className="admin-form-select-wrap admin-drive-parallelism__select-wrap">
+            <select
+              className="admin-form-select admin-drive-parallelism__select"
+              aria-label="单盘生成并发"
+              value={String(parallelism)}
+              disabled={savingParallelism}
+              onChange={(event) => void handleParallelismChange(Number(event.target.value))}
+            >
+              <option value="0">默认</option>
+              {DRIVE_PARALLELISM_OPTIONS.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
+            </select>
+            <ChevronDown size={14} className="admin-form-select__icon" aria-hidden="true" />
+          </div>
         </div>
       </header>
 

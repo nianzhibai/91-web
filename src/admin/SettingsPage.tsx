@@ -92,20 +92,6 @@ const GENERATION_CONCURRENCY_OPTIONS = Array.from(
   { length: MAX_GENERATION_CONCURRENCY - MIN_GENERATION_CONCURRENCY + 1 },
   (_, index) => MIN_GENERATION_CONCURRENCY + index
 );
-const GENERATION_FIELDS = [
-  {
-    field: "thumbnailConcurrency",
-    label: "封面并发",
-  },
-  {
-    field: "previewConcurrency",
-    label: "预览并发",
-  },
-  {
-    field: "fingerprintConcurrency",
-    label: "视频指纹并发",
-  },
-] as const;
 const CONFIG_FIELD_COUNT = Object.keys(DEFAULT_DRAFT).length;
 
 const SECTION_META: Array<{
@@ -248,12 +234,10 @@ export function SettingsPage() {
   dirtyRef.current = dirty;
   const timeValid = isValidStartTime(draft.nightlyStartTime);
   const timezoneValid = isValidTimezone(draft.nightlyTimezone);
-  const generationConcurrencyValid = GENERATION_FIELDS.every(
-    ({ field }) =>
-      Number.isInteger(draft[field]) &&
-      draft[field] >= MIN_GENERATION_CONCURRENCY &&
-      draft[field] <= MAX_GENERATION_CONCURRENCY
-  );
+  const generationConcurrencyValid =
+    Number.isInteger(draft.generationConcurrency) &&
+    draft.generationConcurrency >= MIN_GENERATION_CONCURRENCY &&
+    draft.generationConcurrency <= MAX_GENERATION_CONCURRENCY;
   const timezoneIsBuiltIn = NIGHTLY_TIMEZONE_OPTIONS.some(
     (timezone) => timezone === draft.nightlyTimezone
   );
@@ -710,43 +694,40 @@ export function SettingsPage() {
                   index="02"
                   icon={<Film size={16} />}
                   title="媒体生成"
-                  description="控制视频资源生成的并发数，请根据服务器性能和网盘 API 风控调整，如果性能允许推荐 1-3-1"
+                  description="控制视频资源生成并发"
                 >
-                  {GENERATION_FIELDS.map(({ field, label }) => (
-                    <SettingsRow
-                      key={field}
-                      label={label}
-                      htmlFor={field}
-                      layout="inline"
-                    >
-                      <div className="admin-config-control admin-config-control--picker">
-                        <div
-                          className={`admin-config-picker-field admin-config-picker-field--concurrency${
-                            controlsDisabled ? " is-disabled" : ""
-                          }`}
+                  <SettingsRow
+                    label="生成并发"
+                    htmlFor="generationConcurrency"
+                    layout="inline"
+                  >
+                    <div className="admin-config-control admin-config-control--picker">
+                      <div
+                        className={`admin-config-picker-field admin-config-picker-field--concurrency${
+                          controlsDisabled ? " is-disabled" : ""
+                        }`}
+                      >
+                        <span className="admin-config-picker-field__value" aria-hidden="true">
+                          {draft.generationConcurrency}
+                        </span>
+                        <select
+                          id="generationConcurrency"
+                          value={draft.generationConcurrency}
+                          disabled={controlsDisabled}
+                          aria-invalid={!generationConcurrencyValid}
+                          onChange={(event) =>
+                            updateVisualField("generationConcurrency", Number(event.target.value))
+                          }
                         >
-                          <span className="admin-config-picker-field__value" aria-hidden="true">
-                            {draft[field]}
-                          </span>
-                          <select
-                            id={field}
-                            value={draft[field]}
-                            disabled={controlsDisabled}
-                            aria-invalid={!generationConcurrencyValid}
-                            onChange={(event) =>
-                              updateVisualField(field, Number(event.target.value))
-                            }
-                          >
-                            {GENERATION_CONCURRENCY_OPTIONS.map((concurrency) => (
-                              <option key={concurrency} value={concurrency}>
-                                {concurrency}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                          {GENERATION_CONCURRENCY_OPTIONS.map((concurrency) => (
+                            <option key={concurrency} value={concurrency}>
+                              {concurrency}
+                            </option>
+                          ))}
+                        </select>
                       </div>
-                    </SettingsRow>
-                  ))}
+                    </div>
+                  </SettingsRow>
                   <SettingsRow
                     label="预览视频"
                     labelID="preview-enabled-label"
