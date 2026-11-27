@@ -54,13 +54,14 @@ function initialAutoRefreshPreference() {
 }
 
 const levelLabels: Record<api.AdminLogLevel, string> = {
+  debug: "DEBUG",
   info: "INFO",
-  warning: "WARN",
+  warn: "WARN",
   error: "ERROR",
 };
 
 const sourceLabels: Record<api.AdminLogSource, string> = {
-  application: "应用",
+  app: "应用",
   http: "访问",
 };
 
@@ -69,7 +70,7 @@ const sourceOptions: Array<{
   label: string;
 }> = [
   { value: "", label: "ALL" },
-  { value: "application", label: "应用" },
+  { value: "app", label: "应用" },
   { value: "http", label: "访问" },
 ];
 
@@ -78,10 +79,19 @@ const levelOptions: Array<{
   label: string;
 }> = [
   { value: "", label: "ALL" },
+  { value: "debug", label: "DEBUG" },
   { value: "info", label: "INFO" },
-  { value: "warning", label: "WARN" },
+  { value: "warn", label: "WARN" },
   { value: "error", label: "ERROR" },
 ];
+
+const statusOptions = [
+  { value: "", label: "ALL" },
+  { value: "2xx", label: "2xx" },
+  { value: "3xx", label: "3xx" },
+  { value: "4xx", label: "4xx" },
+  { value: "5xx", label: "5xx" },
+] as const;
 
 const methodOptions: Array<{
   value: api.AdminLogMethod | "";
@@ -97,18 +107,16 @@ const methodOptions: Array<{
   { value: "HEAD", label: "HEAD" },
 ];
 
-type ParsedHTTPAccessLog = {
+type StructuredHTTPAccessLog = {
   requestId?: string;
   method: string;
   path: string;
+  route?: string;
   remote: string;
   status: number;
   bytes: number;
   elapsed: string;
 };
-
-const httpAccessPattern =
-  /^(?:\[([^\]]+)\]\s+)?"([A-Z]+)\s+(\S+)\s+HTTP\/[^\"]+"\s+from\s+(.+?)\s+-\s+([1-5]\d{2})\s+(\d+)B\s+in\s+(.+)$/;
 
 function formatTimestamp(value: string) {
   const date = new Date(value);
@@ -120,11 +128,47 @@ function formatTimestamp(value: string) {
   ].join(" ");
 }
 
+export function formatDurationMs(ms: number) {
+  if (!Number.isFinite(ms) || ms < 0) return "-";
+  if (ms < 1) return `${Math.round(ms * 1000)}µs`;
+  if (ms < 1000) return `${ms.toFixed(ms < 10 ? 2 : 1)}ms`;
+  return `${(ms / 1000).toFixed(2)}s`;
+}
+
+function formatAttrs(attrs?: Record<string, unknown>) {
+  if (!attrs) return "";
+  const keys = Object.keys(attrs).sort();
+  if (keys.length === 0) return "";
+  return keys
+    .map((key) => {
+      const val = attrs[key];
+      const rendered = typeof val === "string" ? (/\s/.test(val) ? JSON.stringify(val) : val) : JSON.stringify(val);
+      return `${key}=${rendered}`;
+    })
+    .join(" ");
+}
+
 function formatRawLine(entry: api.AdminLogEntry) {
-  const context = contextKeys.filter((key) => entry[key]).map((key) => `${key}=${JSON.stringify(entry[key])}`).join(" ");
-  const error = entry.error ? ` error=${entry.error}` : "";
-  const stack = entry.stack ? `\n${entry.stack}` : "";
-  return `${formatTimestamp(entry.timestamp)} [${levelLabels[entry.level]}] [${entry.source}] ${context ? `${context} ` : ""}${entry.message}${error}${stack}`;
+  const parts: string[] = [
+    formatTimestamp(entry.timestamp),
+    `[${levelLabels[entry.level]}]`,
+    `[${entry.source}]`,
+  ];
+  if (entry.http) {
+    parts.push(
+      `${entry.http.method} ${entry.http.path} ${entry.http.status} ${entry.http.bytes}B ${formatDurationMs(entry.http.durationMs)}`
+    );
+    if (entry.http.remote) parts.push(`remote=${entry.http.remote}`);
+  }
+  for (const key of contextKeys) {
+    if (entry[key]) parts.push(`${key}=${JSON.stringify(entry[key])}`);
+  }
+  if (entry.message) parts.push(entry.message);
+  const attrsText = formatAttrs(entry.attrs);
+  if (attrsText) parts.push(attrsText);
+  if (entry.error) parts.push(`error=${entry.error}`);
+  const line = parts.join(" ");
+  return entry.stack ? `${line}\n${entry.stack}` : line;
 }
 
 function formatByteCount(value: number) {
@@ -139,80 +183,76 @@ function formatByteCount(value: number) {
   return `${(bytes / 1024 ** 3).toFixed(bytes < 10 * 1024 ** 3 ? 1 : 0)} GB`;
 }
 
-export function parseHTTPAccessLog(message: string): ParsedHTTPAccessLog | null {
-  const match = message.match(httpAccessPattern);
-  if (!match) return null;
-
-  let requestPath = match[3];
-  try {
-    const requestURL = new URL(match[3]);
-    requestPath = `${requestURL.pathname}${requestURL.search}`;
-  } catch {
-    // Keep the original target when a proxy emits an origin-form URL.
-  }
-
-  return {
-    requestId: match[1] || undefined,
-    method: match[2],
-    path: requestPath,
-    remote: match[4],
-    status: Number(match[5]),
-    bytes: Number(match[6]),
-    elapsed: match[7],
-  };
-}
-
 export function structuredHTTPAccessLog(
   entry: api.AdminLogEntry
-): ParsedHTTPAccessLog | null {
-  if (entry.source !== "http") return null;
-  const fallback = parseHTTPAccessLog(entry.message);
-  const method = entry.method ?? fallback?.method;
-  const path = entry.path ?? fallback?.path;
-  const status = entry.status ?? fallback?.status;
-  if (!method || !path || status === undefined) return fallback;
+): StructuredHTTPAccessLog | null {
+  if (entry.source !== "http" || !entry.http) return null;
   return {
-    requestId: entry.requestId ?? fallback?.requestId,
-    method,
-    path,
-    remote: entry.remote ?? fallback?.remote ?? "-",
-    status,
-    bytes: entry.bytes ?? fallback?.bytes ?? 0,
-    elapsed: entry.elapsed ?? fallback?.elapsed ?? "-",
+    requestId: entry.requestId,
+    method: entry.http.method,
+    path: entry.http.path,
+    route: entry.http.route,
+    remote: entry.http.remote || "-",
+    status: entry.http.status,
+    bytes: entry.http.bytes,
+    elapsed: formatDurationMs(entry.http.durationMs),
   };
 }
 
 export type RuntimeLogViewFilters = {
   source: api.AdminLogSource | "";
   level: api.AdminLogLevel | "";
+  component?: string;
   method: api.AdminLogMethod | "";
+  status?: string;
   query: string;
 };
+
+function matchesStatusFilter(status: number | undefined, filter: string) {
+  if (!filter) return true;
+  if (status === undefined) return false;
+  if (/^[2-5]xx$/i.test(filter)) {
+    return Math.floor(status / 100) === Number(filter[0]);
+  }
+  return status === Number(filter);
+}
 
 export function filterRuntimeLogEntries(
   entries: api.AdminLogEntry[],
   filters: RuntimeLogViewFilters
 ) {
   const query = filters.query.trim().toLowerCase();
+  const component = filters.component?.trim().toLowerCase() ?? "";
+  const statusFilter = filters.status?.trim() ?? "";
   return entries.filter((entry) => {
     if (filters.source && entry.source !== filters.source) return false;
     if (filters.level && entry.level !== filters.level) return false;
-    if (filters.method && entry.method !== filters.method) return false;
+    if (component && (entry.component ?? "").toLowerCase() !== component) return false;
+    if (filters.method && entry.http?.method !== filters.method) return false;
+    if (statusFilter && !matchesStatusFilter(entry.http?.status, statusFilter)) return false;
     if (!query) return true;
 
     const searchableText = [
       entry.timestamp,
       entry.source,
       entry.level,
-      entry.method,
-      entry.status,
-      entry.path,
-      entry.remote,
-      entry.bytes,
-      entry.elapsed,
+      entry.http?.method,
+      entry.http?.status,
+      entry.http?.path,
+      entry.http?.route,
+      entry.http?.remote,
+      entry.http?.bytes,
       entry.requestId,
-      entry.taskId, entry.component, entry.driveId, entry.videoId, entry.fileId, entry.stage, entry.error, entry.stack,
+      entry.taskId,
+      entry.component,
+      entry.driveId,
+      entry.videoId,
+      entry.fileId,
+      entry.stage,
+      entry.error,
+      entry.stack,
       entry.message,
+      entry.attrs ? JSON.stringify(entry.attrs) : undefined,
     ]
       .filter((value) => value !== undefined)
       .join(" ")
@@ -251,6 +291,8 @@ export function LogsPage() {
   const routeActive = useAdminRouteActive();
   const [source, setSource] = useState<api.AdminLogSource | "">("");
   const [level, setLevel] = useState<api.AdminLogLevel | "">("");
+  const [component, setComponent] = useState("");
+  const [status, setStatus] = useState("");
   const [method, setMethod] = useState<api.AdminLogMethod | "">("");
   const [search, setSearch] = useState("");
   const [downloading, setDownloading] = useState(false);
@@ -279,11 +321,14 @@ export function LogsPage() {
   const filters = useMemo<api.AdminLogFilters>(() => ({
     source: source || undefined,
     level: level || undefined,
+    component: component || undefined,
+    status: status || undefined,
     method: method || undefined,
     query: serverSearch,
-  }), [source, level, method, serverSearch]);
+  }), [source, level, component, status, method, serverSearch]);
   const {
     snapshot,
+    meta,
     loading,
     refreshing,
     error,
@@ -305,12 +350,14 @@ export function LogsPage() {
       filterRuntimeLogEntries(bufferedEntries, {
         source,
         level,
+        component,
+        status,
         method,
         query: deferredSearch,
       }),
-    [bufferedEntries, deferredSearch, level, method, source]
+    [bufferedEntries, component, deferredSearch, level, method, source, status]
   );
-  const filterViewKey = `${source}\u0000${level}\u0000${method}\u0000${deferredSearch}\u0000${viewingHistory ? snapshot?.entries[0]?.id : "latest"}`;
+  const filterViewKey = `${source}\u0000${level}\u0000${component}\u0000${status}\u0000${method}\u0000${deferredSearch}\u0000${viewingHistory ? snapshot?.entries[0]?.id : "latest"}`;
 
   useLayoutEffect(() => {
     if (!fullscreenActive) return;
@@ -450,8 +497,13 @@ export function LogsPage() {
   }
 
   const activeStructuredFilterCount =
-    Number(Boolean(source)) + Number(Boolean(level)) + Number(Boolean(method));
-  const hasFilters = Boolean(source || level || method || deferredSearch);
+    Number(Boolean(source)) +
+    Number(Boolean(level)) +
+    Number(Boolean(component)) +
+    Number(Boolean(status)) +
+    Number(Boolean(method));
+  const hasFilters = Boolean(source || level || component || status || method || deferredSearch);
+  const availableComponents = meta?.components ?? [];
   const rawVisibleText = useMemo(
     () => entries.map(formatRawLine).join("\n"),
     [entries]
@@ -469,12 +521,16 @@ export function LogsPage() {
             <Banner status="error" title="日志刷新失败" description={error} />
           </div>
         )}
-        {snapshot?.writeHealth?.lastError && (
+        {meta?.writeHealth?.lastError && (
           <div className="admin-log-error" role="alert">
             <Banner
               status="error"
-              title="日志文件写入失败"
-              description={snapshot.writeHealth.lastError}
+              title="日志持久化写入异常"
+              description={
+                meta.writeHealth.droppedWrites > 0
+                  ? `${meta.writeHealth.lastError}（已丢弃 ${meta.writeHealth.droppedWrites} 条）`
+                  : meta.writeHealth.lastError
+              }
             />
           </div>
         )}
@@ -548,6 +604,8 @@ export function LogsPage() {
                   onClick={() => {
                     setSource("");
                     setLevel("");
+                    setComponent("");
+                    setStatus("");
                     setMethod("");
                   }}
                 />
@@ -569,6 +627,21 @@ export function LogsPage() {
               </div>
 
               <div className="admin-log-filter-group">
+                <span className="admin-log-filter-label">状态码</span>
+                <div className="admin-log-filter-chips">
+                  {statusOptions.map((option) => (
+                    <ToggleButton
+                      key={option.value || "all"}
+                      size="sm"
+                      label={option.label}
+                      isPressed={status === option.value}
+                      onPressedChange={() => setStatus(option.value)}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <div className="admin-log-filter-group">
                 <span className="admin-log-filter-label">请求方法</span>
                 <div className="admin-log-filter-chips">
                   {methodOptions.map((option) => (
@@ -582,6 +655,29 @@ export function LogsPage() {
                   ))}
                 </div>
               </div>
+
+              {availableComponents.length > 0 && (
+                <div className="admin-log-filter-group">
+                  <span className="admin-log-filter-label">组件</span>
+                  <div className="admin-log-filter-chips">
+                    <ToggleButton
+                      size="sm"
+                      label="ALL"
+                      isPressed={component === ""}
+                      onPressedChange={() => setComponent("")}
+                    />
+                    {availableComponents.map((name) => (
+                      <ToggleButton
+                        key={name}
+                        size="sm"
+                        label={name}
+                        isPressed={component === name}
+                        onPressedChange={() => setComponent(name)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
 
             </div>
           )}
@@ -629,7 +725,7 @@ export function LogsPage() {
                 icon={<Trash2 size={15} aria-hidden="true" />}
                 label={clearing ? "清空中…" : "清空日志"}
                 isLoading={clearing}
-                isDisabled={clearing || (snapshot?.storageBytes ?? 0) === 0}
+                isDisabled={clearing || (meta ? meta.totalCount === 0 : bufferedEntries.length === 0)}
                 onClick={() => setClearConfirmOpen(true)}
               />
               <Button
@@ -756,6 +852,9 @@ export function LogsPage() {
                                   <span className="admin-log-context">{contextKeys.filter((key) => entry[key]).map((key) => `${key}=${entry[key]}`).join(" ")}</span>
                                 )}
                                 <span className="admin-log-message">{entry.message}{entry.error && `: ${entry.error}`}</span>
+                                {entry.attrs && Object.keys(entry.attrs).length > 0 && (
+                                  <span className="admin-log-context">{formatAttrs(entry.attrs)}</span>
+                                )}
                                 {entry.stack && <details className="admin-log-stack"><summary>错误堆栈</summary><pre>{entry.stack}</pre></details>}
                               </>
                             )}
