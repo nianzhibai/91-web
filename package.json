@@ -9,8 +9,9 @@
     "npm": "^12.2.1"
   },
   "allowScripts": {
+    "@astryxdesign/cli@0.7.17": false,
     "@astryxdesign/core@0.7.17": false,
-    "esbuild@0.28.1": true,
+    "esbuild@0.28.2": true,
     "fsevents@2.3.3": true
   },
   "scripts": {
