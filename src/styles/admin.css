@@ -5228,11 +5228,16 @@ body.admin-mobile-nav-open {
   width: 38px;
   height: 38px;
   border-radius: 6px;
+}
+
+/* Only the ghost buttons take the bar's ink; the primary save button keeps
+ * Astryx's own foreground so its icon stays visible on the filled surface. */
+.admin-config-actions__button[data-variant="ghost"] {
   color: var(--text-strong);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .admin-config-actions__button:hover:not(:disabled) {
+  .admin-config-actions__button[data-variant="ghost"]:hover:not(:disabled) {
     background: var(--text-strong);
     color: var(--bg-page);
   }
