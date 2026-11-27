@@ -5,6 +5,7 @@ import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { HStack } from "@astryxdesign/core/HStack";
+import { Layout, LayoutContent, LayoutFooter } from "@astryxdesign/core/Layout";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { Text } from "@astryxdesign/core/Text";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
@@ -118,79 +119,93 @@ export function VideoInfoPanel({
         }}
         purpose={tagSaving ? "required" : "form"}
         width={480}
+        className="vd-dialog"
       >
-        <VStack gap={4}>
-          <DialogHeader
-            title="选择适用的标签"
-            onOpenChange={tagSaving ? undefined : (open) => { if (!open) closeTagEditor(); }}
-          />
-
-          <div className="vd-tag-editor__grid">
-            {availableTagsLoading ? (
-              <HStack gap={2} align="center" justify="center" className="vd-tag-editor__empty" role="status">
-                <Spinner size="sm" aria-hidden="true" />
-                <Text type="supporting" color="secondary">正在加载标签…</Text>
-              </HStack>
-            ) : availableTagsError ? (
-              <Banner
-                status="error"
-                title={availableTagsError}
-                endContent={
-                  onRetryAvailableTags ? (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      label="重新加载"
-                      onClick={onRetryAvailableTags}
+        {/* Same dialog layout as the delete confirmation: one inset for
+         * header, content and footer. */}
+        <Layout
+          header={
+            <DialogHeader
+              title="选择适用的标签"
+              onOpenChange={tagSaving ? undefined : (open) => { if (!open) closeTagEditor(); }}
+              hasDivider={false}
+            />
+          }
+          content={
+            <LayoutContent>
+              <VStack gap={4}>
+                <div className="vd-tag-editor__grid">
+                  {availableTagsLoading ? (
+                    <HStack gap={2} align="center" justify="center" className="vd-tag-editor__empty" role="status">
+                      <Spinner size="sm" aria-hidden="true" />
+                      <Text type="supporting" color="secondary">正在加载标签…</Text>
+                    </HStack>
+                  ) : availableTagsError ? (
+                    <Banner
+                      status="error"
+                      title={availableTagsError}
+                      endContent={
+                        onRetryAvailableTags ? (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            label="重新加载"
+                            onClick={onRetryAvailableTags}
+                          />
+                        ) : undefined
+                      }
                     />
-                  ) : undefined
-                }
-              />
-            ) : sortedAvailable.length === 0 ? (
-              <Text type="supporting" color="secondary" className="vd-tag-editor__empty">
-                暂无可用标签
-              </Text>
-            ) : (
-              sortedAvailable.map((tag) => {
-                const checked = draftTags.includes(tag.label);
-                return (
-                  <ToggleButton
-                    key={tag.id}
-                    size="sm"
-                    label={tag.label}
-                    isPressed={checked}
-                    isDisabled={tagSaving}
-                    onPressedChange={() =>
-                      setDraftTags((prev) =>
-                        prev.includes(tag.label)
-                          ? prev.filter((t) => t !== tag.label)
-                          : [...prev, tag.label]
-                      )
-                    }
-                  />
-                );
-              })
-            )}
-          </div>
+                  ) : sortedAvailable.length === 0 ? (
+                    <Text type="supporting" color="secondary" className="vd-tag-editor__empty">
+                      暂无可用标签
+                    </Text>
+                  ) : (
+                    sortedAvailable.map((tag) => {
+                      const checked = draftTags.includes(tag.label);
+                      return (
+                        <ToggleButton
+                          key={tag.id}
+                          size="sm"
+                          label={tag.label}
+                          isPressed={checked}
+                          isDisabled={tagSaving}
+                          onPressedChange={() =>
+                            setDraftTags((prev) =>
+                              prev.includes(tag.label)
+                                ? prev.filter((t) => t !== tag.label)
+                                : [...prev, tag.label]
+                            )
+                          }
+                        />
+                      );
+                    })
+                  )}
+                </div>
 
-          {tagError && <Banner status="error" title={tagError} />}
-
-          <HStack gap={2} justify="end" className="vd-tag-editor__actions">
-            <Button
-              variant="secondary"
-              label="取消"
-              onClick={closeTagEditor}
-              isDisabled={tagSaving}
-            />
-            <Button
-              variant="primary"
-              label={tagSaving ? "保存中..." : "保存"}
-              isLoading={tagSaving}
-              isDisabled={tagSaving || availableTagsLoading || !!availableTagsError}
-              onClick={saveTags}
-            />
-          </HStack>
-        </VStack>
+                {tagError && <Banner status="error" title={tagError} />}
+              </VStack>
+            </LayoutContent>
+          }
+          footer={
+            <LayoutFooter>
+              <HStack gap={2} justify="end">
+                <Button
+                  variant="secondary"
+                  label="取消"
+                  onClick={closeTagEditor}
+                  isDisabled={tagSaving}
+                />
+                <Button
+                  variant="primary"
+                  label={tagSaving ? "保存中..." : "保存"}
+                  isLoading={tagSaving}
+                  isDisabled={tagSaving || availableTagsLoading || !!availableTagsError}
+                  onClick={saveTags}
+                />
+              </HStack>
+            </LayoutFooter>
+          }
+        />
       </Dialog>
     </section>
   );

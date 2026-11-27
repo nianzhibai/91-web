@@ -18,6 +18,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { HStack } from "@astryxdesign/core/HStack";
+import { Layout, LayoutContent, LayoutFooter } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { AppShell } from "@/components/AppShell";
@@ -672,106 +673,121 @@ function VideoDetailContent({ id }: { id?: string }) {
           }}
           purpose={deleteSaving ? "required" : "form"}
           width={deletePreview ? 520 : 420}
+          className="vd-dialog"
         >
-          <VStack gap={4}>
-            <DialogHeader
-              title={deletePreview ? "确认删除源文件范围" : "删除视频"}
-              onOpenChange={deleteSaving ? undefined : (open) => { if (!open) handleCloseDelete(); }}
-              hasDivider={false}
-            />
-            {deletePreview ? (
-              <>
-                <Text as="p" color="secondary" className="vd-delete-text">
-                  {deletionScopeSummary(detail.title, deletePreview.preview)}
-                </Text>
+          {/* Astryx's dialog layout: header, content and footer share one inset,
+           * so the title lines up with the copy and the close button with the
+           * actions. */}
+          <Layout
+            header={
+              <DialogHeader
+                title={deletePreview ? "确认删除源文件范围" : "删除视频"}
+                onOpenChange={deleteSaving ? undefined : (open) => { if (!open) handleCloseDelete(); }}
+                hasDivider={false}
+              />
+            }
+            content={
+              <LayoutContent>
+                {deletePreview ? (
+                  <VStack gap={4}>
+                    <Text as="p" color="secondary" className="vd-delete-text">
+                      {deletionScopeSummary(detail.title, deletePreview.preview)}
+                    </Text>
 
-                {deletePreview.scopeChanged && (
-                  <Banner
-                    status="warning"
-                    title="文件列表刚刚发生变化，请核对后重新选择。"
-                  />
+                    {deletePreview.scopeChanged && (
+                      <Banner
+                        status="warning"
+                        title="文件列表刚刚发生变化，请核对后重新选择。"
+                      />
+                    )}
+
+                    <ul className="vd-delete-preview-list">
+                      {deletePreview.preview.sources.map((source, index) => (
+                        <li
+                          key={`${source.driveId}:${source.fileId}`}
+                          className="vd-delete-preview-item"
+                        >
+                          <span
+                            className="vd-delete-preview-name"
+                            title={source.fileName}
+                          >
+                            {source.fileName || source.fileId}
+                          </span>
+                          <span className="vd-delete-preview-meta">
+                            <span>{deleteDriveNames.get(source.driveId) ?? source.driveId}</span>
+                            {index === 0 && (
+                              <Badge label="当前文件" variant="info" />
+                            )}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    {deleteError && <Banner status="error" title={deleteError} />}
+                  </VStack>
+                ) : (
+                  <VStack gap={4}>
+                    <Text as="p" color="secondary" className="vd-delete-text">
+                      确定删除「{detail.title}」吗？
+                    </Text>
+
+                    <CheckboxInput
+                      label="同时删除视频源文件"
+                      value={deleteSource}
+                      isDisabled={deleteSaving}
+                      onChange={setDeleteSource}
+                    />
+
+                    {deleteError && <Banner status="error" title={deleteError} />}
+                  </VStack>
                 )}
-
-                <ul className="vd-delete-preview-list">
-                  {deletePreview.preview.sources.map((source, index) => (
-                    <li
-                      key={`${source.driveId}:${source.fileId}`}
-                      className="vd-delete-preview-item"
-                    >
-                      <span
-                        className="vd-delete-preview-name"
-                        title={source.fileName}
-                      >
-                        {source.fileName || source.fileId}
-                      </span>
-                      <span className="vd-delete-preview-meta">
-                        <span>{deleteDriveNames.get(source.driveId) ?? source.driveId}</span>
-                        {index === 0 && (
-                          <Badge label="当前文件" variant="info" />
-                        )}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-
-                {deleteError && <Banner status="error" title={deleteError} />}
-
-                <HStack gap={2} justify="end" wrap="wrap" className="vd-delete-actions vd-delete-actions--preview">
-                  <Button
-                    variant="secondary"
-                    label="取消"
-                    onClick={handleCloseDelete}
-                    isDisabled={deleteSaving}
-                  />
-                  <Button
-                    variant="secondary"
-                    label={deleteSavingAction === "current" ? "删除中..." : "仅删除当前文件"}
-                    isLoading={deleteSavingAction === "current"}
-                    isDisabled={deleteSaving}
-                    onClick={() => void handleConfirmDeleteWithChoice(false)}
-                  />
-                  <Button
-                    variant="destructive"
-                    label={deleteSavingAction === "all" ? "删除中..." : "删除全部重复文件"}
-                    isLoading={deleteSavingAction === "all"}
-                    isDisabled={deleteSaving}
-                    onClick={() => void handleConfirmDeleteWithChoice(true)}
-                  />
-                </HStack>
-              </>
-            ) : (
-              <>
-                <Text as="p" color="secondary" className="vd-delete-text">
-                  确定删除「{detail.title}」吗？
-                </Text>
-
-                <CheckboxInput
-                  label="同时删除视频源文件"
-                  value={deleteSource}
-                  isDisabled={deleteSaving}
-                  onChange={setDeleteSource}
-                />
-
-                {deleteError && <Banner status="error" title={deleteError} />}
-
-                <HStack gap={2} justify="end" className="vd-delete-actions">
-                  <Button
-                    variant="secondary"
-                    label="取消"
-                    onClick={handleCloseDelete}
-                    isDisabled={deleteSaving}
-                  />
-                  <Button
-                    variant="destructive"
-                    label={deleteSaving ? "删除中..." : "删除"}
-                    isLoading={deleteSaving}
-                    isDisabled={deleteSaving}
-                    onClick={handleConfirmDelete}
-                  />
-                </HStack>
-              </>
-            )}
-          </VStack>
+              </LayoutContent>
+            }
+            footer={
+              <LayoutFooter>
+                {deletePreview ? (
+                  <HStack gap={2} justify="end" wrap="wrap">
+                    <Button
+                      variant="secondary"
+                      label="取消"
+                      onClick={handleCloseDelete}
+                      isDisabled={deleteSaving}
+                    />
+                    <Button
+                      variant="secondary"
+                      label={deleteSavingAction === "current" ? "删除中..." : "仅删除当前文件"}
+                      isLoading={deleteSavingAction === "current"}
+                      isDisabled={deleteSaving}
+                      onClick={() => void handleConfirmDeleteWithChoice(false)}
+                    />
+                    <Button
+                      variant="destructive"
+                      label={deleteSavingAction === "all" ? "删除中..." : "删除全部重复文件"}
+                      isLoading={deleteSavingAction === "all"}
+                      isDisabled={deleteSaving}
+                      onClick={() => void handleConfirmDeleteWithChoice(true)}
+                    />
+                  </HStack>
+                ) : (
+                  <HStack gap={2} justify="end">
+                    <Button
+                      variant="secondary"
+                      label="取消"
+                      onClick={handleCloseDelete}
+                      isDisabled={deleteSaving}
+                    />
+                    <Button
+                      variant="destructive"
+                      label={deleteSaving ? "删除中..." : "删除"}
+                      isLoading={deleteSaving}
+                      isDisabled={deleteSaving}
+                      onClick={handleConfirmDelete}
+                    />
+                  </HStack>
+                )}
+              </LayoutFooter>
+            }
+          />
         </Dialog>
       )}
     </AppShell>

@@ -187,15 +187,21 @@ test("detail page defers subtitles to the player menu", () => {
   assert.match(detailPageSource, /loadSubtitles=\{loadSubtitles\}/);
 });
 
-test("detail delete dialog stays centered on mobile", () => {
+test("detail dialogs use Astryx layout slots so title, copy and actions share one inset", () => {
+  // DialogHeader is a LayoutHeader: stacking it beside raw content in a padded
+  // Dialog indents the title twice. Layout slots read one padding token.
+  for (const source of [detailPageSource, infoPanelSource]) {
+    assert.match(source, /import \{ Layout, LayoutContent, LayoutFooter \} from "@astryxdesign\/core\/Layout";/);
+    assert.match(source, /className="vd-dialog"/);
+    assert.match(source, /<Layout\s+header=\{\s*<DialogHeader[\s\S]*?hasDivider=\{false\}[\s\S]*?content=\{\s*<LayoutContent>[\s\S]*?footer=\{\s*<LayoutFooter>/);
+  }
+  assert.match(detailCss, /\.vd-dialog\s*\{[^}]*--astryx-dialog-padding:\s*var\(--space-6\);[^}]*--astryx-dialog-padding-block-start:\s*var\(--space-5\);/s);
   assert.match(
     detailCss,
-    /@media \(max-width:\s*480px\)\s*\{[\s\S]*\.vd-delete-modal\s*\{[^}]*place-items:\s*center/s
+    /@media \(max-width:\s*768px\)\s*\{\s*\.vd-dialog\s*\{[^}]*--astryx-dialog-padding:\s*var\(--space-4\);/s
   );
-  assert.doesNotMatch(
-    detailCss,
-    /@media \(max-width:\s*480px\)\s*\{[\s\S]*\.vd-delete-modal\s*\{[^}]*align-items:\s*end/s
-  );
+  // The hand-built modal these dialogs replaced is gone, styles included.
+  assert.doesNotMatch(detailCss, /\.vd-delete-(?:modal|dialog|head|title|action|confirm|error)\b/);
 });
 
 test("detail delete source option leaves checkbox layout to Astryx", () => {
@@ -214,10 +220,11 @@ test("detail tag editor chips hide counts and avoid divider lines", () => {
   assert.doesNotMatch(infoPanelSource, /typeof tag\.count/);
   assert.doesNotMatch(infoPanelSource, /<em>\{tag\.count\}<\/em>/);
   assert.doesNotMatch(detailCss, /vd-tag-editor__chip em/);
-  assert.match(detailCss, /\.vd-tag-editor\s*\{[^}]*border:\s*0/s);
-  assert.match(detailCss, /\.vd-tag-editor__head\s*\{[^}]*border-bottom:\s*0/s);
-  assert.match(detailCss, /\.vd-tag-editor__chip\s*\{[^}]*border:\s*0/s);
-  assert.match(detailCss, /\.vd-tag-editor__actions\s*\{[^}]*border-top:\s*0/s);
+  // Header and footer carry no dividers; the grid adds no inset of its own.
+  assert.match(infoPanelSource, /title="选择适用的标签"[\s\S]*?hasDivider=\{false\}/);
+  assert.doesNotMatch(infoPanelSource, /<LayoutFooter hasDivider/);
+  assert.doesNotMatch(detailCss, /\.vd-tag-editor(?:-modal|__head|__chip|__btn|__actions|__close)?\s*\{/);
+  assert.match(detailCss, /\.vd-tag-editor__grid\s*\{(?![^}]*padding)[^}]*\}/s);
 });
 
 test("detail tag labels omit the hash prefix", () => {
