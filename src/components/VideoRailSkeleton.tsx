@@ -1,16 +1,22 @@
+import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { VideoRailMobileHeading } from "./VideoRailMobileHeading";
+
+const ignoreTabChange = () => {};
 
 export function VideoRailSkeleton() {
   return (
     <aside className="vd-rail" aria-label="视频列表加载中" aria-busy="true">
+      {/* The same TabList as RecommendedRail, so the labels keep their exact
+       * position when the loaded rail replaces this placeholder. */}
       <div
         className="content-tabs vd-rail__tabs vd-rail__tabs--loading"
         aria-hidden="true"
+        inert
       >
-        <span className="content-tabs__tab vd-rail__tab" aria-selected="true">
-          推荐视频
-        </span>
-        <span className="content-tabs__tab vd-rail__tab">相关合集</span>
+        <TabList size="sm" role="tablist" aria-label="视频列表" value="recommended" onChange={ignoreTabChange}>
+          <Tab value="recommended" label="推荐视频" className="content-tabs__tab vd-rail__tab" />
+          <Tab value="collection" label="相关合集" className="content-tabs__tab vd-rail__tab" />
+        </TabList>
       </div>
       <VideoRailMobileHeading />
       <VideoRailRowsSkeleton label="正在加载视频列表" />

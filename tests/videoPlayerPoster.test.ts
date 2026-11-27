@@ -267,7 +267,7 @@ test("detail loading skeleton matches current desktop video page layout", () => 
   assert.match(detailLoadingSource, /<VideoRailSkeleton \/>/);
   assert.match(
     railSkeletonSource,
-    /function VideoRailSkeleton[\s\S]*?>\s*推荐视频\s*<[\s\S]*?>相关合集<[\s\S]*?Array\.from\(\{ length: 6 \}\)/
+    /function VideoRailSkeleton[\s\S]*?<TabList[\s\S]*?label="推荐视频"[\s\S]*?label="相关合集"[\s\S]*?Array\.from\(\{ length: 6 \}\)/
   );
   assert.doesNotMatch(detailLoadingSource, /className="vd-skeleton__meta"/);
   assert.match(
