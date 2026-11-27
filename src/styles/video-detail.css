@@ -575,7 +575,6 @@
   align-items: center;
   gap: 4px;
   padding: var(--space-2) 0 var(--space-4);
-  border-bottom: 1px solid var(--border-default);
 }
 
 .vd-rail__head-icon {
@@ -1012,15 +1011,16 @@
     gap: var(--space-4);
   }
 
-  /* The layout gap owns the transition from info panels to recommendations. */
+  /* Recommendations open like the tags section: a hairline with the layout
+   * gap above it and the heading's padding below, one source per side. */
   .vd-rail {
     --vd-rail-row-bleed: 0px;
-    border-top: 0;
+    border-top: 1px solid var(--border-subtle);
     padding-top: 0;
   }
 
   .vd-rail__head {
-    padding: 0 0 var(--space-3);
+    padding: var(--space-3) 0;
   }
 
   /* Match collection loading and the bottom sheet's mobile breakpoint. */

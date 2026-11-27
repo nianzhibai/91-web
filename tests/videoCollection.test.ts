@@ -644,7 +644,7 @@ test("detail, collection, and info cards use a compact mobile stack", () => {
   );
 });
 
-test("mobile recommendations use one layout gap without stacked top spacing", () => {
+test("mobile recommendations open with the tags hairline and no stacked spacing", () => {
   const mobileStyles = detailStylesSource.slice(
     detailStylesSource.lastIndexOf("@media (max-width: 768px)")
   );
@@ -653,17 +653,21 @@ test("mobile recommendations use one layout gap without stacked top spacing", ()
     /\.vd-layout\s*\{\s*gap:\s*var\(--space-4\);/
   );
 
+  // Same divider as `.vd-info`: the layout gap sits above the hairline and the
+  // heading's padding below it, so neither side stacks a second spacing.
   const railRules = Array.from(mobileStyles.matchAll(/\.vd-rail\s*\{([^}]*)\}/g));
   assert.ok(railRules.length > 0);
   for (const [, rule] of railRules) {
-    assert.match(rule, /border-top:\s*0;/);
+    assert.match(rule, /border-top:\s*1px solid var\(--border-subtle\);/);
     assert.match(rule, /padding-top:\s*0;/);
   }
+  assert.match(detailStylesSource, /\.vd-info\s*\{[^}]*border-top:\s*1px solid var\(--border-subtle\);/s);
 
   assert.match(
     mobileStyles,
-    /\.vd-rail__head\s*\{\s*padding:\s*0 0 var\(--space-3\);/
+    /\.vd-rail__head\s*\{\s*padding:\s*var\(--space-3\) 0;/
   );
+  assert.doesNotMatch(detailStylesSource, /\.vd-rail__head\s*\{[^}]*border-bottom/s);
 });
 
 test("mobile collection trigger stays hidden on desktop and becomes a bottom sheet on mobile", () => {
