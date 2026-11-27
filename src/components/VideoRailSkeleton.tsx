@@ -38,10 +38,10 @@ export function VideoRailRowsSkeleton({
     >
       {Array.from({ length: 6 }).map((_, index) => (
         <div key={index} className="vd-rail__loading-row" aria-hidden="true">
-          <span className="vd-rail__loading-thumb" />
+          <span className="vd-skeleton__bone vd-rail__loading-thumb" />
           <span className="vd-rail__loading-body">
-            <span />
-            <span />
+            <span className="vd-skeleton__bone vd-rail__loading-title" />
+            <span className="vd-skeleton__bone vd-rail__loading-meta" />
           </span>
         </div>
       ))}

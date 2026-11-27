@@ -281,33 +281,20 @@ test("desktop collection loading state renders six skeleton cards", () => {
     stylesSource,
     /\.vd-rail__loading-row\s*\{[\s\S]*?grid-template-columns:\s*148px minmax\(0, 1fr\);/
   );
-  assert.match(
-    stylesSource,
-    /\.vd-rail__loading-thumb\s*\{[^}]*animation:\s*shimmer\s/
-  );
+  assert.match(railSkeletonSource, /className="vd-skeleton__bone vd-rail__loading-thumb"/);
+  assert.match(stylesSource, /\.vd-skeleton__bone\s*\{[^}]*animation:\s*shimmer\s/);
 });
 
 test("recommendation loading cards use two top-aligned text bars", () => {
+  // A title bar and a meta bar sit on the lines a loaded row's text occupies.
   assert.match(
     railSkeletonSource,
-    /className="vd-rail__loading-body">\s*<span \/>\s*<span \/>\s*<\/span>/
+    /className="vd-rail__loading-body">\s*<span className="vd-skeleton__bone vd-rail__loading-title" \/>\s*<span className="vd-skeleton__bone vd-rail__loading-meta" \/>\s*<\/span>/
   );
-  assert.doesNotMatch(
-    railSkeletonSource,
-    /className="vd-rail__loading-body">\s*(?:<span \/>\s*){3}/
-  );
-  assert.match(
-    stylesSource,
-    /\.vd-rail__loading-row\s*\{[^}]*align-items:\s*start;/s
-  );
-  assert.match(
-    stylesSource,
-    /\.vd-rail__loading-body\s*>\s*span\s*\{[^}]*width:\s*100%;[^}]*height:\s*13px;/s
-  );
-  assert.match(
-    stylesSource,
-    /\.vd-rail__loading-body\s*>\s*span:nth-child\(2\)\s*\{[^}]*width:\s*75%;/s
-  );
+  assert.match(stylesSource, /\.vd-rail__loading-row\s*\{[^}]*align-items:\s*start;/s);
+  assert.match(stylesSource, /\.vd-rail__loading-title\s*\{[^}]*height:\s*13px;[^}]*margin-top:\s*3px;/s);
+  assert.match(stylesSource, /\.vd-rail__loading-meta\s*\{[^}]*height:\s*11px;[^}]*margin-top:\s*12px;/s);
+  assert.match(stylesSource, /\.vd-rail__loading-row:nth-child\(3n \+ 2\) \.vd-rail__loading-title\s*\{/);
 });
 
 test("mobile collection loading cards match the two-bar skeleton", () => {

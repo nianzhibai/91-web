@@ -654,11 +654,6 @@
   margin-inline: calc(var(--vd-rail-row-bleed) * -1);
 }
 
-.vd-rail__loading-thumb {
-  display: block;
-  animation: shimmer 1.5s ease-in-out infinite;
-}
-
 .vd-rail__thumb,
 .vd-rail__loading-thumb {
   width: 148px;
@@ -666,32 +661,37 @@
   border-radius: 10px;
 }
 
+/* Bars sit on the title (14px / 19.6px) and meta (12px) lines of a real row. */
 .vd-rail__loading-body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: flex-start;
 }
 
-.vd-rail__loading-body > span {
-  display: block;
-  width: 100%;
+.vd-rail__loading-title {
+  width: 88%;
   height: 13px;
-  border-radius: var(--radius-xs);
+  margin-top: 3px;
 }
 
-.vd-rail__loading-body > span:nth-child(2) {
-  width: 75%;
+.vd-rail__loading-meta {
+  width: 46%;
+  height: 11px;
+  margin-top: 12px;
 }
 
-.vd-rail__loading-thumb {
-  background: linear-gradient(
-    90deg,
-    var(--bg-surface) 0%,
-    var(--bg-elevated) 42%,
-    var(--bg-surface) 78%
-  );
-  background-size: 220% 100%;
+/* Vary title lengths so the column reads like a list, not a stamp. */
+.vd-rail__loading-row:nth-child(3n + 2) .vd-rail__loading-title {
+  width: 72%;
+}
+
+.vd-rail__loading-row:nth-child(3n) .vd-rail__loading-title {
+  width: 94%;
+}
+
+.vd-rail__loading-row:nth-child(3n) .vd-rail__loading-meta {
+  width: 38%;
 }
 
 .vd-rail__item {
@@ -841,22 +841,43 @@
 }
 
 /* ---------- Skeleton & empty ---------- */
+/* Fades in after a beat so fast loads go straight to content without a
+ * skeleton flash. */
 .vd-skeleton {
   align-items: start;
+  animation: vd-skeleton-in var(--duration-normal) var(--ease-out) 120ms both;
 }
 
-.vd-skeleton :is(
-  .vd-skeleton__chip,
-  .vd-skeleton__title,
-  .vd-skeleton__actions span,
-  .vd-skeleton__section-head,
-  .vd-skeleton__tag-edit,
-  .vd-skeleton__tag-row span
-),
-  .vd-rail__loading-body > span,
-  .vd-collection-sheet__skeleton-body span {
-  background: var(--bg-skeleton);
+@keyframes vd-skeleton-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* One shimmer for every placeholder, matching the listing skeleton cards.
+ * Shape (radius, size) belongs to each bone. */
+.vd-skeleton__bone {
+  display: block;
+  flex: 0 0 auto;
+  background: linear-gradient(
+    90deg,
+    var(--bg-skeleton) 25%,
+    var(--bg-elevated) 50%,
+    var(--bg-skeleton) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.vd-skeleton__text,
+.vd-rail__loading-title,
+.vd-rail__loading-meta,
+.vd-collection-sheet__skeleton-body span {
   border-radius: var(--radius-xs);
+}
+
+.vd-collection-sheet__skeleton-body span {
+  background: var(--bg-skeleton);
 }
 
 .vd-skeleton__player {
@@ -868,40 +889,100 @@
   animation: shimmer 1.5s ease-in-out infinite;
 }
 
-.vd-skeleton__chips {
+/* Title: a glyph-height bar centred in the real title's line box. */
+.vd-skeleton__title {
+  width: min(46%, 440px);
+  height: 0.8em;
+  margin-block: calc((1lh - 0.8em) / 2);
+  border-radius: var(--radius-xs);
+}
+
+.vd-skeleton__meta {
   flex-wrap: nowrap;
 }
 
 .vd-skeleton__chip {
-  width: 88px;
-  height: 18px;
+  width: 76px;
+  height: var(--vd-meta-chip-height);
+  border-radius: var(--radius-pill);
 }
 
-.vd-skeleton__title {
-  width: 100%;
-  height: 1lh;
+.vd-skeleton__text {
+  height: 12px;
 }
 
-.vd-skeleton__actions span {
-  width: 78px;
-}
-
-.vd-skeleton__actions .vd-skeleton__action--share,
-.vd-skeleton__actions .vd-skeleton__action--delete {
+.vd-skeleton__text--date {
   width: 84px;
 }
 
-.vd-skeleton__section-head {
-  width: 120px;
-  height: 1lh;
+.vd-skeleton__text--views {
+  width: 68px;
+}
+
+.vd-skeleton__actions {
+  align-items: center;
+}
+
+.vd-skeleton__pill {
+  height: 40px;
+  border-radius: var(--radius-pill);
+}
+
+/* Like and dislike join into one segmented pill, as the real group does;
+ * the seam between the halves stands in for its divider. */
+.vd-skeleton__reactions {
+  display: flex;
+  flex: 0 0 auto;
+}
+
+.vd-skeleton__pill--like,
+.vd-skeleton__pill--dislike {
+  width: 64px;
+}
+
+.vd-skeleton__pill--like {
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+
+.vd-skeleton__pill--dislike {
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+}
+
+.vd-skeleton__pill--share {
+  width: 84px;
+}
+
+/* Delete and edit are text buttons, so they get text-sized bars. */
+.vd-skeleton__delete {
+  width: 44px;
+  margin-left: auto;
+  margin-right: var(--space-4);
+}
+
+.vd-skeleton__section-title {
+  width: 52px;
+  height: 13px;
+  margin-block: 3px;
 }
 
 .vd-skeleton__tag-edit {
-  width: 60px;
+  width: 40px;
+  margin-block: 9px;
+  margin-right: var(--space-3);
 }
 
-.vd-skeleton__tag-row span {
-  width: 72px;
+.vd-skeleton__tag {
+  width: 64px;
+  height: 30px;
+  border-radius: var(--radius-pill);
+}
+
+.vd-skeleton__tag:nth-child(2) {
+  width: 80px;
+}
+
+.vd-skeleton__tag:nth-child(3) {
+  width: 56px;
 }
 
 .app-shell:has(.vd-page--empty) {
@@ -1110,6 +1191,23 @@
     padding: 0 18px;
   }
 
+  /* Touch sizing: the reaction group gets a 44px box around its 40px pills,
+   * while the share button itself grows to 44px. */
+  .vd-skeleton__reactions {
+    height: 44px;
+    align-items: center;
+  }
+
+  .vd-skeleton__pill--like,
+  .vd-skeleton__pill--dislike {
+    width: 68px;
+  }
+
+  .vd-skeleton__pill--share {
+    width: 88px;
+    height: 44px;
+  }
+
   .vd-info__tags {
     padding: var(--space-3) 0 0;
   }
@@ -1130,19 +1228,29 @@
     padding: 0;
   }
 
-  .vd-skeleton__chip--mobile-hidden {
-    display: none;
+  /* On phones the reaction group splits into two pills that fill the row. */
+  .vd-skeleton__reactions {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
   }
 
-  .vd-skeleton__actions .vd-actions__pill {
-    min-width: 0;
-    width: 100%;
-    max-width: 100%;
+  .vd-skeleton__pill--like,
+  .vd-skeleton__pill--dislike {
+    width: auto;
+    border-radius: var(--radius-pill);
   }
 
-  .vd-skeleton__actions .vd-skeleton__action--share,
-  .vd-skeleton__actions .vd-skeleton__action--delete {
+  .vd-skeleton__pill--share {
     width: 44px;
+  }
+
+  .vd-skeleton__delete {
+    width: 44px;
+    height: 44px;
+    margin-inline: 0;
+    border-radius: var(--radius-pill);
   }
 
   .vd-header__title {
