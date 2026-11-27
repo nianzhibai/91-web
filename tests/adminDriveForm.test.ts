@@ -466,16 +466,34 @@ test("drive form required fields use save-time prompts instead of label stars", 
   assert.doesNotMatch(driveFormSource, /名称 \*/);
   assert.doesNotMatch(driveFormSource, /f\.required && " \*"/);
   assert.doesNotMatch(driveFormSource, /给这个盘起个名字/);
-  assert.doesNotMatch(driveFormSource, /nameError|onNameBlur|is-invalid|aria-invalid|aria-describedby|请填写网盘名称/);
+  assert.doesNotMatch(driveFormSource, /nameError|onNameBlur|onBlur|is-invalid|aria-describedby|请填写网盘名称/);
   assert.doesNotMatch(drivesPageSource, /nameTouched|setNameTouched|nameError|onNameBlur|请填名称和类型/);
   assert.doesNotMatch(drivesPageSource, /disabled=\{saving \|\| nameMissing\}/);
   assert.match(drivesPageSource, /isDisabled=\{saving\}/);
-  assert.match(drivesPageSource, /if \(!form\.kind\) \{[\s\S]*show\("请选择网盘类型", "error"\)/);
-  assert.match(drivesPageSource, /if \(!name\) \{[\s\S]*show\("请填写网盘名称", "error"\)/);
+  assert.match(drivesPageSource, /if \(!form\.kind\) return \{ fields: \{\}, message: "请选择网盘类型" \}/);
+  assert.match(drivesPageSource, /if \(!form\.name\.trim\(\)\) fields\.name = "请填写网盘名称"/);
   assert.match(
     drivesPageSource,
-    /credentialFields\(form\.kind\)\.find\([\s\S]*field\.required[\s\S]*show\(`请填写\$\{missingField\.label\}`, "error"\)/
+    /credentialFields\(form\.kind\)[\s\S]*field\.required[\s\S]*fields\[field\.key\] = `请填写\$\{field\.label\}`/
   );
+});
+
+test("drive form validation errors appear on their fields instead of toasts", () => {
+  const saveSource = drivesPageSource.slice(
+    drivesPageSource.indexOf("async function handleSave()"),
+    drivesPageSource.indexOf("function selectDeleteTarget")
+  );
+  assert.doesNotMatch(saveSource, /show\("请|show\(credentialError|show\(`请填写|已保存并生效/);
+  assert.match(saveSource, /setFormErrors\(validation\.fields\)/);
+  assert.match(saveSource, /setDriveDialogError\(e instanceof Error \? e\.message : "保存失败"\)/);
+  assert.match(drivesPageSource, /error=\{driveDialogError\}/);
+  assert.match(drivesPageSource, /errors=\{formErrors\}/);
+  assert.match(drivesPageSource, /withoutChangedFieldErrors\(errors, form, nextForm\)/);
+  assert.match(drivesPageSource, /setDeleteError\(e instanceof Error \? e\.message : "删除失败"\)/);
+  assert.match(drivesPageSource, /show\(`已删除，并清理 \$\{resp\.deletedVideos \?\? 0\} 个视频`, "success"\)/);
+  assert.equal(driveFormSource.match(/status=\{errorStatus\((?:"name"|f\.key)\)\}/g)?.length, 4);
+  assert.match(driveFormSource, /querySelector<HTMLElement>\('\[aria-invalid="true"\]'\)/);
+  assert.match(deleteDriveModalSource, /error=\{error\}/);
 });
 
 test("crawler management is a separate admin section", () => {
@@ -938,7 +956,7 @@ test("drive dialogs share a bounded layout with a scrollable form body", () => {
 
 test("initial add-drive type picker omits cancel and save footer actions", () => {
   assert.match(drivesPageSource, /const \[createDriveTypeSelected, setCreateDriveTypeSelected\]/);
-  assert.match(drivesPageSource, /setCreateDriveTypeSelected\(false\);[\s\S]*?setModalOpen\(true\)/);
+  assert.match(drivesPageSource, /function openCreate\(\) \{\s*setCreateDriveTypeSelected\(false\);\s*openDriveModal\(/);
   assert.match(
     drivesPageSource,
     /footer=\{form\.id \|\| createDriveTypeSelected \? \([\s\S]*?取消[\s\S]*?保存[\s\S]*?\) : undefined\}/
@@ -981,7 +999,7 @@ test("drive detail actions use ordinary text buttons", () => {
   );
   assert.match(
     drivesPageSource,
-    /className="admin-detail-actions__danger"[\s\S]*?onClick=\{\(\) => setDeleteTarget\(d\)\}/
+    /className="admin-detail-actions__danger"[\s\S]*?onClick=\{\(\) => selectDeleteTarget\(d\)\}/
   );
   assert.match(drivesPageSource, /stoppingDriveId === d\.id \? "停止中\.\.\." : "停止任务"/);
   assert.match(

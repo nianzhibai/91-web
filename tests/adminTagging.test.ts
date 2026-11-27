@@ -146,6 +146,11 @@ test("admin tags batch delete runs deletions sequentially", () => {
     tagsPageSource,
     /Promise\.allSettled\(\s*ids\.map\(\(id\) => api\.deleteTag\(id\)\)\s*\)/
   );
+  // Failed deletions keep the dialog open, narrowed to the failures, with the error inside it.
+  assert.match(tagsPageSource, /setDeleteConfirm\(\{ kind: "bulk", ids: failedIds \}\);/);
+  assert.match(tagsPageSource, /error=\{deleteError\}/);
+  assert.match(tagsPageSource, /error=\{createError\}/);
+  assert.doesNotMatch(tagsPageSource, /已添加标签|批量删除完成|show\(e instanceof Error/);
 });
 
 test("admin tag card delete action appears before edit action", () => {
@@ -259,12 +264,19 @@ test("admin tag edit dialog edits match rules directly", () => {
   assert.match(editModalSource, /function KeywordPillEditor/);
   assert.match(editModalSource, /function PrefixPillEditor/);
   assert.match(editModalSource, /function RulePillEditor/);
-  assert.match(editModalSource, /onCommit=\{\(value\) => void persistDraft\(\{ \.\.\.draft, keywords: value \}\)\}/);
+  assert.match(editModalSource, /onCommit=\{\(value\) => persistDraft\(\{ \.\.\.draft, keywords: value \}\)\}/);
+  // Validation sits on the term input, save failures in the dialog, success in the pill list itself.
+  assert.match(editModalSource, /setRulesError\("至少保留一个包含词"\)/);
+  assert.match(editModalSource, /error=\{rulesError\}/);
+  assert.match(editModalSource, /error=\{saveError\}/);
+  assert.match(editModalSource, /if \(await commitTerms\(\[\.\.\.terms, pendingTerm\]\)\) setInput\(""\);/);
+  assert.doesNotMatch(editModalSource, /useToast|show\(/);
   assert.match(editModalSource, /function singleRuleTerm/);
   assert.match(editModalSource, /inputLabel="添加包含词"/);
   assert.match(editModalSource, /inputLabel="添加车牌前缀"/);
   assert.match(editModalSource, /const showDuplicateWarning = pendingTerm !== "" && pendingExists;/);
-  assert.match(editModalSource, /status=\{showDuplicateWarning \? \{ type: "warning", message: duplicateText \} : undefined\}/);
+  assert.match(editModalSource, /\? \{ type: "error" as const, message: error \}\s*: showDuplicateWarning \? \{ type: "warning" as const, message: duplicateText \} : undefined;/);
+  assert.match(editModalSource, /status=\{inputStatus\}/);
   assert.match(editModalSource, /当前包含词已存在/);
   assert.match(editModalSource, /当前车牌前缀已存在/);
   assert.match(editModalSource, /<div className="admin-form__row">\s*<KeywordPillEditor/);
@@ -277,7 +289,7 @@ test("admin tag edit dialog edits match rules directly", () => {
   assert.doesNotMatch(editModalSource, /admin-tag-rule-words|整词匹配/);
   assert.doesNotMatch(editModalSource, /admin-tag-rule-excludes|排除词/);
   assert.match(editModalSource, /inputId="admin-tag-rule-prefixes"/);
-  assert.match(editModalSource, /onCommit=\{\(value\) => void persistDraft\(\{ \.\.\.draft, avCodePrefixes: value \}\)\}/);
+  assert.match(editModalSource, /onCommit=\{\(value\) => persistDraft\(\{ \.\.\.draft, avCodePrefixes: value \}\)\}/);
   assert.match(editModalSource, /splitTerms=\{splitPrefixTerms\}/);
   assert.match(editModalSource, /allowEmpty/);
   assert.match(editModalSource, /await api\.updateTag\(tag\.id, parsedRules\);/);

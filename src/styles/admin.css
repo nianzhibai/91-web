@@ -831,6 +831,10 @@ body.admin-mobile-nav-open {
   }
 }
 
+.admin-crawler-dropzone.is-invalid:not(.is-dragover) {
+  border-color: var(--danger);
+}
+
 .admin-crawler-dropzone.is-busy {
   cursor: progress;
   opacity: 0.7;
@@ -860,10 +864,35 @@ body.admin-mobile-nav-open {
 }
 
 .admin-crawler-field-error {
-  margin: -10px 0 0;
+  margin: -6px 0 0;
   color: var(--danger);
   font-size: var(--font-xs);
   line-height: var(--line-relaxed);
+  animation: admin-crawler-note-in var(--duration-normal) var(--ease-out);
+}
+
+.admin-crawler-source-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  color: var(--success);
+  font-size: var(--font-xs);
+  animation: admin-crawler-note-in var(--duration-normal) var(--ease-out);
+}
+
+@keyframes admin-crawler-note-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-crawler-field-error,
+  .admin-crawler-source-note {
+    animation: none;
+  }
 }
 .admin-crawler-network {
   display: grid;
@@ -1172,6 +1201,14 @@ body.admin-mobile-nav-open {
   min-width: 0;
 }
 
+.admin-p123-qr__error {
+  grid-column: 1 / -1;
+  color: var(--danger);
+  font-size: var(--font-xs);
+  line-height: var(--line-relaxed);
+  overflow-wrap: anywhere;
+}
+
 /* =========================================================
  * Button extensions (shared primitives live in admin-controls.css)
  * ========================================================= */
@@ -1336,6 +1373,11 @@ body.admin-mobile-nav-open {
 
 .admin-modal--password-reset .admin-modal__footer {
   padding-top: var(--space-2);
+}
+
+.admin-modal--user-create .admin-modal__error,
+.admin-modal--password-reset .admin-modal__error {
+  padding-bottom: var(--space-2);
 }
 
 .admin-empty-cell {
@@ -1536,6 +1578,24 @@ body.admin-mobile-nav-open {
 
 .admin-modal__body {
   padding: var(--space-4) var(--space-6) var(--space-5);
+}
+
+.admin-modal__error {
+  padding: 0 var(--space-6) var(--space-4);
+  animation: admin-modal-error-in var(--duration-normal) var(--ease-out);
+}
+
+@keyframes admin-modal-error-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-modal__error {
+    animation: none;
+  }
 }
 
 .admin-modal__footer {
@@ -3585,17 +3645,21 @@ body.admin-mobile-nav-open {
 }
 
 /* Astryx DateInput / TextInput own their field chrome; this grid only places
- * the two fields and the separator. */
+ * the two fields and the separator. Fields align to the top so an inline
+ * error under one field grows its cell without shifting the separator,
+ * which stays centred on the control row. */
 .admin-video-advanced-range__inputs {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   gap: 8px;
   margin-top: var(--space-2);
 }
 
 .admin-video-advanced-range__separator {
-  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  height: var(--size-element-sm);
   color: var(--text-faint);
   font-size: var(--font-xs);
   line-height: 1.2;
@@ -4544,12 +4608,12 @@ body.admin-mobile-nav-open {
 
   .admin-video-advanced-range__inputs.is-date-range .admin-video-advanced-range__separator {
     justify-self: center;
+    height: auto;
   }
 
   .admin-video-advanced-range__separator {
     display: inline-flex;
     align-items: center;
-    align-self: center;
     padding: 0 2px;
     color: var(--text-faint);
     font-size: var(--font-xs);
@@ -4858,6 +4922,11 @@ body.admin-mobile-nav-open {
   font-weight: var(--weight-regular);
   text-overflow: ellipsis;
   white-space: nowrap;
+  transition: color var(--duration-normal) var(--ease-out);
+}
+
+.admin-config-gpu__detail.is-error {
+  color: var(--danger);
 }
 
 #config-preview .admin-config-row {
@@ -6935,6 +7004,19 @@ body.admin-mobile-nav-open {
 
 .admin-modal--tag-create .admin-modal__footer {
   padding-top: 6px;
+}
+
+.admin-modal--tag-dialog .admin-modal__error {
+  padding: 0 20px var(--space-3);
+}
+
+.admin-modal--tag-create .admin-modal__error {
+  padding-top: 6px;
+}
+
+/* The rule editor has no footer, so its error closes the dialog. */
+.admin-modal--tag-dialog .admin-modal__error:last-child {
+  padding-bottom: 20px;
 }
 
 .admin-modal--tag-dialog .admin-form {

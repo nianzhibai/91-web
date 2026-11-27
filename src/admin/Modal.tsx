@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
+import { Banner } from "@astryxdesign/core/Banner";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
 import { useNativeBackHandler } from "@/lib/useNativeBack";
 import { useAdminRouteActive } from "./AdminRouteCache";
@@ -21,6 +22,8 @@ type Props = {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** Failure of the dialog's own action, shown beside its buttons instead of as a toast. */
+  error?: string;
   className?: string;
   restoreFocus?: boolean;
 };
@@ -33,6 +36,7 @@ export function Modal({
   onClose,
   children,
   footer,
+  error,
   className = "",
   restoreFocus = true,
 }: Props) {
@@ -115,6 +119,11 @@ export function Modal({
           />
         </div>
         <div className="admin-modal__body">{children}</div>
+        {error && (
+          <div className="admin-modal__error" role="alert">
+            <Banner status="error" title={error} />
+          </div>
+        )}
         {footer && <div className="admin-modal__footer">{footer}</div>}
       </div>
     </Dialog>

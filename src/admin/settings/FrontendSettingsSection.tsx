@@ -66,6 +66,7 @@ export function FrontendSettingsSection() {
   const [confirming, setConfirming] = useState<Action | null>(null);
   const [pending, setPending] = useState<Action | null>(null);
   const [error, setError] = useState("");
+  const [confirmError, setConfirmError] = useState("");
   const running = useRef(false);
   const mounted = useRef(true);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -90,6 +91,7 @@ export function FrontendSettingsSection() {
   function request(action: Action) {
     if (busy) return;
     setError("");
+    setConfirmError("");
     if (confirmation(action)) setConfirming(action);
     else void run(action);
   }
@@ -99,6 +101,7 @@ export function FrontendSettingsSection() {
     running.current = true;
     setPending(action);
     setError("");
+    setConfirmError("");
     try {
       const result = action.kind === "activate" ? await client.frontend.activate(action.frontend.id)
         : action.kind === "upload" ? await client.frontend.upload(action.file)
@@ -112,8 +115,10 @@ export function FrontendSettingsSection() {
       running.current = false;
       if (!mounted.current) return;
       setPending(null);
-      setConfirming(null);
-      setError(failure instanceof Error ? failure.message : "操作失败，请重试");
+      const message = failure instanceof Error ? failure.message : "操作失败，请重试";
+      // A confirmed action keeps its dialog open so it can be retried in place.
+      if (confirmation(action)) setConfirmError(message);
+      else setError(message);
     }
   }
 
@@ -272,7 +277,12 @@ export function FrontendSettingsSection() {
         hideIcon
         confirmText={prompt?.confirmText}
         loading={busy}
-        onCancel={() => { if (!busy) setConfirming(null); }}
+        error={confirmError}
+        onCancel={() => {
+          if (busy) return;
+          setConfirming(null);
+          setConfirmError("");
+        }}
         onConfirm={() => { if (confirming) void run(confirming); }}
       />
     </SettingsSection>

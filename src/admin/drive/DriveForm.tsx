@@ -23,6 +23,9 @@ type DriveOption = {
   abbr: string;
 };
 
+/** Save-time validation messages keyed by "name" or a credential key. */
+export type DriveFormErrors = Record<string, string>;
+
 const DRIVE_OPTIONS: DriveOption[] = [
   { kind: "p115", label: "115 网盘", abbr: "115" },
   { kind: "p123", label: "123网盘", abbr: "123" },
@@ -42,13 +45,19 @@ export function DriveForm({
   onChange,
   isEdit,
   onTypeSelected,
+  errors = {},
+  errorFocusRequest = 0,
 }: {
   form: FormState;
   onChange: (f: FormState) => void;
   isEdit: boolean;
   onTypeSelected?: (selected: boolean) => void;
+  errors?: DriveFormErrors;
+  /** Increments after a failed save so the first invalid field takes focus. */
+  errorFocusRequest?: number;
 }) {
   const idPrefix = useId();
+  const formRef = useRef<HTMLDivElement>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const fields = useMemo(() => credentialFields(form.kind), [form.kind]);
@@ -74,6 +83,18 @@ export function DriveForm({
       pickerRef.current?.querySelector<HTMLButtonElement>(`[data-kind="${form.kind}"]`)?.focus();
     }
   }, [step, isEdit, changingType, form.kind]);
+
+  useEffect(() => {
+    if (!errorFocusRequest) return;
+    formRef.current
+      ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+      ?.focus();
+  }, [errorFocusRequest]);
+
+  function errorStatus(key: string) {
+    const message = errors[key];
+    return message ? { type: "error" as const, message } : undefined;
+  }
 
   function set<K extends keyof FormState>(k: K, v: FormState[K]) {
     onChange({ ...form, [k]: v });
@@ -147,7 +168,7 @@ export function DriveForm({
   }
 
   return (
-    <div className="admin-form">
+    <div className="admin-form" ref={formRef}>
       {selectedOption && (
         <div className="admin-drive-selected-bar" data-kind={form.kind}>
           <span
@@ -201,6 +222,7 @@ export function DriveForm({
             placeholder="为这个网盘设置一个名称"
             value={form.name}
             width="100%"
+            status={errorStatus("name")}
             onChange={(next) => set("name", next)}
           />
         </div>
@@ -233,6 +255,7 @@ export function DriveForm({
                       label: option.label,
                     }))}
                     width="100%"
+                    status={errorStatus(f.key)}
                     onChange={(next) => setCred(f.key, next)}
                   />
                 ) : f.multiline ? (
@@ -244,6 +267,7 @@ export function DriveForm({
                     value={form.creds[f.key] ?? ""}
                     isRequired={f.required && !isEdit}
                     width="100%"
+                    status={errorStatus(f.key)}
                     onChange={(next) => setCred(f.key, next)}
                   />
                 ) : (
@@ -255,6 +279,7 @@ export function DriveForm({
                     value={form.creds[f.key] ?? ""}
                     isRequired={f.required && !isEdit}
                     width="100%"
+                    status={errorStatus(f.key)}
                     onChange={(next) => setCred(f.key, next)}
                   />
                 )}

@@ -44,15 +44,20 @@ export function UsersPage() {
   const [createPassword, setCreatePassword] = useState("");
   const [createRole, setCreateRole] = useState("user");
   const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState("");
   const [resetPasswordId, setResetPasswordId] = useState<number | null>(null);
   const [resetPasswordValue, setResetPasswordValue] = useState("");
   const [resetting, setResetting] = useState(false);
+  const [resetError, setResetError] = useState("");
   const [deleteConfirm, setDeleteConfirm] = useState<api.AdminUser | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const [unbanIPConfirm, setUnbanIPConfirm] = useState<string | null>(null);
   const [unbanningIP, setUnbanningIP] = useState(false);
+  const [unbanIPError, setUnbanIPError] = useState("");
   const [banConfirm, setBanConfirm] = useState<api.AdminUser | null>(null);
   const [banPendingId, setBanPendingId] = useState<number | null>(null);
+  const [banError, setBanError] = useState("");
   const { show } = useToast();
   const createPasswordError =
     createPassword.length > 0 && createPassword.length < MIN_PASSWORD_LENGTH
@@ -66,41 +71,49 @@ export function UsersPage() {
   async function handleCreate() {
     if (!createUsername.trim() || !createPassword || createPasswordError) return;
     setCreating(true);
+    setCreateError("");
     try {
       await api.createUser({
         username: createUsername.trim(),
         password: createPassword,
         role: createRole,
       });
-      show("用户创建成功", "success");
       setShowCreate(false);
       setCreateUsername("");
       setCreatePassword("");
       setCreateRole("user");
       await refreshUsers();
     } catch (e) {
-      show(e instanceof Error ? e.message : "创建用户失败", "error");
+      setCreateError(e instanceof Error ? e.message : "创建用户失败");
     } finally {
       setCreating(false);
     }
   }
 
-  // Banning is disruptive, so it asks first; lifting a ban is immediate.
+  function closeCreate() {
+    if (creating) return;
+    setShowCreate(false);
+    setCreateError("");
+  }
+
+  // Banning is disruptive, so it asks first and reports failure in that dialog;
+  // lifting a ban is immediate, so its failure can only go to a toast.
   async function setUserBanned(user: api.AdminUser, banned: boolean) {
     if (banPendingId !== null) return;
     setBanPendingId(user.id);
+    setBanError("");
     try {
       if (banned) {
         await api.banUser(user.id);
-        show("已封禁用户", "success");
         setBanConfirm(null);
       } else {
         await api.unbanUser(user.id);
-        show("已解封用户", "success");
       }
       await refreshUsers();
     } catch (e) {
-      show(e instanceof Error ? e.message : "操作失败", "error");
+      const message = e instanceof Error ? e.message : "操作失败";
+      if (banned) setBanError(message);
+      else show(message, "error");
     } finally {
       setBanPendingId(null);
     }
@@ -109,13 +122,13 @@ export function UsersPage() {
   async function handleDelete() {
     if (!deleteConfirm) return;
     setDeleting(true);
+    setDeleteError("");
     try {
       await api.deleteUser(deleteConfirm.id);
-      show("用户已删除", "success");
       setDeleteConfirm(null);
       await refreshUsers();
     } catch (e) {
-      show(e instanceof Error ? e.message : "删除失败", "error");
+      setDeleteError(e instanceof Error ? e.message : "删除失败");
     } finally {
       setDeleting(false);
     }
@@ -124,33 +137,36 @@ export function UsersPage() {
   async function handleResetPassword() {
     if (!resetPasswordId || !resetPasswordValue || resetPasswordError) return;
     setResetting(true);
+    setResetError("");
     try {
       await api.resetPassword(resetPasswordId, resetPasswordValue);
       show("密码已重置", "success");
       setResetPasswordId(null);
       setResetPasswordValue("");
     } catch (e) {
-      show(e instanceof Error ? e.message : "重置密码失败", "error");
+      setResetError(e instanceof Error ? e.message : "重置密码失败");
     } finally {
       setResetting(false);
     }
   }
 
   function closeResetPassword() {
+    if (resetting) return;
     setResetPasswordId(null);
     setResetPasswordValue("");
+    setResetError("");
   }
 
   async function handleUnbanIP() {
     if (!unbanIPConfirm || unbanningIP) return;
     setUnbanningIP(true);
+    setUnbanIPError("");
     try {
       await api.unbanIP(unbanIPConfirm);
-      show("已解除IP封禁", "success");
       setUnbanIPConfirm(null);
       await refreshIPs();
     } catch (e) {
-      show(e instanceof Error ? e.message : "解封失败", "error");
+      setUnbanIPError(e instanceof Error ? e.message : "解封失败");
     } finally {
       setUnbanningIP(false);
     }
@@ -324,10 +340,11 @@ export function UsersPage() {
         title="创建用户"
         size="xs"
         className="admin-modal--user-create"
-        onClose={() => setShowCreate(false)}
+        onClose={closeCreate}
+        error={createError}
         footer={
           <>
-            <Button variant="secondary" label="取消" onClick={() => setShowCreate(false)} />
+            <Button variant="secondary" label="取消" isDisabled={creating} onClick={closeCreate} />
             <Button
               variant="primary"
               label={creating ? "创建中..." : "创建"}
@@ -344,7 +361,10 @@ export function UsersPage() {
             htmlName="admin-create-username"
             autoComplete="off"
             value={createUsername}
-            onChange={setCreateUsername}
+            onChange={(value) => {
+              setCreateUsername(value);
+              setCreateError("");
+            }}
             hasAutoFocus
             width="100%"
           />
@@ -355,7 +375,10 @@ export function UsersPage() {
               label="密码"
               autoComplete="new-password"
               value={createPassword}
-              onChange={setCreatePassword}
+              onChange={(value) => {
+                setCreatePassword(value);
+                setCreateError("");
+              }}
               status={createPasswordError ? { type: "error", message: createPasswordError } : undefined}
             />
           </div>
@@ -368,7 +391,10 @@ export function UsersPage() {
                 { value: "admin", label: "管理员" },
               ]}
               width="100%"
-              onChange={setCreateRole}
+              onChange={(value) => {
+                setCreateRole(value);
+                setCreateError("");
+              }}
             />
           </div>
         </div>
@@ -381,9 +407,10 @@ export function UsersPage() {
         size="xs"
         className="admin-modal--password-reset"
         onClose={closeResetPassword}
+        error={resetError}
         footer={
           <>
-            <Button variant="secondary" label="取消" onClick={closeResetPassword} />
+            <Button variant="secondary" label="取消" isDisabled={resetting} onClick={closeResetPassword} />
             <Button
               variant="primary"
               label={resetting ? "重置中..." : "重置"}
@@ -402,7 +429,10 @@ export function UsersPage() {
               label="新密码"
               autoComplete="new-password"
               value={resetPasswordValue}
-              onChange={setResetPasswordValue}
+              onChange={(value) => {
+                setResetPasswordValue(value);
+                setResetError("");
+              }}
               hasAutoFocus
               status={resetPasswordError ? { type: "error", message: resetPasswordError } : undefined}
             />
@@ -420,8 +450,12 @@ export function UsersPage() {
         modalClassName="admin-modal--user-delete"
         size="xs"
         onConfirm={handleDelete}
-        onCancel={() => setDeleteConfirm(null)}
+        onCancel={() => {
+          setDeleteConfirm(null);
+          setDeleteError("");
+        }}
         loading={deleting}
+        error={deleteError}
       />
 
       {/* Unban IP Confirm */}
@@ -433,8 +467,12 @@ export function UsersPage() {
         modalClassName="admin-modal--ip-unban"
         size="xs"
         onConfirm={handleUnbanIP}
-        onCancel={() => setUnbanIPConfirm(null)}
+        onCancel={() => {
+          setUnbanIPConfirm(null);
+          setUnbanIPError("");
+        }}
         loading={unbanningIP}
+        error={unbanIPError}
       />
 
       <ConfirmModal
@@ -446,8 +484,12 @@ export function UsersPage() {
         modalClassName="admin-modal--user-delete"
         size="xs"
         onConfirm={() => { if (banConfirm) void setUserBanned(banConfirm, true); }}
-        onCancel={() => setBanConfirm(null)}
+        onCancel={() => {
+          setBanConfirm(null);
+          setBanError("");
+        }}
         loading={banConfirm !== null && banPendingId === banConfirm.id}
+        error={banError}
       />
     </div>
   );

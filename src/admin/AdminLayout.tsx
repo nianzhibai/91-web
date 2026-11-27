@@ -405,7 +405,6 @@ function AdminLayoutContent() {
     setLoggingOut(true);
     await logout();
     setLoggingOut(false);
-    show("已退出登录", "success");
     navigate("/login", { replace: true });
   }
 

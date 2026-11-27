@@ -50,6 +50,10 @@ test("global theme picker persists the site-wide setting and rolls back failures
   assert.match(sidebarFooterSource, /await api\.updateSettings\(\{ theme: next \}\)/);
   assert.match(sidebarFooterSource, /catch \(error\) \{\s*setActiveTheme\(previous\);\s*applyTheme\(previous\);/);
   assert.match(sidebarFooterSource, /<SegmentedControl\s+label="全站主题"[\s\S]*?value="dark"[\s\S]*?value="light"/);
+  // The theme change is its own confirmation; only the rollback is announced.
+  assert.doesNotMatch(sidebarFooterSource, /主题已更新/);
+  assert.match(sidebarFooterSource, /show\(error instanceof Error \? error\.message : "保存失败", "error"\)/);
+  assert.doesNotMatch(layoutSource, /已退出登录/);
 });
 
 test("legacy theme page route redirects to the admin landing page", () => {

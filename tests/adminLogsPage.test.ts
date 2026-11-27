@@ -102,7 +102,9 @@ test("admin log page composes header actions, toolbar, stream, and detail panel"
   assert.match(streamSource, /data-log-entry-id=\{entry\.id\}/);
   assert.match(streamSource, /向上滚动加载更多/);
   assert.match(streamSource, /条新日志/);
-  assert.match(detailSource, /onCopy\(formatRawLine\(current\), "日志已复制"\)/);
+  assert.match(detailSource, /<CopyButton[\s\S]*?text=\{\(\) => formatRawLine\(current\)\}/);
+  assert.match(logsPageSource, /error=\{clearError\}/);
+  assert.doesNotMatch(logsPageSource, /show\("日志已(?:导出|清空)"/);
   assert.match(detailSource, /onPivot\(\{ key, value \}\)/);
 
   assert.match(adminCss, /html\.admin-logs-focus \.admin-shell\s*\{/);

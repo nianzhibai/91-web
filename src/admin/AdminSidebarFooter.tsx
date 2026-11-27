@@ -62,7 +62,6 @@ export function AdminSidebarFooter({
       const savedTheme = isTheme(response.theme) ? response.theme : next;
       setActiveTheme(savedTheme);
       applyTheme(savedTheme);
-      show("主题已更新，全站访客将看到新主题", "success");
     } catch (error) {
       setActiveTheme(previous);
       applyTheme(previous);

@@ -13,7 +13,6 @@ import { AdminPageActions } from "./AdminPageActions";
 import { ConfirmModal } from "./ConfirmModal";
 import { useToast } from "@/components/ToastContext";
 import { useNativeBackHandler } from "@/lib/useNativeBack";
-import { copyTextToClipboard } from "../lib/clipboard";
 import {
   useAdminRouteActive,
   useAdminRouteRevalidation,
@@ -72,6 +71,7 @@ export function LogsPage() {
   const downloadControllerRef = useRef<AbortController | null>(null);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
+  const [clearError, setClearError] = useState("");
 
   const apiFilters = useMemo(() => toAdminLogFilters(filters, serverSearch), [filters, serverSearch]);
   const {
@@ -158,14 +158,6 @@ export function LogsPage() {
     setFilters((current) => ({ ...withLogSource(current, "app"), component }));
   }
 
-  async function copyText(text: string, successMessage: string) {
-    if (await copyTextToClipboard(text)) {
-      show(successMessage, "success");
-      return;
-    }
-    show("复制失败，请检查浏览器剪贴板权限", "error");
-  }
-
   function handleLiveClick() {
     if (viewingHistory) {
       void reload();
@@ -189,7 +181,6 @@ export function LogsPage() {
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(blobURL), 1000);
-      show("日志已导出", "success");
     } catch (downloadError) {
       if (!controller.signal.aborted) {
         show(downloadError instanceof Error ? downloadError.message : "日志导出失败", "error");
@@ -203,14 +194,14 @@ export function LogsPage() {
   async function clearRuntimeLogs() {
     if (clearing) return;
     setClearing(true);
+    setClearError("");
     try {
       await api.clearLogs();
       resetAfterClear();
       setSelected(null);
       setClearConfirmOpen(false);
-      show("日志已清空", "success");
-    } catch (clearError) {
-      show(clearError instanceof Error ? clearError.message : "日志清空失败", "error");
+    } catch (error) {
+      setClearError(error instanceof Error ? error.message : "日志清空失败");
     } finally {
       setClearing(false);
     }
@@ -233,7 +224,10 @@ export function LogsPage() {
             exportDisabled={loading || downloading || clearing || searchPending}
             onExport={(format) => void exportLogs(format)}
             clearDisabled={clearing || (meta ? meta.totalCount === 0 : bufferedEntries.length === 0)}
-            onClear={() => setClearConfirmOpen(true)}
+            onClear={() => {
+              setClearError("");
+              setClearConfirmOpen(true);
+            }}
           />
         </AdminPageActions>
 
@@ -293,7 +287,6 @@ export function LogsPage() {
             onClose={closeDetail}
             onPivot={followPivot}
             onComponent={filterComponent}
-            onCopy={(text, message) => void copyText(text, message)}
           />
         </div>
       </div>
@@ -307,6 +300,7 @@ export function LogsPage() {
         hideIcon
         modalClassName="admin-modal--logs-clear"
         loading={clearing}
+        error={clearError}
         onCancel={() => setClearConfirmOpen(false)}
         onConfirm={() => void clearRuntimeLogs()}
       />

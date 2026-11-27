@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Braces, Copy, ListFilter, X } from "lucide-react";
-import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
+import { CopyButton } from "@/components/CopyButton";
 import type { AdminLogEntry } from "../api";
 import { formatBytes } from "../storageFormat";
 import {
@@ -138,14 +138,13 @@ type LogDetailPanelProps = {
   onClose: () => void;
   onPivot: (pivot: LogPivot) => void;
   onComponent: (component: string) => void;
-  onCopy: (text: string, label: string) => void;
 };
 
 /**
  * Stays mounted with the last record while it closes so the panel can slide
  * out instead of vanishing.
  */
-export function LogDetailPanel({ entry, onClose, onPivot, onComponent, onCopy }: LogDetailPanelProps) {
+export function LogDetailPanel({ entry, onClose, onPivot, onComponent }: LogDetailPanelProps) {
   const [shown, setShown] = useState(entry);
   useEffect(() => {
     if (entry) setShown(entry);
@@ -186,19 +185,21 @@ export function LogDetailPanel({ entry, onClose, onPivot, onComponent, onCopy }:
             </div>
 
             <footer className="admin-log-detail__footer">
-              <Button
+              <CopyButton
+                key={`text-${current.id}`}
                 variant="secondary"
                 size="sm"
                 icon={<Copy size={14} aria-hidden="true" />}
                 label="复制文本"
-                onClick={() => onCopy(formatRawLine(current), "日志已复制")}
+                text={() => formatRawLine(current)}
               />
-              <Button
+              <CopyButton
+                key={`json-${current.id}`}
                 variant="secondary"
                 size="sm"
                 icon={<Braces size={14} aria-hidden="true" />}
                 label="复制 JSON"
-                onClick={() => onCopy(JSON.stringify(current, null, 2), "JSON 已复制")}
+                text={() => JSON.stringify(current, null, 2)}
               />
             </footer>
           </div>

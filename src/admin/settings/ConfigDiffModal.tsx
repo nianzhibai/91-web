@@ -9,6 +9,8 @@ type Props = {
   before: string;
   after: string;
   saving: boolean;
+  /** Why the last save failed; the preview stays open so it can be retried. */
+  error?: string;
   onClose: () => void;
   onConfirm: () => void;
 };
@@ -37,6 +39,7 @@ export function ConfigDiffModal({
   before,
   after,
   saving,
+  error,
   onClose,
   onConfirm,
 }: Props) {
@@ -50,6 +53,7 @@ export function ConfigDiffModal({
       size="xl"
       onClose={saving ? () => undefined : onClose}
       className="admin-config-diff-modal"
+      error={error}
       footer={
         <>
           <Button variant="secondary" label="返回修改" onClick={onClose} isDisabled={saving} />

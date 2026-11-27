@@ -39,8 +39,10 @@ export function TagsPage() {
   const loadError = tagsResource.ready ? "" : tagsResource.error;
   const [label, setLabel] = useState("");
   const [saving, setSaving] = useState(false);
+  const [createError, setCreateError] = useState("");
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<DeleteConfirmState>(null);
+  const [deleteError, setDeleteError] = useState("");
   const [filterSource, setFilterSource] = useState<string>("all");
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -57,14 +59,14 @@ export function TagsPage() {
     if (!cleanLabel) return;
     if (createLabelExists) return;
     setSaving(true);
+    setCreateError("");
     try {
-      const r = await api.createTag(cleanLabel);
-      show(`已添加标签「${r.label}」`, "success");
+      await api.createTag(cleanLabel);
       setLabel("");
       setCreateModalOpen(false);
       await refresh();
     } catch (e) {
-      show(e instanceof Error ? e.message : "添加标签失败", "error");
+      setCreateError(e instanceof Error ? e.message : "添加标签失败");
     } finally {
       setSaving(false);
     }
@@ -77,6 +79,17 @@ export function TagsPage() {
   function openCreateModal() {
     setLabel("");
     setCreateModalOpen(true);
+  }
+
+  function closeCreateModal() {
+    if (saving) return;
+    setCreateModalOpen(false);
+    setCreateError("");
+  }
+
+  function closeDeleteConfirm() {
+    setDeleteConfirm(null);
+    setDeleteError("");
   }
 
   function toggleSelectMode() {
@@ -101,6 +114,7 @@ export function TagsPage() {
 
   async function confirmDelete() {
     if (!deleteConfirm) return;
+    setDeleteError("");
 
     if (deleteConfirm.kind === "single") {
       const tag = deleteConfirm.tag;
@@ -111,7 +125,7 @@ export function TagsPage() {
         setDeleteConfirm(null);
         await refresh();
       } catch (e) {
-        show(e instanceof Error ? e.message : "删除标签失败", "error");
+        setDeleteError(e instanceof Error ? e.message : "删除标签失败");
       } finally {
         setDeletingId(null);
       }
@@ -121,23 +135,30 @@ export function TagsPage() {
     const ids = deleteConfirm.ids;
     setBulkDeleting(true);
     try {
-      let success = 0;
+      const failedIds: number[] = [];
       for (const id of ids) {
         try {
           await api.deleteTag(id);
-          success++;
         } catch {
           // Keep deleting the rest of the selected tags; report aggregate failure below.
+          failedIds.push(id);
         }
       }
-      const failed = ids.length - success;
-      show(
-        failed ? `批量删除完成，成功 ${success} / ${ids.length} 个，失败 ${failed} 个` : `已删除 ${success} 个标签`,
-        failed ? (success > 0 ? "info" : "error") : "success"
-      );
-      setSelected(new Set());
-      setSelectMode(false);
-      setDeleteConfirm(null);
+      if (failedIds.length > 0) {
+        // Narrow the selection and the dialog to the failures so confirming again retries just those.
+        const deleted = ids.length - failedIds.length;
+        setSelected(new Set(failedIds));
+        setDeleteConfirm({ kind: "bulk", ids: failedIds });
+        setDeleteError(
+          deleted > 0
+            ? `已删除 ${deleted} 个，${failedIds.length} 个删除失败`
+            : `${failedIds.length} 个标签删除失败`
+        );
+      } else {
+        setSelected(new Set());
+        setSelectMode(false);
+        setDeleteConfirm(null);
+      }
       await refresh();
     } finally {
       setBulkDeleting(false);
@@ -458,15 +479,14 @@ export function TagsPage() {
         title="新增标签"
         size="sm"
         className="admin-modal--tag-rules admin-modal--tag-dialog admin-modal--tag-create"
-        onClose={() => {
-          if (!saving) setCreateModalOpen(false);
-        }}
+        onClose={closeCreateModal}
+        error={createError}
         footer={
           <>
             <Button
               variant="secondary"
               label="取消"
-              onClick={() => setCreateModalOpen(false)}
+              onClick={closeCreateModal}
               isDisabled={saving}
             />
             <Button
@@ -493,7 +513,10 @@ export function TagsPage() {
               label="输入标签名"
               isLabelHidden
               value={label}
-              onChange={setLabel}
+              onChange={(value) => {
+                setLabel(value);
+                setCreateError("");
+              }}
               placeholder="输入标签名"
               width="100%"
               status={createLabelExists ? { type: "warning", message: "当前标签已存在" } : undefined}
@@ -526,7 +549,8 @@ export function TagsPage() {
         size="xs"
         loading={deletingId !== null || bulkDeleting}
         restoreFocus={false}
-        onCancel={() => setDeleteConfirm(null)}
+        error={deleteError}
+        onCancel={closeDeleteConfirm}
         onConfirm={confirmDelete}
       />
     </section>
@@ -544,26 +568,37 @@ function EditTagModal({
 }) {
   const [draft, setDraft] = useState(() => tagRuleDraft(tag));
   const [saving, setSaving] = useState(false);
-  const { show } = useToast();
+  const [rulesError, setRulesError] = useState("");
+  const [saveError, setSaveError] = useState("");
   const isAV = isAVTag(tag);
 
-  async function persistDraft(nextDraft: RuleDraft) {
+  // Each pill edit saves at once and the pill list is its confirmation;
+  // resolves false when nothing was saved so the editor keeps the typed term.
+  async function persistDraft(nextDraft: RuleDraft): Promise<boolean> {
     const parsedRules = matchRulesFromDraft(nextDraft, isAV);
+    setSaveError("");
     if (!isAV && !hasRuleTerms(parsedRules)) {
-      show("至少保留一个包含词", "error");
-      return;
+      setRulesError("至少保留一个包含词");
+      return false;
     }
+    setRulesError("");
     setSaving(true);
     try {
       await api.updateTag(tag.id, parsedRules);
       setDraft(nextDraft);
-      show("标签已保存", "success");
       await onChanged();
+      return true;
     } catch (e) {
-      show(e instanceof Error ? e.message : "保存标签失败", "error");
+      setSaveError(e instanceof Error ? e.message : "保存标签失败");
+      return false;
     } finally {
       setSaving(false);
     }
+  }
+
+  function clearErrors() {
+    setRulesError("");
+    setSaveError("");
   }
 
   return (
@@ -573,6 +608,7 @@ function EditTagModal({
       size="sm"
       className="admin-modal--tag-rules admin-modal--tag-dialog"
       onClose={onClose}
+      error={saveError}
       restoreFocus={false}
     >
       <div className="admin-form admin-tag-rule-form">
@@ -580,7 +616,8 @@ function EditTagModal({
           <div className="admin-form__row">
             <PrefixPillEditor
               value={draft.avCodePrefixes}
-              onCommit={(value) => void persistDraft({ ...draft, avCodePrefixes: value })}
+              onCommit={(value) => persistDraft({ ...draft, avCodePrefixes: value })}
+              onInputChange={clearErrors}
               disabled={saving}
             />
           </div>
@@ -588,7 +625,9 @@ function EditTagModal({
           <div className="admin-form__row">
             <KeywordPillEditor
               value={draft.keywords}
-              onCommit={(value) => void persistDraft({ ...draft, keywords: value })}
+              onCommit={(value) => persistDraft({ ...draft, keywords: value })}
+              onInputChange={clearErrors}
+              error={rulesError}
               disabled={saving}
             />
           </div>
@@ -598,20 +637,20 @@ function EditTagModal({
   );
 }
 
-function KeywordPillEditor({
-  value,
-  onCommit,
-  disabled,
-}: {
+type PillEditorProps = {
   value: string;
-  onCommit: (value: string) => void;
+  /** Resolves whether the new value was saved. */
+  onCommit: (value: string) => Promise<boolean>;
+  onInputChange: () => void;
+  /** Validation message shown on the term input. */
+  error?: string;
   disabled: boolean;
-}) {
+};
+
+function KeywordPillEditor(props: PillEditorProps) {
   return (
     <RulePillEditor
-      value={value}
-      onCommit={onCommit}
-      disabled={disabled}
+      {...props}
       inputId="admin-tag-rule-keywords"
       inputLabel="添加包含词"
       listLabel="当前包含词"
@@ -624,20 +663,10 @@ function KeywordPillEditor({
   );
 }
 
-function PrefixPillEditor({
-  value,
-  onCommit,
-  disabled,
-}: {
-  value: string;
-  onCommit: (value: string) => void;
-  disabled: boolean;
-}) {
+function PrefixPillEditor(props: PillEditorProps) {
   return (
     <RulePillEditor
-      value={value}
-      onCommit={onCommit}
-      disabled={disabled}
+      {...props}
       inputId="admin-tag-rule-prefixes"
       inputLabel="添加车牌前缀"
       listLabel="当前车牌前缀"
@@ -654,6 +683,8 @@ function PrefixPillEditor({
 function RulePillEditor({
   value,
   onCommit,
+  onInputChange,
+  error,
   disabled,
   inputId,
   inputLabel,
@@ -663,10 +694,7 @@ function RulePillEditor({
   removeLabelPrefix,
   splitTerms,
   allowEmpty = false,
-}: {
-  value: string;
-  onCommit: (value: string) => void;
-  disabled: boolean;
+}: PillEditorProps & {
   inputId: string;
   inputLabel: string;
   listLabel: string;
@@ -682,21 +710,23 @@ function RulePillEditor({
   const pendingTerm = singleRuleTerm(input, splitTerms);
   const pendingExists = terms.some((term) => term.toLowerCase() === pendingTerm.toLowerCase());
   const showDuplicateWarning = pendingTerm !== "" && pendingExists;
+  const inputStatus = error
+    ? { type: "error" as const, message: error }
+    : showDuplicateWarning ? { type: "warning" as const, message: duplicateText } : undefined;
   const canRemoveTerm = allowEmpty || terms.length > 1;
 
   function commitTerms(nextTerms: string[]) {
-    onCommit(joinRuleTerms(splitTerms(nextTerms.join("\n"))));
+    return onCommit(joinRuleTerms(splitTerms(nextTerms.join("\n"))));
   }
 
-  function addInputTerm() {
+  async function addInputTerm() {
     if (!pendingTerm || pendingExists) return;
-    commitTerms([...terms, pendingTerm]);
-    setInput("");
+    if (await commitTerms([...terms, pendingTerm])) setInput("");
   }
 
   function removeTerm(term: string) {
     if (!canRemoveTerm) return;
-    commitTerms(terms.filter((item) => item !== term));
+    void commitTerms(terms.filter((item) => item !== term));
   }
 
   return (
@@ -727,22 +757,25 @@ function RulePillEditor({
           label={inputLabel}
           isLabelHidden
           value={input}
-          onChange={setInput}
+          onChange={(next) => {
+            setInput(next);
+            onInputChange();
+          }}
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
             e.preventDefault();
-            addInputTerm();
+            void addInputTerm();
           }}
           isDisabled={disabled}
           placeholder={inputLabel}
-          status={showDuplicateWarning ? { type: "warning", message: duplicateText } : undefined}
+          status={inputStatus}
           width="100%"
         />
         <Button
           variant="secondary"
           size="sm"
           label="添加"
-          onClick={addInputTerm}
+          onClick={() => void addInputTerm()}
           isDisabled={disabled || !pendingTerm || pendingExists}
         />
       </div>
