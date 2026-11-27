@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Text } from "@astryxdesign/core/Text";
 
 type SettingsSectionProps = {
   id: string;
@@ -32,8 +34,8 @@ export function SettingsSection({
           </span>
         </div>
         <div className="admin-config-section__heading">
-          <h2>{title}</h2>
-          <p>{description}</p>
+          <Heading level={2}>{title}</Heading>
+          <Text as="p" type="supporting" color="secondary">{description}</Text>
         </div>
       </header>
       <div className="admin-config-section__body">{children}</div>

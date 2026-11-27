@@ -1,3 +1,5 @@
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
 import { AdminEmptyVisual } from "@/admin/AdminEmptyVisual";
 
 type Props = {
@@ -16,13 +18,17 @@ export function ListingLoadError({
   if (hasContent) {
     return (
       <div className="listing-load-error" role="alert">
-        <span>
-          视频列表加载失败
-          {displayedPage ? `，当前仍显示第 ${displayedPage} 页` : "，当前仍显示旧内容"}
-        </span>
-        <button type="button" onClick={onRetry}>
-          重试
-        </button>
+        <Banner
+          status="error"
+          title={
+            displayedPage
+              ? `视频列表加载失败，当前仍显示第 ${displayedPage} 页`
+              : "视频列表加载失败，当前仍显示旧内容"
+          }
+          endContent={
+            <Button label="重试" variant="secondary" size="sm" onClick={onRetry} />
+          }
+        />
       </div>
     );
   }
@@ -33,9 +39,7 @@ export function ListingLoadError({
       role="alert"
     >
       <AdminEmptyVisual variant="no-results" text="视频列表加载失败" />
-      <button type="button" onClick={onRetry}>
-        重新加载
-      </button>
+      <Button label="重新加载" variant="secondary" size="sm" onClick={onRetry} />
     </div>
   );
 }

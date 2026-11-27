@@ -15,6 +15,13 @@ import {
   Loader2,
   Plus,
 } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { FileIcon } from "@/components/icons/FileIcon";
 import { ServerIcon } from "@/components/icons/ServerIcon";
 import { copyTextToClipboard } from "@/lib/clipboard";
@@ -237,15 +244,13 @@ function BackupOperationChecklist({
               </span>
               {step.state === "active" && (
                 <div className="backup-operation-step__progress">
-                  <div
-                    className={`backup-progress ${percent === null ? "is-indeterminate" : ""}`}
-                    role={percent === null ? undefined : "progressbar"}
-                    aria-valuemin={percent === null ? undefined : 0}
-                    aria-valuemax={percent === null ? undefined : 100}
-                    aria-valuenow={percent === null ? undefined : Math.round(percent)}
-                  >
-                    <span style={percent === null ? undefined : { width: `${percent}%` }} />
-                  </div>
+                  <ProgressBar
+                    label={step.title}
+                    isLabelHidden
+                    isIndeterminate={percent === null}
+                    value={percent === null ? 0 : Math.round(percent)}
+                    max={100}
+                  />
                   <span>{operationDetail(percent)}</span>
                 </div>
               )}
@@ -914,24 +919,15 @@ export function BackupPage() {
             </div>
             <strong className="backup-task__percent">{progress.toFixed(1)}%</strong>
             {taskActive(current) && current.cancellable && (
-              <button
-                type="button"
-                className="admin-btn is-transparent"
+              <Button
+                variant="ghost"
+                size="sm"
+                label="取消"
                 onClick={() => setCancelBackupOpen(true)}
-              >
-                取消
-              </button>
+              />
             )}
           </div>
-          <div
-            className="backup-progress"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(progress)}
-          >
-            <span style={{ width: `${progress}%` }} />
-          </div>
+          <ProgressBar label="备份进度" isLabelHidden value={Math.round(progress)} />
           {current.error && <p className="backup-task__error">{current.error}</p>}
         </section>
       )}
@@ -959,14 +955,14 @@ export function BackupPage() {
                   </div>
                   {transfer.cancellable && (
                     <div className="backup-transfer__actions">
-                      <button
-                        type="button"
-                        className="admin-btn is-transparent"
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        label={cancelingReceiveIds.has(transfer.id) ? "取消中..." : "取消"}
+                        isLoading={cancelingReceiveIds.has(transfer.id)}
+                        isDisabled={cancelingReceiveIds.has(transfer.id)}
                         onClick={() => handleCancelReceiveTransfer(transfer.id)}
-                        disabled={cancelingReceiveIds.has(transfer.id)}
-                      >
-                        {cancelingReceiveIds.has(transfer.id) ? "取消中..." : "取消"}
-                      </button>
+                      />
                     </div>
                   )}
                 </div>
@@ -979,15 +975,7 @@ export function BackupPage() {
                   </span>
                   <strong>{percent.toFixed(1)}%</strong>
                 </div>
-                <div
-                  className="backup-progress"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(percent)}
-                >
-                  <span style={{ width: `${percent}%` }} />
-                </div>
+                <ProgressBar label={transfer.backupName} isLabelHidden value={Math.round(percent)} />
                 {transfer.error && <p className="backup-task__error">{transfer.error}</p>}
               </article>
             );
@@ -1016,22 +1004,20 @@ export function BackupPage() {
                   </div>
                   <div className="backup-transfer__actions">
                     {transfer.cancellable && transferActive(transfer) && (
-                      <button
-                        type="button"
-                        className="admin-btn is-transparent"
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        label="取消"
                         onClick={() => handleCancelTransfer(transfer.id)}
-                      >
-                        取消
-                      </button>
+                      />
                     )}
                     {transfer.retryable && (
-                      <button
-                        type="button"
-                        className="admin-btn is-transparent"
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        label="重试"
                         onClick={() => handleRetryTransfer(transfer.id)}
-                      >
-                        重试
-                      </button>
+                      />
                     )}
                   </div>
                 </div>
@@ -1044,15 +1030,7 @@ export function BackupPage() {
                   </span>
                   <strong>{percent.toFixed(1)}%</strong>
                 </div>
-                <div
-                  className="backup-progress"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={Math.round(percent)}
-                >
-                  <span style={{ width: `${percent}%` }} />
-                </div>
+                <ProgressBar label={transfer.backupName} isLabelHidden value={Math.round(percent)} />
                 {transfer.error && <p className="backup-task__error">{transfer.error}</p>}
               </article>
             );
@@ -1066,33 +1044,28 @@ export function BackupPage() {
             <h2>上传备份包</h2>
           </div>
           <div className="backup-upload-entry-actions">
-            <button
-              type="button"
-              className="admin-btn"
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<ServerIcon size={14} />}
+              label="从服务器接收"
+              isLoading={generatingReceiveToken}
+              isDisabled={!data || generatingReceiveToken}
               onClick={handleCreateReceiveToken}
-              disabled={!data || generatingReceiveToken}
-            >
-              {generatingReceiveToken ? (
-                <Loader2 size={14} className="admin-spin" />
-              ) : (
-                <ServerIcon size={14} />
-              )}
-              从服务器接收
-            </button>
-            <button
-              type="button"
-              className="admin-btn"
-              onClick={handleLocalUploadEntry}
-              disabled={!data || uploading || finalizing}
-              title={
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<FileIcon size={14} />}
+              label="从本地上传"
+              isDisabled={!data || uploading || finalizing}
+              tooltip={
                 resumeHint
                   ? `检测到未完成上传：${resumeHint.fileName}，重新选择同一文件继续`
                   : undefined
               }
-            >
-              <FileIcon size={14} />
-              从本地上传
-            </button>
+              onClick={handleLocalUploadEntry}
+            />
             <input
               ref={localFileInput}
               type="file"
@@ -1105,19 +1078,16 @@ export function BackupPage() {
           {(uploading || upload) && !finalizing ? (
             <div className="backup-upload-actions">
               {uploading ? (
-                <button type="button" className="admin-btn" onClick={handlePause}>
-                  暂停
-                </button>
+                <Button variant="secondary" size="sm" label="暂停" onClick={handlePause} />
               ) : null}
               {upload && (
-                <button
-                  type="button"
-                  className="admin-btn"
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  label="取消"
+                  isDisabled={finalizing}
                   onClick={() => setCancelUploadOpen(true)}
-                  disabled={finalizing}
-                >
-                  取消
-                </button>
+                />
               )}
             </div>
           ) : null}
@@ -1129,9 +1099,11 @@ export function BackupPage() {
             />
           ) : upload ? (
             <div className="backup-upload-progress">
-              <div className="backup-progress">
-                <span style={{ width: `${uploadPercent}%` }} />
-              </div>
+              <ProgressBar
+                label="上传进度"
+                isLabelHidden
+                value={Math.round(uploadPercent)}
+              />
               <div className="backup-upload-progress__meta">
                 <span>
                   {upload.received.length}/{upload.totalChunks} 分片 · {formatBytes(receivedBytes)} /{" "}
@@ -1171,14 +1143,23 @@ export function BackupPage() {
                           <span className="backup-record__meta">
                             <span>{formatBytes(record.size)}</span>
                             <span>{formatTime(record.createdAt)}</span>
-                            {record.imported && <span className="backup-badge">迁移</span>}
-                            <span className={`backup-verify is-${record.verificationStatus}`}>
-                              {record.verificationStatus === "verified"
-                                ? "已校验"
-                                : record.verificationStatus === "invalid"
-                                  ? "校验失败"
-                                  : "待校验"}
-                            </span>
+                            {record.imported && <Badge variant="info" label="迁移" />}
+                            <Badge
+                              variant={
+                                record.verificationStatus === "verified"
+                                  ? "success"
+                                  : record.verificationStatus === "invalid"
+                                    ? "error"
+                                    : "warning"
+                              }
+                              label={
+                                record.verificationStatus === "verified"
+                                  ? "已校验"
+                                  : record.verificationStatus === "invalid"
+                                    ? "校验失败"
+                                    : "待校验"
+                              }
+                            />
                             <span className="backup-record__scope-trigger">
                               {scopeLabels.length} 项备份内容
                               <ChevronDown size={14} aria-hidden="true" />
@@ -1190,44 +1171,45 @@ export function BackupPage() {
                         </span>
                       </button>
                       <div className="backup-record__actions">
-                        <a className="admin-btn" href={api.backupDownloadURL(record.id)}>
-                          下载
-                        </a>
-                        <button
-                          type="button"
-                          className="admin-btn"
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          as="a"
+                          href={api.backupDownloadURL(record.id)}
+                          label="下载"
+                        />
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          label="发送"
                           onClick={() => {
                             setSendTarget(record);
                             setSendURL("");
                             setSendToken("");
                           }}
-                          disabled={
+                          isDisabled={
                             record.verificationStatus !== "verified" ||
                             data.pendingRestore ||
                             transfers.some(transferActive)
                           }
-                        >
-                          发送
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-btn"
+                        />
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          label="恢复"
                           onClick={() => {
                             setRestoreReport(null);
                             setRestoreTarget(record);
                           }}
-                          disabled={record.verificationStatus === "invalid" || data.pendingRestore}
-                        >
-                          恢复
-                        </button>
-                        <button
-                          type="button"
-                          className="admin-btn is-danger"
+                          isDisabled={record.verificationStatus === "invalid" || data.pendingRestore}
+                        />
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          label="删除"
                           onClick={() => setDeleteTarget(record)}
-                          disabled={data.pendingRestore}
-                        >
-                          删除
-                        </button>
+                          isDisabled={data.pendingRestore}
+                        />
                       </div>
                     </div>
                     {expanded && (
@@ -1256,16 +1238,16 @@ export function BackupPage() {
         </section>
       </div>
 
-      <button
+      <Button
         data-admin-floating-actions
-        type="button"
-        className="admin-btn admin-create-fab"
+        variant="primary"
+        elevation="med"
+        className="admin-create-fab"
+        icon={<Plus size={16} aria-hidden="true" />}
+        label="创建备份"
         onClick={handleCreate}
-        disabled={!data || creating || taskActive(current) || data.pendingRestore}
-      >
-        <Plus size="1em" aria-hidden="true" />
-        创建备份
-      </button>
+        isDisabled={!data || creating || taskActive(current) || data.pendingRestore}
+      />
 
       <ConfirmModal
         open={deleteTarget !== null}
@@ -1307,37 +1289,32 @@ export function BackupPage() {
         }}
         footer={
           <>
-            <button
-              type="button"
-              className="admin-btn"
+            <Button
+              variant="secondary"
+              label="取消"
               onClick={() => setCreateOpen(false)}
-              disabled={creating}
-            >
-              取消
-            </button>
-            <button
-              type="button"
-              className="admin-btn"
+              isDisabled={creating}
+            />
+            <Button
+              variant="primary"
+              label="确认"
+              isLoading={creating}
               onClick={handleConfirmCreate}
-              disabled={creating || !Object.values(backupSelection).some(Boolean)}
-            >
-              {creating ? <Loader2 size={14} className="admin-spin" /> : null}
-              确认
-            </button>
+              isDisabled={creating || !Object.values(backupSelection).some(Boolean)}
+            />
           </>
         }
       >
         <fieldset className="backup-selection-list" aria-label="备份内容">
           {BACKUP_SELECTION_OPTIONS.map((option) => (
-            <label className="backup-selection-option" key={option.key}>
-              <input
-                type="checkbox"
-                checked={backupSelection[option.key]}
+            <div className="backup-selection-option" key={option.key}>
+              <CheckboxInput
+                label={option.label}
+                value={backupSelection[option.key]}
                 onChange={() => toggleBackupSelection(option.key)}
-                disabled={creating}
+                isDisabled={creating}
               />
-              <span>{option.label}</span>
-            </label>
+            </div>
           ))}
         </fieldset>
       </Modal>
@@ -1345,6 +1322,7 @@ export function BackupPage() {
       <Modal
         open={sendTarget !== null}
         title="发送到其它服务器"
+        size="lg"
         className="admin-modal--backup-transfer"
         onClose={() => {
           if (sending) return;
@@ -1354,26 +1332,23 @@ export function BackupPage() {
         }}
         footer={
           <>
-            <button
-              type="button"
-              className="admin-btn"
-              disabled={sending}
+            <Button
+              variant="secondary"
+              label="取消"
+              isDisabled={sending}
               onClick={() => {
                 setSendTarget(null);
                 setSendURL("");
                 setSendToken("");
               }}
-            >
-              取消
-            </button>
-            <button
-              type="button"
-              className="admin-btn"
-              disabled={sending || !sendURL.trim() || !sendToken.trim()}
+            />
+            <Button
+              variant="primary"
+              label="确认"
+              isLoading={sending}
+              isDisabled={sending || !sendURL.trim() || !sendToken.trim()}
               onClick={handleSendBackup}
-            >
-              确认
-            </button>
+            />
           </>
         }
       >
@@ -1385,44 +1360,41 @@ export function BackupPage() {
               <span>{formatBytes(sendTarget?.size)}</span>
             </div>
           </div>
-          <label className="backup-field">
-            <span>目标服务器地址</span>
-            <input
-              className="admin-input"
-              type="url"
-              value={sendURL}
-              onChange={(event) => setSendURL(event.target.value)}
-              placeholder="http://192.168.1.10:9191 或 https://target.example.com"
-              autoComplete="url"
-              disabled={sending}
-            />
-          </label>
+          <TextInput
+            label="目标服务器地址"
+            type="url"
+            value={sendURL}
+            onChange={setSendURL}
+            placeholder="http://192.168.1.10:9191 或 https://target.example.com"
+            autoComplete="url"
+            isDisabled={sending}
+            width="100%"
+          />
           {sendUsesPlainHTTP ? (
-            <p className="backup-transfer-transport-warning" role="alert">
-              <CircleAlert size={16} />
-              <span>
-                HTTP 会明文传输接收码和完整备份包，请确认两台服务器之间的网络链路可信
-              </span>
-            </p>
+            <Banner
+              status="warning"
+              title="HTTP 会明文传输接收码和完整备份包，请确认两台服务器之间的网络链路可信"
+            />
           ) : null}
-          <label className="backup-field">
-            <span>目标服务器接收码</span>
-            <textarea
-              className="admin-input backup-transfer-token-input"
+          <div className="backup-transfer-token-input">
+            <TextArea
+              label="目标服务器接收码"
               value={sendToken}
-              onChange={(event) => setSendToken(event.target.value)}
+              onChange={setSendToken}
               placeholder="在目标服务器的备份页面生成并粘贴到这里"
               autoComplete="off"
-              spellCheck={false}
-              disabled={sending}
+              hasSpellCheck={false}
+              isDisabled={sending}
+              width="100%"
             />
-          </label>
+          </div>
         </div>
       </Modal>
 
       <Modal
         open={receiveTokenOpen}
         title="从其它服务器接收"
+        size="lg"
         className="admin-modal--backup-transfer"
         onClose={() => {
           setReceiveTokenOpen(false);
@@ -1436,15 +1408,14 @@ export function BackupPage() {
           </span>
           <div className="backup-receive-code__value">
             <code>{receiveToken?.token}</code>
-            <button
-              type="button"
-              className="admin-btn"
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Copy size={14} aria-hidden="true" />}
+              label="复制"
               onClick={handleCopyReceiveToken}
-              disabled={!receiveToken}
-            >
-              <Copy size={14} />
-              复制
-            </button>
+              isDisabled={!receiveToken}
+            />
           </div>
         </div>
       </Modal>
@@ -1452,28 +1423,25 @@ export function BackupPage() {
       <Modal
         open={restoreTarget !== null || restoring}
         title={restoring ? "应用恢复并重启服务" : "确认恢复"}
+        size="lg"
         className="admin-modal--backup-restore"
         onClose={closeRestore}
         footer={
           restoring ? undefined : (
             <>
-              <button
-                type="button"
-                className="admin-btn"
-                disabled={restoreSubmitting}
+              <Button
+                variant="secondary"
+                label="取消"
+                isDisabled={restoreSubmitting}
                 onClick={closeRestore}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className="admin-btn is-danger"
-                disabled={restoreText !== "确认恢复" || restoreSubmitting}
+              />
+              <Button
+                variant="destructive"
+                label="确认"
+                isLoading={restoreSubmitting}
+                isDisabled={restoreText !== "确认恢复" || restoreSubmitting}
                 onClick={handleRestore}
-              >
-                {restoreSubmitting ? <Loader2 size={14} className="admin-spin" /> : null}
-                确认
-              </button>
+              />
             </>
           )
         }
@@ -1546,16 +1514,14 @@ export function BackupPage() {
                 </dd>
               </div>
             </dl>
-            <label className="backup-field">
-              <span>输入“确认恢复”</span>
-              <input
-                className="admin-input"
-                value={restoreText}
-                onChange={(event) => setRestoreText(event.target.value)}
-                placeholder="确认恢复"
-                autoComplete="off"
-              />
-            </label>
+            <TextInput
+              label="输入“确认恢复”"
+              value={restoreText}
+              onChange={setRestoreText}
+              placeholder="确认恢复"
+              autoComplete="off"
+              width="100%"
+            />
           </div>
         ) : null}
       </Modal>

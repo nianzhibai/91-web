@@ -54,7 +54,7 @@ test("admin layout displays and applies the current route title", () => {
   );
   assert.match(
     adminLayout,
-    /\{showCurrentPageHeader && \([\s\S]*?<h1 className="admin-page__title" aria-live="polite">\s*\{currentPageTitle\}\s*<\/h1>/
+    /\{showCurrentPageHeader && \([\s\S]*?<Heading level=\{1\} className="admin-page__title" aria-live="polite">\s*\{currentPageTitle\}\s*<\/Heading>/
   );
   assert.match(adminLayout, /ref=\{setPageActionsTarget\}[\s\S]*className="admin-current-page-actions"/);
   assert.match(

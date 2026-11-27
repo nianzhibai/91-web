@@ -7,8 +7,17 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link, useBlocker } from "react-router";
+import { useBlocker } from "react-router";
 import { Check, Link2, UploadCloud, X } from "lucide-react";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { AppShell } from "@/components/AppShell";
 import { SectionHeader } from "@/components/SectionHeader";
 import {
@@ -37,6 +46,16 @@ const REMOTE_STATE_LABELS: Record<RemoteUploadState, string> = {
   completed: "已完成",
   failed: "失败",
   canceled: "已取消",
+};
+
+const REMOTE_STATE_BADGE_VARIANTS: Record<RemoteUploadState, BadgeVariant> = {
+  queued: "neutral",
+  downloading: "info",
+  validating: "info",
+  saving: "info",
+  completed: "success",
+  failed: "error",
+  canceled: "neutral",
 };
 
 type UploadMode = "local" | "remote";
@@ -271,149 +290,153 @@ export default function UploadPage() {
     <AppShell>
       <div className="container page-section upload-page">
         <SectionHeader title="上传视频" />
-        <form className="upload-panel" onSubmit={handleSubmit}>
-          <div className="upload-mode-switch" role="tablist" aria-label="上传方式">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "local"}
-              className={mode === "local" ? "is-active" : ""}
-              disabled={saving && mode !== "local"}
-              onClick={() => changeMode("local")}
-            >
-              本地文件
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "remote"}
-              className={mode === "remote" ? "is-active" : ""}
-              disabled={saving && mode !== "remote"}
-              onClick={() => changeMode("remote")}
-            >
-              视频直链
-            </button>
-          </div>
+        <Card className="upload-panel" padding={5}>
+          <form className="upload-panel__form" onSubmit={handleSubmit}>
+            <div className="upload-mode-switch">
+              <TabList
+                value={mode}
+                onChange={(next) => changeMode(next as UploadMode)}
+                size="sm"
+                role="tablist"
+                aria-label="上传方式"
+              >
+                <Tab
+                  value="local"
+                  label="本地文件"
+                  aria-disabled={(saving && mode !== "local") || undefined}
+                />
+                <Tab
+                  value="remote"
+                  label="视频直链"
+                  aria-disabled={(saving && mode !== "remote") || undefined}
+                />
+              </TabList>
+            </div>
 
-          {mode === "local" ? (
-            <label key="local-upload-file" className="upload-drop">
-              <input
-                key={fileInputKey}
-                type="file"
-                disabled={saving}
-                accept="video/*,.avi,.mkv,.mov,.mp4,.webm"
-                onChange={handleFileChange}
-              />
-              <span className="upload-drop__icon">
-                <UploadCloud size={28} />
-              </span>
-              <span className="upload-drop__title">
-                {file ? fileMeta : "选择视频文件"}
-              </span>
-            </label>
-          ) : (
-            <label key="remote-upload-url" className="upload-field upload-remote-url">
-              <span>视频直链</span>
-              <div className="upload-input-with-icon">
-                <Link2 size={18} aria-hidden="true" />
+            {mode === "local" ? (
+              <label key="local-upload-file" className="upload-drop">
                 <input
+                  key={fileInputKey}
+                  type="file"
+                  disabled={saving}
+                  accept="video/*,.avi,.mkv,.mov,.mp4,.webm"
+                  onChange={handleFileChange}
+                />
+                <span className="upload-drop__icon">
+                  <UploadCloud size={28} />
+                </span>
+                <span className="upload-drop__title">
+                  {file ? fileMeta : "选择视频文件"}
+                </span>
+              </label>
+            ) : (
+              <div key="remote-upload-url" className="upload-field upload-remote-url">
+                <TextInput
                   type="url"
                   inputMode="url"
+                  label="视频直链"
+                  startIcon={<Link2 size={18} aria-hidden="true" />}
                   value={remoteURL}
-                  onChange={(event) => {
-                    setRemoteURL(event.target.value);
+                  onChange={(nextValue) => {
+                    setRemoteURL(nextValue);
                     setError("");
                     setSubmittedJob(null);
                   }}
                   placeholder="https://example.com/video.mp4"
                   autoComplete="url"
-                  required
+                  isRequired
                 />
               </div>
-            </label>
-          )}
+            )}
 
-          <label className="upload-field">
-            <span>视频名</span>
-            <input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder={
-                mode === "local"
-                  ? "选择文件后自动填入"
-                  : "可选，留空时从远程文件名生成"
-              }
-              maxLength={120}
-            />
-          </label>
-
-          {uploadTagOptions.length > 0 ? (
             <div className="upload-field">
-              <span>标签</span>
-              <div className="upload-tags">
-                {uploadTagOptions.map((tag) => {
-                  const active = tags.includes(tag);
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      className={`upload-tag ${active ? "is-active" : ""}`}
-                      onClick={() => toggleTag(tag)}
-                      aria-pressed={active}
-                    >
-                      {active ? <Check size={14} /> : null}
-                      {tag}
-                    </button>
-                  );
-                })}
+              <TextInput
+                label="视频名"
+                value={title}
+                onChange={(nextValue) => setTitle(nextValue.slice(0, 120))}
+                placeholder={
+                  mode === "local"
+                    ? "选择文件后自动填入"
+                    : "可选，留空时从远程文件名生成"
+                }
+              />
+            </div>
+
+            {uploadTagOptions.length > 0 ? (
+              <div className="upload-field">
+                <Text type="label" color="primary">标签</Text>
+                <div className="upload-tags">
+                  {uploadTagOptions.map((tag) => {
+                    const active = tags.includes(tag);
+                    return (
+                      <ToggleButton
+                        key={tag}
+                        size="sm"
+                        label={tag}
+                        isPressed={active}
+                        icon={active ? <Check size={14} aria-hidden="true" /> : undefined}
+                        onPressedChange={() => toggleTag(tag)}
+                      />
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ) : null}
-
-          {error ? <div className="upload-message is-error">{error}</div> : null}
-          {uploaded ? (
-            <div className="upload-message is-success">
-              <Check size={16} />
-              <Link to={uploaded.href}>查看 {uploaded.title}</Link>
-            </div>
-          ) : null}
-          {submittedJob ? (
-            <div className="upload-message is-success">
-              <Check size={16} />
-              任务已加入后台队列，关闭页面不会中断下载
-            </div>
-          ) : null}
-
-          {localUploading && uploadProgress ? (
-            <UploadProgressBar progress={uploadProgress} />
-          ) : null}
-
-          <div className="upload-actions">
-            {localUploading ? (
-              <button
-                type="button"
-                className="remote-upload-cancel"
-                onClick={cancelLocalUpload}
-              >
-                <X size={15} />
-                取消上传
-              </button>
             ) : null}
-            <button
-              className="upload-submit"
-              type="submit"
-              disabled={submitDisabled}
-            >
-              {saving
-                ? mode === "remote"
-                  ? "创建中"
-                  : "上传中"
-                : mode === "remote"
-                  ? "创建任务"
-                  : "上传"}
-            </button>
-          </div>
-        </form>
+
+            {error ? <Banner status="error" title={error} /> : null}
+            {uploaded ? (
+              <Banner
+                status="success"
+                title="上传完成"
+                endContent={
+                  <Button
+                    href={uploaded.href}
+                    label={`查看 ${uploaded.title}`}
+                    variant="secondary"
+                    size="sm"
+                  />
+                }
+              />
+            ) : null}
+            {submittedJob ? (
+              <Banner
+                status="success"
+                title="任务已加入后台队列，关闭页面不会中断下载"
+              />
+            ) : null}
+
+            {localUploading && uploadProgress ? (
+              <UploadProgressBar progress={uploadProgress} />
+            ) : null}
+
+            <div className="upload-actions">
+              {localUploading ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  icon={<X size={15} aria-hidden="true" />}
+                  label="取消上传"
+                  onClick={cancelLocalUpload}
+                />
+              ) : null}
+              <Button
+                type="submit"
+                variant="primary"
+                isDisabled={submitDisabled}
+                isLoading={saving}
+                label={
+                  saving
+                    ? mode === "remote"
+                      ? "创建中"
+                      : "上传中"
+                    : mode === "remote"
+                      ? "创建任务"
+                      : "上传"
+                }
+              />
+            </div>
+          </form>
+        </Card>
 
         <section
           className="remote-upload-section"
@@ -422,9 +445,7 @@ export default function UploadPage() {
         >
           <SectionHeader title="直链任务" />
           <div id="remote-upload-jobs" className="remote-upload-list">
-            {jobsError ? (
-              <div className="upload-message is-error">{jobsError}</div>
-            ) : null}
+            {jobsError ? <Banner status="error" title={jobsError} /> : null}
             {jobsLoading && jobs.length === 0 ? (
               <div className="remote-upload-empty">正在加载任务…</div>
             ) : null}
@@ -438,18 +459,22 @@ export default function UploadPage() {
                   ? Math.min(100, Math.max(0, (job.bytesDownloaded / job.totalBytes) * 100))
                   : null;
               return (
-                <article
+                <Card
                   key={job.id}
                   className={`remote-upload-job is-${job.state}`}
+                  padding={4}
                 >
                   <div className="remote-upload-job__main">
                     <div className="remote-upload-job__heading">
                       <strong>{job.title || job.sourceLabel}</strong>
-                      <span className="remote-upload-job__state">
-                        {job.cancelRequested
-                          ? "正在取消"
-                          : REMOTE_STATE_LABELS[job.state]}
-                      </span>
+                      <Badge
+                        variant={REMOTE_STATE_BADGE_VARIANTS[job.state]}
+                        label={
+                          job.cancelRequested
+                            ? "正在取消"
+                            : REMOTE_STATE_LABELS[job.state]
+                        }
+                      />
                     </div>
                     {job.title ? (
                       <div className="remote-upload-job__source">
@@ -465,15 +490,12 @@ export default function UploadPage() {
                       </time>
                     </div>
                     {percent !== null && ACTIVE_REMOTE_STATES.has(job.state) ? (
-                      <div
-                        className="remote-upload-progress"
-                        role="progressbar"
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-valuenow={Math.round(percent)}
-                      >
-                        <span style={{ width: `${percent}%` }} />
-                      </div>
+                      <ProgressBar
+                        label={job.title || job.sourceLabel}
+                        isLabelHidden
+                        value={Math.round(percent)}
+                        max={100}
+                      />
                     ) : null}
                     {job.error ? (
                       <div className="remote-upload-job__error">{job.error}</div>
@@ -481,23 +503,27 @@ export default function UploadPage() {
                   </div>
                   <div className="remote-upload-job__actions">
                     {job.canCancel ? (
-                      <button
+                      <Button
                         type="button"
-                        className="remote-upload-cancel"
-                        disabled={canceling}
+                        variant="secondary"
+                        size="sm"
+                        icon={<X size={15} aria-hidden="true" />}
+                        isDisabled={canceling}
+                        isLoading={canceling}
+                        label={canceling ? "取消中" : "取消"}
                         onClick={() => void handleCancel(job.id)}
-                      >
-                        <X size={15} />
-                        {canceling ? "取消中" : "取消"}
-                      </button>
+                      />
                     ) : null}
                     {job.state === "completed" && job.videoHref ? (
-                      <Link className="remote-upload-detail" to={job.videoHref}>
-                        查看视频
-                      </Link>
+                      <Button
+                        href={job.videoHref}
+                        variant="secondary"
+                        size="sm"
+                        label="查看视频"
+                      />
                     ) : null}
                   </div>
-                </article>
+                </Card>
               );
             })}
           </div>
@@ -513,16 +539,12 @@ function UploadProgressBar({ progress }: { progress: UploadProgress }) {
     : 0;
   return (
     <div className="upload-progress">
-      <div
-        className="remote-upload-progress"
-        role="progressbar"
-        aria-label="上传进度"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(percent)}
-      >
-        <span style={{ width: `${percent}%` }} />
-      </div>
+      <ProgressBar
+        label="上传进度"
+        isLabelHidden
+        value={Math.round(percent)}
+        max={100}
+      />
       <span className="upload-progress__copy">
         {percent >= 100
           ? "上传完成，正在入库…"

@@ -20,8 +20,13 @@ import {
   SlidersHorizontal,
   Timer,
   Trash2,
-  X,
 } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Switch } from "@astryxdesign/core/Switch";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import * as api from "./api";
 import { ConfirmModal } from "./ConfirmModal";
 import { useToast } from "@/components/ToastContext";
@@ -228,19 +233,16 @@ function LogToggle({
   onChange: (value: boolean) => void;
 }) {
   return (
-    <button
-      type="button"
-      className={`admin-log-toggle ${checked ? "is-on" : ""}`}
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-    >
-      {icon}
-      <span>{label}</span>
-      <span className="admin-log-toggle__track" aria-hidden="true">
-        <span />
-      </span>
-    </button>
+    <div className={`admin-log-toggle ${checked ? "is-on" : ""}`}>
+      <Switch
+        label={label}
+        labelIcon={icon}
+        labelPosition="start"
+        size="sm"
+        value={checked}
+        onChange={onChange}
+      />
+    </div>
   );
 }
 
@@ -378,7 +380,7 @@ export function LogsPage() {
     const handleEscape = (event: KeyboardEvent) => {
       if (
         event.key === "Escape" &&
-        !document.querySelector(".admin-modal-backdrop")
+        !document.querySelector(".admin-modal, dialog[open]")
       ) {
         prepareViewportTransition();
         setFullscreen(false);
@@ -464,63 +466,55 @@ export function LogsPage() {
     >
         {error && (
           <div className="admin-log-error" role="alert">
-            <strong>日志刷新失败</strong>
-            <span>{error}</span>
+            <Banner status="error" title="日志刷新失败" description={error} />
           </div>
         )}
         {snapshot?.writeHealth?.lastError && (
           <div className="admin-log-error" role="alert">
-            <strong>日志文件写入失败</strong>
-            <span>{snapshot.writeHealth.lastError}</span>
+            <Banner
+              status="error"
+              title="日志文件写入失败"
+              description={snapshot.writeHealth.lastError}
+            />
           </div>
         )}
 
         <div className="admin-log-controls">
           {!fullscreenActive && (
             <>
-              <label className="admin-log-search">
-                <span className="sr-only">搜索日志</span>
-                <input
+              <div className="admin-log-search">
+                <TextInput
                   type="search"
+                  size="sm"
+                  label="搜索日志"
+                  isLabelHidden
                   value={search}
-                  maxLength={200}
                   placeholder="搜索日志内容"
-                  onChange={(event) => setSearch(event.target.value)}
+                  startIcon={<Search size={15} aria-hidden="true" />}
+                  hasClear
+                  width="100%"
+                  onChange={(next) => setSearch(next.slice(0, 200))}
                 />
-                {search ? (
-                  <button
-                    type="button"
-                    className="admin-log-search__icon"
-                    aria-label="清除搜索"
-                    onClick={() => setSearch("")}
-                  >
-                    <X size={16} />
-                  </button>
-                ) : (
-                  <Search
-                    size={16}
-                    className="admin-log-search__indicator"
-                    aria-hidden="true"
-                  />
-                )}
-              </label>
+              </div>
 
-              <button
-                type="button"
-                className="admin-btn admin-log-filter-toggle"
+              <Button
+                variant="secondary"
+                size="sm"
+                className="admin-log-filter-toggle"
                 aria-expanded={filtersExpanded}
                 aria-controls="admin-log-structured-filters"
+                icon={<SlidersHorizontal size={15} aria-hidden="true" />}
+                endContent={
+                  activeStructuredFilterCount > 0 ? (
+                    <Badge variant="info" label={String(activeStructuredFilterCount)} />
+                  ) : undefined
+                }
+                label="筛选"
                 onClick={() => setFiltersExpanded((value) => !value)}
               >
-                <SlidersHorizontal size={16} />
-                筛选
-                {activeStructuredFilterCount > 0 && (
-                  <span className="admin-log-filter-count">
-                    {activeStructuredFilterCount}
-                  </span>
-                )}
-                {filtersExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-              </button>
+                <span>筛选</span>
+                {filtersExpanded ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
+              </Button>
             </>
           )}
 
@@ -534,46 +528,42 @@ export function LogsPage() {
                   <span className="admin-log-filter-label">来源</span>
                   <div className="admin-log-filter-chips">
                     {sourceOptions.map((option) => (
-                      <button
+                      <ToggleButton
                         key={option.value || "all"}
-                        type="button"
-                        className={`admin-log-filter-chip ${source === option.value ? "is-active" : ""}`}
-                        aria-pressed={source === option.value}
-                        onClick={() => setSource(option.value)}
-                      >
-                        {option.label}
-                      </button>
+                        size="sm"
+                        label={option.label}
+                        isPressed={source === option.value}
+                        onPressedChange={() => setSource(option.value)}
+                      />
                     ))}
                   </div>
                 </div>
 
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className="admin-log-clear-filters"
-                  disabled={activeStructuredFilterCount === 0}
+                  label="清除筛选"
+                  isDisabled={activeStructuredFilterCount === 0}
                   onClick={() => {
                     setSource("");
                     setLevel("");
                     setMethod("");
                   }}
-                >
-                  清除筛选
-                </button>
+                />
               </div>
 
               <div className="admin-log-filter-group">
                 <span className="admin-log-filter-label">级别</span>
                 <div className="admin-log-filter-chips">
                   {levelOptions.map((option) => (
-                    <button
+                    <ToggleButton
                       key={option.value || "all"}
-                      type="button"
-                      className={`admin-log-filter-chip ${level === option.value ? "is-active" : ""}`}
-                      aria-pressed={level === option.value}
-                      onClick={() => setLevel(option.value)}
-                    >
-                      {option.label}
-                    </button>
+                      size="sm"
+                      label={option.label}
+                      isPressed={level === option.value}
+                      onPressedChange={() => setLevel(option.value)}
+                    />
                   ))}
                 </div>
               </div>
@@ -582,15 +572,13 @@ export function LogsPage() {
                 <span className="admin-log-filter-label">请求方法</span>
                 <div className="admin-log-filter-chips">
                   {methodOptions.map((option) => (
-                    <button
+                    <ToggleButton
                       key={option.value || "all"}
-                      type="button"
-                      className={`admin-log-filter-chip ${method === option.value ? "is-active" : ""}`}
-                      aria-pressed={method === option.value}
-                      onClick={() => setMethod(option.value)}
-                    >
-                      {option.label}
-                    </button>
+                      size="sm"
+                      label={option.label}
+                      isPressed={method === option.value}
+                      onPressedChange={() => setMethod(option.value)}
+                    />
                   ))}
                 </div>
               </div>
@@ -618,43 +606,42 @@ export function LogsPage() {
             </div>
 
             <div className="admin-log-actions">
-              <button
-                type="button"
-                className="admin-btn"
-                disabled={loading || refreshing || clearing}
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<RefreshCw size={15} className={refreshing ? "admin-spin" : ""} aria-hidden="true" />}
+                label="刷新日志"
+                isDisabled={loading || refreshing || clearing}
                 onClick={() => void reload()}
-              >
-                <RefreshCw size={16} className={refreshing ? "admin-spin" : ""} />
-                刷新日志
-              </button>
-              <button
-                type="button"
-                className="admin-btn"
-                disabled={loading || downloading || clearing || searchPending}
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Download size={15} aria-hidden="true" />}
+                label={downloading ? "导出中" : "下载日志"}
+                isLoading={downloading}
+                isDisabled={loading || downloading || clearing || searchPending}
                 onClick={() => void downloadMatchingLogs()}
-              >
-                <Download size={16} />
-                {downloading ? "导出中" : "下载日志"}
-              </button>
-              <button
-                type="button"
-                className="admin-btn is-danger"
-                disabled={clearing || (snapshot?.storageBytes ?? 0) === 0}
+              />
+              <Button
+                variant="destructive"
+                size="sm"
+                icon={<Trash2 size={15} aria-hidden="true" />}
+                label={clearing ? "清空中…" : "清空日志"}
+                isLoading={clearing}
+                isDisabled={clearing || (snapshot?.storageBytes ?? 0) === 0}
                 onClick={() => setClearConfirmOpen(true)}
-              >
-                <Trash2 size={16} />
-                {clearing ? "清空中…" : "清空日志"}
-              </button>
-              <button
+              />
+              <Button
                 ref={fullscreenButtonRef}
-                type="button"
-                className="admin-btn admin-log-fullscreen-toggle"
+                variant="secondary"
+                size="sm"
+                className="admin-log-fullscreen-toggle"
                 aria-pressed={fullscreenActive}
+                icon={fullscreenActive ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
+                label={fullscreenActive ? "退出全屏" : "全屏查看"}
                 onClick={toggleFullscreen}
-              >
-                {fullscreenActive ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-                {fullscreenActive ? "退出全屏" : "全屏查看"}
-              </button>
+              />
             </div>
           </div>
         </div>
@@ -669,9 +656,16 @@ export function LogsPage() {
             onScroll={handleViewportScroll}
           >
             {snapshot?.hasMore && !canLoadMore && (
-              <button type="button" className="admin-btn admin-log-history" disabled={loadingOlder || refreshing} onClick={() => void loadOlder()}>
-                <ChevronUp size={14} />{loadingOlder ? "加载中" : "更早记录"}
-              </button>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="admin-log-history"
+                icon={<ChevronUp size={14} aria-hidden="true" />}
+                label={loadingOlder ? "加载中" : "更早记录"}
+                isLoading={loadingOlder}
+                isDisabled={loadingOlder || refreshing}
+                onClick={() => void loadOlder()}
+              />
             )}
             {logsBusy && entries.length === 0 ? (
               <div className="admin-log-loading" role="status">
@@ -776,14 +770,15 @@ export function LogsPage() {
           </div>
 
           {(viewingHistory || (!followTail && entries.length > 0)) && (
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
+              elevation="med"
               className="admin-log-jump-latest"
+              icon={<ChevronDown size={15} aria-hidden="true" />}
+              label="回到最新日志"
               onClick={() => { if (viewingHistory) void reload(); else enableFollowTail(); }}
-            >
-              <ChevronDown size={15} />
-              回到最新日志
-            </button>
+            />
           )}
         </div>
 

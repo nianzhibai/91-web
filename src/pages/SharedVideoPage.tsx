@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Text } from "@astryxdesign/core/Text";
 import brandIconUrl from "@/assets/brand-icon.png";
 import linkUsedImage from "@/assets/share-link-used.webp";
 import { Footer } from "@/components/Footer";
@@ -100,7 +103,7 @@ export default function SharedVideoPage() {
             aria-busy="true"
             aria-label="正在加载"
           >
-            <span className="share-page__spinner" aria-hidden="true" />
+            <Spinner size="lg" aria-label="正在加载" />
           </div>
         )}
 
@@ -115,7 +118,9 @@ export default function SharedVideoPage() {
               alt=""
               aria-hidden="true"
             />
-            <p className="share-page__state-message">当前链接已失效</p>
+            <Text as="p" color="secondary" className="share-page__state-message">
+              当前链接已失效
+            </Text>
           </div>
         )}
 
@@ -130,7 +135,7 @@ export default function SharedVideoPage() {
               alt=""
               aria-hidden="true"
             />
-            <h1>暂时无法加载</h1>
+            <Heading level={1}>暂时无法加载</Heading>
           </div>
         )}
 

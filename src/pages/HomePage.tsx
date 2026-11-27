@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { RefreshCw } from "lucide-react";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { useLocation, useSearchParams } from "react-router";
 import { AdminEmptyVisual } from "@/admin/AdminEmptyVisual";
 import { AppShell } from "@/components/AppShell";
@@ -216,16 +217,17 @@ export default function HomePage() {
       </div>
 
       {showRefresh && (
-        <button
-          type="button"
+        <IconButton
           className={`home-refresh ${refreshing ? "is-refreshing" : ""}`}
+          label="刷新首页"
+          tooltip="刷新首页"
+          icon={<RefreshCw size={18} aria-hidden="true" />}
+          variant="primary"
+          size="md"
+          elevation="med"
+          isDisabled={refreshing}
           onClick={refreshHome}
-          disabled={refreshing}
-          aria-label="刷新首页"
-          title="刷新首页"
-        >
-          <RefreshCw size={18} />
-        </button>
+        />
       )}
     </AppShell>
   );

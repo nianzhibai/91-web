@@ -49,8 +49,10 @@ test("pagination blocks boundary and pending requests", () => {
     rerender(createElement(AdminPagination, { ...props, page, totalPages, pending }));
     const previous = getByRole("button", { name: "上一页" }) as HTMLButtonElement;
     const next = getByRole("button", { name: "下一页" }) as HTMLButtonElement;
-    assert.equal(previous.disabled, previousDisabled);
-    assert.equal(next.disabled, nextDisabled);
+    const isButtonDisabled = (button: HTMLButtonElement) =>
+      button.disabled || button.getAttribute("aria-disabled") === "true";
+    assert.equal(isButtonDisabled(previous), previousDisabled);
+    assert.equal(isButtonDisabled(next), nextDisabled);
     if (previousDisabled) fireEvent.click(previous);
     if (nextDisabled) fireEvent.click(next);
   }

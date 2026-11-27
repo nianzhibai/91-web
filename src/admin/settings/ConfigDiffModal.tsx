@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { FileText, Loader2 } from "lucide-react";
+import { FileText } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
 import { Modal } from "../Modal";
 import { buildConfigDiff } from "./configDiff";
 
@@ -46,22 +47,19 @@ export function ConfigDiffModal({
     <Modal
       open={open}
       title="确认变更"
+      size="xl"
       onClose={saving ? () => undefined : onClose}
       className="admin-config-diff-modal"
       footer={
         <>
-          <button type="button" className="admin-btn" onClick={onClose} disabled={saving}>
-            返回修改
-          </button>
-          <button
-            type="button"
-            className="admin-btn is-primary"
+          <Button variant="secondary" label="返回修改" onClick={onClose} isDisabled={saving} />
+          <Button
+            variant="primary"
+            label="确认保存"
+            isLoading={saving}
+            isDisabled={saving || !hasChanges}
             onClick={onConfirm}
-            disabled={saving || !hasChanges}
-          >
-            {saving && <Loader2 size={14} className="admin-spin" aria-hidden="true" />}
-            确认保存
-          </button>
+          />
         </>
       }
     >

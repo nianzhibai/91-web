@@ -44,8 +44,8 @@ test("video management navigation exposes duplicate review and merged views alon
   assert.match(videosPageSource, /activeView === "reviews"[\s\S]*?<DuplicateReviewsTab/);
   assert.match(videosPageSource, /onOpenView\("reviews"\)/);
   assert.match(videosPageSource, /onOpenView\("merged"\)/);
-  assert.match(videosPageSource, /<span>待复核<\/span>/);
-  assert.match(videosPageSource, /<span>已合并<\/span>/);
+  assert.match(videosPageSource, /label="待复核"/);
+  assert.match(videosPageSource, /label="已合并"/);
 });
 
 test("merged videos tab supports state filtering, revision-checked source deletion and 409 conflicts", () => {

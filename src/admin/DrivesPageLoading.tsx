@@ -5,6 +5,10 @@ import {
   HardDrive,
 } from "lucide-react";
 import { useSearchParams } from "react-router";
+import { Button } from "@astryxdesign/core/Button";
+import { Heading } from "@astryxdesign/core/Heading";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { StorageSummary } from "./drive/StorageSummary";
 import { SkipDirsLoadingIndicator } from "./drive/SkipDirsLoadingIndicator";
 import { ScanResultDetails } from "./drive/ScanResultDetails";
@@ -30,10 +34,12 @@ export function DriveListSkeleton() {
     >
       <span className="sr-only">正在加载网盘列表</span>
       {Array.from({ length: DRIVE_LIST_SKELETON_COUNT }, (_, index) => (
-        <div
+        <Skeleton
           key={index}
-          className="admin-drive-card-skeleton admin-card-skeleton-surface"
-          aria-hidden="true"
+          className="admin-drive-card-skeleton"
+          height={156}
+          radius={3}
+          index={index}
         />
       ))}
     </div>
@@ -44,16 +50,17 @@ export function DriveDetailLoading({ driveId, onBack }: { driveId: string; onBac
   return (
     <section className="admin-page admin-drives-page">
       <header className="admin-drive-detail__header-bar">
-        <button
-          type="button"
+        <IconButton
+          variant="ghost"
+          size="sm"
           className="admin-drive-detail__back-btn"
           onClick={onBack}
-          title="返回网盘列表"
-        >
-          <ArrowLeft size={16} />
-        </button>
+          label="返回网盘列表"
+          tooltip="返回网盘列表"
+          icon={<ArrowLeft size={16} aria-hidden="true" />}
+        />
         <div className="admin-drive-detail__title-wrap">
-          <h1 className="admin-drive-detail__title">网盘详情</h1>
+          <Heading level={1} className="admin-drive-detail__title">网盘详情</Heading>
         </div>
       </header>
 
@@ -86,27 +93,23 @@ export function DriveDetailLoading({ driveId, onBack }: { driveId: string; onBac
 
             <div className="admin-detail-actions">
               <div className="admin-task-controls">
-                <button type="button" className="admin-btn" disabled>
-                  开始扫盘
-                </button>
-                <button type="button" className="admin-btn" disabled>
-                  停止任务
-                </button>
+                <Button variant="secondary" size="sm" label="开始扫盘" isDisabled />
+                <Button variant="secondary" size="sm" label="停止任务" isDisabled />
               </div>
-              <button
-                type="button"
-                className="admin-btn admin-detail-actions__credentials"
-                disabled
-              >
-                编辑凭证
-              </button>
-              <button
-                type="button"
-                className="admin-btn admin-detail-actions__danger"
-                disabled
-              >
-                删除网盘
-              </button>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="admin-detail-actions__credentials"
+                label="编辑凭证"
+                isDisabled
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                className="admin-detail-actions__danger"
+                label="删除网盘"
+                isDisabled
+              />
             </div>
           </div>
         </div>

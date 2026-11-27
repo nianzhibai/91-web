@@ -1,5 +1,9 @@
 import { useId } from "react";
 import { ArrowLeft, CircleAlert, CloudOff, RefreshCw } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { IconButton } from "@astryxdesign/core/IconButton";
 
 type DriveDetailUnavailableProps = {
   notFound: boolean;
@@ -15,43 +19,55 @@ export function DriveDetailUnavailable({ notFound, retrying, onBack, onRetry }: 
   return (
     <section className="admin-page admin-drives-page">
       <header className="admin-drive-detail__header-bar">
-        <button
-          type="button"
+        <IconButton
+          variant="ghost"
+          size="sm"
           className="admin-drive-detail__back-btn"
           onClick={onBack}
-          aria-label="返回网盘列表"
-          title="返回网盘列表"
-        >
-          <ArrowLeft size={16} aria-hidden="true" />
-        </button>
-        <h1 className="admin-drive-detail__title">网盘详情</h1>
+          label="返回网盘列表"
+          tooltip="返回网盘列表"
+          icon={<ArrowLeft size={16} aria-hidden="true" />}
+        />
+        <Heading level={1} className="admin-drive-detail__title">网盘详情</Heading>
       </header>
 
       <div className="admin-drive-unavailable">
-        <div
+        <Card
           className={`admin-drive-unavailable__card${notFound ? "" : " is-error"}`}
-          role={notFound ? "status" : "alert"}
-          aria-labelledby={titleId}
-          aria-busy={retrying || undefined}
+          padding={6}
         >
-          <span className="admin-drive-unavailable__icon" aria-hidden="true">
-            <Icon size={28} strokeWidth={1.6} />
-          </span>
-          <h2 id={titleId} className="admin-drive-unavailable__title">
-            {notFound ? "网盘不存在" : "网盘数据加载失败"}
-          </h2>
-          <div className="admin-drive-unavailable__actions">
-            {!notFound && (
-              <button type="button" className="admin-btn is-primary" onClick={onRetry} disabled={retrying}>
-                <RefreshCw size={14} className={retrying ? "admin-spin" : undefined} aria-hidden="true" />
-                {retrying ? "加载中…" : "重新加载"}
-              </button>
-            )}
-            <button type="button" className={`admin-btn${notFound ? " is-primary" : ""}`} onClick={onBack}>
-              返回网盘列表
-            </button>
+          <div
+            role={notFound ? "status" : "alert"}
+            aria-labelledby={titleId}
+            aria-busy={retrying || undefined}
+          >
+            <span className="admin-drive-unavailable__icon" aria-hidden="true">
+              <Icon size={28} strokeWidth={1.6} />
+            </span>
+            <h2 id={titleId} className="admin-drive-unavailable__title">
+              {notFound ? "网盘不存在" : "网盘数据加载失败"}
+            </h2>
+            <div className="admin-drive-unavailable__actions">
+              {!notFound && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  icon={<RefreshCw size={14} className={retrying ? "admin-spin" : undefined} aria-hidden="true" />}
+                  label={retrying ? "加载中…" : "重新加载"}
+                  isLoading={retrying}
+                  isDisabled={retrying}
+                  onClick={onRetry}
+                />
+              )}
+              <Button
+                variant={notFound ? "primary" : "secondary"}
+                size="sm"
+                label="返回网盘列表"
+                onClick={onBack}
+              />
+            </div>
           </div>
-        </div>
+        </Card>
       </div>
     </section>
   );

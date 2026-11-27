@@ -126,7 +126,11 @@ test("admin login masks passwords and drive credentials display plain text", () 
   assert.match(passwordInputSource, /from "lucide-react"/);
   assert.match(passwordInputSource, /EyeOff/);
   assert.match(passwordInputSource, /type=\{visible \? "text" : "password"\}/);
-  assert.match(passwordInputSource, /aria-label=\{visible \? "隐藏密码" : "显示密码"\}/);
+  assert.match(passwordInputSource, /label=\{toggleLabel\}/);
+  assert.match(passwordInputSource, /const toggleLabel = visible \? "隐藏密码" : "显示密码";/);
+  // The group owns the one visible label; callers must not add a second <label>.
+  assert.match(passwordInputSource, /<InputGroup label=\{label\}/);
+  assert.doesNotMatch(loginPageSource, /<label htmlFor="admin-login-password/);
   assert.match(loginPageSource, /import \{ PasswordInput \} from "\.\/PasswordInput"/);
   assert.match(loginPageSource, /<PasswordInput[\s\S]*?id="admin-login-password"/);
   assert.match(loginPageSource, /<PasswordInput[\s\S]*?id="admin-login-password-confirm"/);
@@ -157,10 +161,6 @@ test("mobile user management cards keep identity, metadata, and actions separate
   const userStatus = ruleBody(css, ".admin-users-table:not(.admin-drives-table) .admin-status");
   const userStatusDot = ruleBody(css, ".admin-users-table:not(.admin-drives-table) .admin-status::before");
   const actionRow = ruleBody(css, ".admin-users-table__action-row");
-  const createUserModal = ruleBody(adminCss, ".admin-modal.admin-modal--user-create");
-  const createUserSelect = ruleBody(adminCss, ".admin-modal--user-create .admin-form-select");
-  const createUserSelectIcon = ruleBody(adminCss, ".admin-modal--user-create .admin-form-select__icon");
-  const passwordResetModal = ruleBody(adminCss, ".admin-modal.admin-modal--password-reset");
   const ipIdentity = ruleBody(css, ".admin-banned-ips-table:not(.admin-drives-table) .admin-banned-ips-table__ip");
   const ipReason = ruleBodyByContains(css, ".admin-banned-ips-table:not(.admin-drives-table) .admin-banned-ips-table__reason");
   const ipActions = ruleBody(css, ".admin-banned-ips-table:not(.admin-drives-table) .admin-banned-ips-table__actions");
@@ -172,10 +172,9 @@ test("mobile user management cards keep identity, metadata, and actions separate
   assert.doesNotMatch(usersPageSource, /<th>ID<\/th>/);
   assert.doesNotMatch(usersPageSource, /admin-users-table__id/);
   assert.match(usersPageSource, /title="创建用户"[\s\S]*?className="admin-modal--user-create"/);
-  assert.match(createUserModal, /width\s*:\s*min\(380px,\s*100%\)/);
-  assert.match(usersPageSource, /className="admin-form-select"[\s\S]*?<ChevronDown size=\{15\} className="admin-form-select__icon"/);
-  assert.match(createUserSelect, /padding-right\s*:\s*44px/);
-  assert.match(createUserSelectIcon, /right\s*:\s*15px/);
+  assert.match(usersPageSource, /title="创建用户"\s*size="xs"/);
+  assert.match(usersPageSource, /<Selector[\s\S]*?label="角色"[\s\S]*?value=\{createRole\}/);
+  assert.doesNotMatch(adminCss, /\.admin-form-select/);
   assert.match(usersPageSource, /title="重置密码"[\s\S]*?className="admin-modal--password-reset"/);
   assert.match(usersPageSource, /import \{ PasswordInput \} from "\.\/PasswordInput"/);
   assert.match(usersPageSource, /<PasswordInput[\s\S]*?value=\{createPassword\}/);
@@ -201,15 +200,16 @@ test("mobile user management cards keep identity, metadata, and actions separate
     usersPageSource,
     /title="解除IP封禁"[\s\S]{0,200}?confirmText=/
   );
-  assert.match(passwordResetModal, /width\s*:\s*min\(380px,\s*100%\)/);
-  assert.match(ruleBodyByContains(adminCss, ".admin-modal.admin-modal--user-delete"), /width\s*:\s*min\(380px,\s*100%\)/);
-  assert.match(ruleBodyByContains(adminCss, ".admin-modal.admin-modal--ip-unban"), /width\s*:\s*min\(380px,\s*100%\)/);
-  assert.match(ruleBody(adminControlsCss, ".admin-password-input"), /position\s*:\s*relative/);
-  assert.match(ruleBody(adminControlsCss, ".admin-password-input input"), /padding-right\s*:\s*42px/);
-  assert.match(ruleBody(adminControlsCss, ".admin-password-input__toggle"), /position\s*:\s*absolute/);
-  assert.match(usersPageSource, /className="admin-btn admin-btn--small is-danger"/);
-  assert.match(usersPageSource, /className="admin-btn admin-btn--small"[\s\S]*?title="解除封禁"[\s\S]*?>\s*解除封禁\s*<\/button>/);
-  assert.doesNotMatch(usersPageSource, /className="admin-btn admin-btn--small is-primary"[\s\S]*?解除封禁/);
+  // Modal width comes only from `size`; CSS modifiers must not set it again.
+  assert.match(usersPageSource, /title="重置密码"\s*size="xs"/);
+  assert.match(usersPageSource, /modalClassName="admin-modal--user-delete"\s*size="xs"/);
+  assert.match(usersPageSource, /modalClassName="admin-modal--ip-unban"\s*size="xs"/);
+  assert.doesNotMatch(adminCss, /\.admin-modal\.admin-modal--(?:user-create|password-reset|user-delete|ip-unban)\s*[,{]/);
+  assert.doesNotMatch(usersPageSource, /<label htmlFor="admin-(?:create|reset)-password">/);
+  assert.doesNotMatch(adminControlsCss, /\.admin-password-input (?:input|__toggle)/);
+  assert.match(usersPageSource, /variant="destructive"/);
+  assert.match(usersPageSource, /variant="secondary"[\s\S]*?label="解除封禁"/);
+  assert.doesNotMatch(usersPageSource, /variant="primary"[\s\S]{0,80}?label="解除封禁"/);
   assert.doesNotMatch(usersPageSource, /<CheckCircle size=\{14\} \/> 解除封禁/);
   assert.match(ruleBody(adminCss, ".admin-users-toolbar"), /display\s*:\s*flex/);
   assert.match(ruleBody(adminCss, ".admin-users-toolbar"), /justify-content\s*:\s*flex-end/);
@@ -237,11 +237,11 @@ test("mobile user management cards keep identity, metadata, and actions separate
   assert.match(ipActions, /display\s*:\s*flex/);
   assert.match(ipActions, /justify-content\s*:\s*center/);
   assert.match(
-    ruleBody(css, ".admin-banned-ips-table:not(.admin-drives-table) .admin-banned-ips-table__actions .admin-btn"),
+    ruleBody(css, ".admin-banned-ips-table:not(.admin-drives-table) .admin-banned-ips-table__actions > button"),
     /width\s*:\s*auto/
   );
   assert.doesNotMatch(
-    ruleBody(css, ".admin-banned-ips-table:not(.admin-drives-table) .admin-banned-ips-table__actions .admin-btn"),
+    ruleBody(css, ".admin-banned-ips-table:not(.admin-drives-table) .admin-banned-ips-table__actions > button"),
     /width\s*:\s*100%/
   );
 });
@@ -268,11 +268,11 @@ test("user create action reuses the crawler-style floating button", () => {
 
   assert.match(
     usersPageSource,
-    /\{tab === "users" && \(\s*<button\s+data-admin-floating-actions\s+type="button"\s+className="admin-btn admin-create-fab"\s+onClick=\{\(\) => setShowCreate\(true\)\}\s*>\s*<Plus size="1em" aria-hidden="true" \/>\s*新建用户/
+    /\{tab === "users" && \(\s*<Button\s+data-admin-floating-actions[\s\S]*?className="admin-create-fab"[\s\S]*?<Plus size=\{16\} aria-hidden="true" \/>[\s\S]*?label="新建用户"[\s\S]*?onClick=\{\(\) => setShowCreate\(true\)\}/
   );
   assert.match(
     crawlersPageSource,
-    /className="admin-btn admin-create-fab"[\s\S]*?<Plus size="1em" aria-hidden="true" \/>[\s\S]*?添加爬虫/
+    /className="admin-create-fab"[\s\S]*?<Plus size=\{16\} aria-hidden="true" \/>[\s\S]*?label="添加爬虫"/
   );
 
   for (const declaration of [
@@ -317,13 +317,13 @@ test("admin video management separates source navigation from the modal advanced
   assert.doesNotMatch(videosPageSource, /<h1 className="admin-page__title">视频管理<\/h1>/);
   assert.doesNotMatch(videosPageSource, /const \[driveId, setDriveId\]/);
   assert.match(videosPageSource, /className="admin-videos-filter__current-actions"/);
-  assert.match(currentTabSource, /admin-videos-filter--current[\s\S]*?<SearchBox[\s\S]*?admin-videos-filter__current-actions[\s\S]*?className="admin-btn admin-videos-filter__search-action admin-video-advanced-toggle"/);
+  assert.match(currentTabSource, /admin-videos-filter--current[\s\S]*?<SearchBox[\s\S]*?admin-videos-filter__current-actions[\s\S]*?className="admin-videos-filter__search-action admin-video-advanced-toggle"/);
   assert.doesNotMatch(videosPageSource, /admin-videos-card-toolbar|AdvancedFilterButton/);
   assert.match(videosPageSource, /SlidersHorizontal/);
   assert.match(videosPageSource, /aria-haspopup="dialog"/);
   assert.match(
     currentTabSource,
-    /className="admin-btn admin-videos-filter__search-action admin-video-advanced-toggle"[\s\S]*?<SlidersHorizontal size=\{15\} aria-hidden="true" \/>[\s\S]*?<span>筛选<\/span>/
+    /className="admin-videos-filter__search-action admin-video-advanced-toggle"[\s\S]*?<SlidersHorizontal size=\{15\} aria-hidden="true" \/>[\s\S]*?筛选/
   );
   assert.match(videosPageSource, /<Modal[\s\S]*?open=\{advancedFiltersOpen\}[\s\S]*?title="筛选"[\s\S]*?className="admin-modal--video-filters"/);
   assert.match(videosPageSource, /function AdvancedVideoFilters/);
@@ -332,7 +332,7 @@ test("admin video management separates source navigation from the modal advanced
   assert.match(videosPageSource, /label: "本地存储"/);
   assert.match(videosPageSource, /`drive:\$\{drive\.id\}`/);
   assert.match(videosPageSource, /`crawler:\$\{crawler\.id\}`/);
-  assert.match(videosPageSource, />黑名单管理<\/span>/);
+  assert.match(videosPageSource, /label="黑名单管理"/);
   assert.doesNotMatch(videosPageSource, /function VideoSourcePicker|<span>来源<\/span>/);
   assert.doesNotMatch(videosPageSource, /className="admin-video-upload-source-options"/);
   assert.doesNotMatch(videosPageSource, /<optgroup|<option value="">全部来源/);
@@ -347,11 +347,13 @@ test("admin video management separates source navigation from the modal advanced
   assert.doesNotMatch(advancedToggle, /grid-column|grid-row|justify-self/);
   assert.match(desktopSearchAction, /height\s*:\s*40px/);
   assert.doesNotMatch(adminCss, /\.admin-video-advanced-toggle\.is-active/);
-  assert.match(adminCss, /\.admin-modal\.admin-modal--video-filters\s*\{/);
-  assert.match(adminCss, /\.admin-modal\.admin-modal--video-filters\s*\{[^}]*border:\s*0;/s);
-  assert.match(
+  assert.match(videosPageSource, /title="筛选"\s*size="lg"[\s\S]{0,120}?className="admin-modal--video-filters"/);
+  assert.doesNotMatch(adminCss, /\.admin-modal\.admin-modal--video-filters\s*\{/);
+  // The Dialog paints the surface and its inset border; an opaque header or
+  // footer would cover that border and leave only the body edges visible.
+  assert.doesNotMatch(
     adminCss,
-    /\.admin-modal--video-filters \.admin-modal__header,\s*\.admin-modal--video-filters \.admin-modal__footer\s*\{[^}]*background:\s*var\(--bg-surface\);/s
+    /\.admin-modal--video-filters \.admin-modal__(?:header|footer)\s*[,{][^}]*background\s*:/
   );
   assert.match(adminCss, /\.admin-video-advanced-filters\s*\{/);
   assert.match(adminCss, /\.admin-video-source-nav\s*\{/);
@@ -372,12 +374,12 @@ test("current video bulk actions use ordinary text buttons", () => {
     videosPageSource.indexOf("// ---------- 拉黑视频 ----------")
   );
 
-  assert.equal(Array.from(currentVideosSource.matchAll(/className="admin-btn admin-videos-bulk-actions__btn"/g)).length, 3);
-  assert.match(currentVideosSource, /onClick=\{selectPageVideos\}[\s\S]*?disabled=\{listQueryPending \|\| listItems\.length === 0 \|\| allPageSelected\}[\s\S]*?>\s*全选本页\s*<\/button>/);
-  assert.match(currentVideosSource, /onClick=\{\(\) => setSelectedIds\(new Set\(\)\)\}[\s\S]*?disabled=\{selectedIds\.size === 0\}[\s\S]*?>\s*取消选中\s*<\/button>/);
+  assert.equal(Array.from(currentVideosSource.matchAll(/className="admin-videos-bulk-actions__btn"/g)).length, 3);
+  assert.match(currentVideosSource, /label="全选本页"[\s\S]*?onClick=\{selectPageVideos\}[\s\S]*?isDisabled=\{listQueryPending \|\| listItems\.length === 0 \|\| allPageSelected\}/);
+  assert.match(currentVideosSource, /label="取消选中"[\s\S]*?onClick=\{\(\) => setSelectedIds\(new Set\(\)\)\}[\s\S]*?isDisabled=\{selectedIds\.size === 0\}/);
   assert.doesNotMatch(currentVideosSource, />\s*重生预览\s*<\/button>/);
   assert.doesNotMatch(currentVideosSource, /handleBatchRegen|batchRegenOpen|batchRegening|confirmBatchRegen/);
-  assert.match(currentVideosSource, />\s*批量删除\s*<\/button>/);
+  assert.match(currentVideosSource, /label="批量删除"/);
   assert.doesNotMatch(currentVideosSource, /admin-videos-bulk-actions__mobile-exit|退出选择|批量选择|toggleSelectMode|selectMode/);
   assert.doesNotMatch(currentVideosSource, /className="admin-btn admin-videos-bulk-actions__btn"[^>]*>\s*<(?:RefreshCw|Trash2)/);
   assert.doesNotMatch(currentVideosSource, /is-primary admin-videos-bulk-actions__btn|is-danger admin-videos-bulk-actions__btn/);
@@ -401,7 +403,7 @@ test("admin tag bulk actions use a fixed floating toolbar", () => {
   assert.match(tagsPageSource, /className="admin-tags-bulk-toolbar"/);
   assert.match(
     tagsPageSource,
-    /\{!selectMode && \(\s*<div className="admin-tags-toolbar-actions"[\s\S]*?className="admin-btn admin-tags-toolbar-actions__toggle"[\s\S]*?>\s*<Trash2 size="1em" aria-hidden="true" \/>\s*批量删除\s*<\/button>/
+    /\{!selectMode && \(\s*<div className="admin-tags-toolbar-actions"[\s\S]*?className="admin-tags-toolbar-actions__toggle"[\s\S]*?<Trash2 size=\{15\} aria-hidden="true" \/>[\s\S]*?label="批量删除"/
   );
   assert.doesNotMatch(tagsPageSource, /admin-tags-toolbar-actions__toggle[^\n]*is-primary/);
   assert.match(tagsPageSource, /aria-label="标签批量操作"/);
@@ -412,7 +414,7 @@ test("admin tag bulk actions use a fixed floating toolbar", () => {
   assert.match(tagsPageSource, /删除选中/);
   assert.match(
     bulkToolbarSource,
-    /className="admin-btn admin-tags-bulk-actions__btn"\s+onClick=\{toggleSelectMode\}\s*>\s*退出批量\s*<\/button>/
+    /className="admin-tags-bulk-actions__btn"[\s\S]*?label="退出批量"[\s\S]*?onClick=\{toggleSelectMode\}/
   );
   assert.doesNotMatch(bulkToolbarSource, /is-primary|is-danger|mobile-exit/);
   assert.doesNotMatch(tagsPageSource, /<Trash2 size=\{13\} \/> \{bulkDeleting \? "删除中\.\.\." : "删除选中"\}/);
@@ -564,11 +566,10 @@ test("desktop current video list uses a CPA-style responsive card grid", () => {
   assert.match(videosPageSource, /<CurrentVideoCard[\s\S]*?video=\{v\}/);
   assert.match(currentCardSource, /<article className="admin-video-card" role="listitem">/);
   assert.match(currentCardSource, /<footer className="admin-video-card__actions">/);
-  assert.match(currentCardSource, /className="admin-video-card__utility-actions"[\s\S]*?className="admin-btn admin-video-action-icon-button"[\s\S]*?<Edit size=\{15\}[\s\S]*?<VideoDeleteIconButton[\s\S]*?onClick=\{onDelete\}[\s\S]*?title="删除视频"[\s\S]*?ariaLabel="删除视频"[\s\S]*?className="admin-video-card__select"/);
-  assert.match(deleteIconButtonSource, /className="admin-btn admin-video-action-icon-button is-danger"[\s\S]*?<Trash2 size=\{15\} aria-hidden="true" \/>/);
+  assert.match(currentCardSource, /className="admin-video-card__utility-actions"[\s\S]*?className="admin-video-action-icon-button"[\s\S]*?<Edit size=\{15\}[\s\S]*?<VideoDeleteIconButton[\s\S]*?onClick=\{onDelete\}[\s\S]*?title="删除视频"[\s\S]*?ariaLabel="删除视频"[\s\S]*?<CheckboxInput/);
+  assert.match(deleteIconButtonSource, /variant="destructive"[\s\S]*?className="admin-video-action-icon-button"[\s\S]*?<Trash2 size=\{15\} aria-hidden="true" \/>/);
   assert.equal(Array.from(videosPageSource.matchAll(/<VideoDeleteIconButton/g)).length, 2);
-  assert.match(currentCardSource, /className="admin-video-card__select"[\s\S]*?className="admin-video-card__select-input"[\s\S]*?type="checkbox"[\s\S]*?checked=\{selected\}[\s\S]*?onChange=\{onToggleSelect\}/);
-  assert.match(currentCardSource, /admin-video-card__select-box\$\{selected \? " is-checked" : ""\}`\}[\s\S]*?aria-hidden="true"[\s\S]*?selected && <Check size=\{12\}/);
+  assert.match(currentCardSource, /<CheckboxInput[\s\S]*?value=\{selected\}[\s\S]*?onChange=\{onToggleSelect\}/);
   assert.doesNotMatch(currentCardSource, /selectMode|is-selected|aria-selected|role=\{selectMode \? "option"|onKeyDown|onClick=\{\(event\)/);
   assert.doesNotMatch(adminCss, /\.admin-video-card\.is-selected|\.admin-video-card-grid\.is-select-mode/);
   assert.doesNotMatch(videosPageSource, /admin-table is-selectable admin-videos-table/);
@@ -609,8 +610,8 @@ test("desktop video management toolbar keeps its layout and reuses the home sear
   const currentFilterSearch = ruleBodyByContains(css, ".admin-videos-filter--current .admin-videos-filter__search");
   const blacklistFilterSearch = ruleBodyByContains(css, ".admin-videos-filter--blacklist .admin-videos-filter__search");
   const adminSearch = allRuleBodies(css, ".admin-videos-filter__search");
-  const sharedSearchForm = ruleBody(searchCss, ".search-panel--uiverse");
-  const sharedSearchInput = ruleBody(searchCss, ".search-panel--uiverse .search-panel__uiverse-input");
+  const sharedSearchForm = ruleBody(searchCss, ".search-panel");
+  const sharedSearchInput = ruleBody(searchCss, ".search-panel .search-panel__input");
   const currentActions = ruleBody(css, ".admin-videos-filter__current-actions");
   const actions = ruleBody(css, ".admin-videos-filter__actions");
   const batch = ruleBody(css, ".admin-videos-filter__batch");
@@ -644,7 +645,7 @@ test("desktop video management toolbar keeps its layout and reuses the home sear
   assert.match(blacklistFilterSearch, /min-width\s*:\s*0/);
   assert.match(blacklistFilterSearch, /grid-column\s*:\s*1/);
   assert.match(blacklistFilterSearch, /justify-self\s*:\s*start/);
-  assert.match(videosPageSource, /<SearchPanel[\s\S]*?className="admin-videos-filter__search search-panel--transparent"[\s\S]*?variant="uiverse"/);
+  assert.match(videosPageSource, /<SearchPanel[\s\S]*?className="admin-videos-filter__search search-panel--transparent"/);
   assert.match(adminSearch, /margin-top\s*:\s*0/);
   assert.match(sharedSearchForm, /--width-of-input\s*:\s*min\(100%,\s*360px\)/);
   assert.match(sharedSearchForm, /width\s*:\s*var\(--width-of-input\)/);
@@ -707,7 +708,7 @@ test("blacklist cancel action uses ordinary button styling", () => {
   assert.doesNotMatch(videosPageSource, /<DriveFilter/);
   assert.match(apiSource, /listBlacklist\(\s*params: \{ driveId\?: string; page\?: number; size\?: number; keyword\?: string \}/);
   assert.match(apiSource, /if \(params\.driveId\) qs\.set\("driveId", params\.driveId\);/);
-  assert.match(videosPageSource, /className="admin-btn"[\s\S]*?onClick=\{\(\) => setRemoveTarget\(v\)\}[\s\S]*?取消拉黑/);
+  assert.match(videosPageSource, /variant="secondary"[\s\S]*?label="取消拉黑"[\s\S]*?onClick=\{\(\) => setRemoveTarget\(v\)\}/);
   assert.doesNotMatch(videosPageSource, /admin-blacklist-restore-btn/);
   assert.doesNotMatch(videosPageSource, /RotateCcw/);
   assert.doesNotMatch(adminCss, /admin-blacklist-restore-btn/);
@@ -738,7 +739,7 @@ test("local upload blacklist entries restore immediately instead of waiting for 
   assert.doesNotMatch(videosPageSource, /视频将立即恢复到媒体库，封面和预览会重新生成。/);
   // 恢复按钮对 direct 一样要出现：判断条件是「不等于 none」而不是白名单。
   assert.match(videosPageSource, /v\.restorePolicy !== "none"/);
-  assert.match(videosPageSource, /v\.restorePolicy !== "none"[\s\S]*?disabled=\{sourceDeleteRunning\}/);
+  assert.match(videosPageSource, /v\.restorePolicy !== "none"[\s\S]*?isDisabled=\{sourceDeleteRunning\}/);
   // 「不可自动恢复」这个中间态没有了：现在要么能恢复，要么就是真的不可恢复。
   assert.doesNotMatch(videosPageSource, /不可自动恢复/);
 });
@@ -751,8 +752,8 @@ test("blacklist source deletion reports tombstones skipped after restore", () =>
 test("blacklist reasons render as compact pills without merged duplicates", () => {
   const pill = ruleBody(adminCss, ".admin-blacklist-reason-pill");
 
-  assert.match(videosPageSource, /<span className="admin-blacklist-reason-pill">源文件已删<\/span>/);
-  assert.match(videosPageSource, /<span className="admin-blacklist-reason-pill">同内容拦截<\/span>/);
+  assert.match(videosPageSource, /<Badge variant="neutral" label="源文件已删" \/>/);
+  assert.match(videosPageSource, /<Badge variant="warning" label="同内容拦截" \/>/);
   // Merged duplicates moved out of the blacklist into their own view.
   assert.doesNotMatch(videosPageSource, /reason === "duplicate"/);
   assert.doesNotMatch(videosPageSource, /<span className="admin-blacklist-reason-pill">重复<\/span>/);
@@ -782,20 +783,20 @@ test("blacklist source files can be deleted by one serialized background task", 
     videosPageSource.indexOf("function CurrentVideoCard")
   );
   const deleteAllButtonClass = videosPageSource.indexOf("admin-blacklist-source-delete__button");
-  const deleteAllButtonStart = videosPageSource.lastIndexOf("<button", deleteAllButtonClass);
-  const deleteAllButtonEnd = videosPageSource.indexOf("</button>", deleteAllButtonStart);
-  const deleteAllButtonSource = videosPageSource.slice(deleteAllButtonStart, deleteAllButtonEnd);
+  const deleteAllButtonStart = videosPageSource.lastIndexOf("<Button", deleteAllButtonClass);
+  const deleteAllButtonEnd = videosPageSource.indexOf("/>", deleteAllButtonClass);
+  const deleteAllButtonSource = videosPageSource.slice(deleteAllButtonStart, deleteAllButtonEnd + 2);
 
   assert.match(apiSource, /startBlacklistSourceDelete/);
   assert.match(apiSource, /getBlacklistSourceDeleteStatus/);
   assert.match(apiSource, /ids\?: string\[\]/);
   assert.match(videosPageSource, /删除全部/);
   assert.match(videosPageSource, /批量删除/);
-  assert.equal(Array.from(blacklistSource.matchAll(/className="admin-btn admin-videos-bulk-actions__btn"/g)).length, 3);
-  assert.match(blacklistSource, /onClick=\{selectPageBlacklist\}[\s\S]*?>\s*全选本页\s*<\/button>/);
-  assert.match(blacklistSource, /className="admin-btn admin-videos-bulk-actions__btn"[\s\S]*?>\s*批量删除\s*<\/button>/);
+  assert.equal(Array.from(blacklistSource.matchAll(/className="admin-videos-bulk-actions__btn"/g)).length, 3);
+  assert.match(blacklistSource, /label="全选本页"[\s\S]*?onClick=\{selectPageBlacklist\}/);
+  assert.match(blacklistSource, /className="admin-videos-bulk-actions__btn"[\s\S]*?label="批量删除"/);
   assert.match(blacklistSource, /确定删除已选中的 \$\{selectedIds\.size\} 个拉黑视频源文件吗？/);
-  assert.match(blacklistSource, /onClick=\{\(\) => setSelectedIds\(new Set\(\)\)\}[\s\S]*?disabled=\{selectedIds\.size === 0\}[\s\S]*?>\s*取消选中\s*<\/button>/);
+  assert.match(blacklistSource, /label="取消选中"[\s\S]*?onClick=\{\(\) => setSelectedIds\(new Set\(\)\)\}[\s\S]*?isDisabled=\{selectedIds\.size === 0\}/);
   assert.doesNotMatch(blacklistSource, /selectMode|toggleSelectMode|批量选择|退出选择|admin-videos-bulk-actions__mobile-exit/);
   assert.doesNotMatch(blacklistSource, /className="admin-btn is-danger admin-videos-bulk-actions__btn"|<Trash2 size=\{13\} \/> 批量删除/);
   assert.match(videosPageSource, /title="删除源文件"/);
@@ -833,8 +834,7 @@ test("blacklist source files can be deleted by one serialized background task", 
   assert.match(videosPageSource, /\{ ids \}/);
   assert.match(blacklistSource, /className="admin-table admin-table--static-rows admin-blacklist-table admin-videos-results__content"/);
   assert.match(blacklistSource, /<td className="admin-blacklist-select-cell">/);
-  assert.match(blacklistSource, /className="admin-video-card__select-input"[\s\S]*?type="checkbox"[\s\S]*?checked=\{isSelected\}[\s\S]*?disabled=\{selectionDisabled\}[\s\S]*?onChange=\{\(\) => toggleSelect\(v\)\}/);
-  assert.match(blacklistSource, /admin-video-card__select-box\$\{isSelected \? " is-checked" : ""\}`\}[\s\S]*?isSelected && <Check size=\{12\}/);
+  assert.match(blacklistSource, /<CheckboxInput[\s\S]*?className="admin-blacklist-row-select"[\s\S]*?value=\{isSelected\}[\s\S]*?isDisabled=\{selectionDisabled\}[\s\S]*?onChange=\{\(\) => toggleSelect\(v\)\}/);
   assert.doesNotMatch(blacklistSource, /is-row-select-mode|is-disabled-select|className=\{`[^`]*is-selected|aria-selected|rowSelectable/);
   assert.doesNotMatch(videosPageSource, /<th>文件名<\/th>|<th>来源<\/th>|<th>大小<\/th>|<th>拉黑时间<\/th>|<th className="is-actions">操作<\/th>/);
   assert.doesNotMatch(videosPageSource, /data-label="大小"|data-label="拉黑时间"|formatDateTime/);
@@ -872,7 +872,7 @@ test("blacklist source files can be deleted by one serialized background task", 
   assert.match(rowActions, /flex-wrap\s*:\s*nowrap/);
   assert.match(sharedDeleteButton, /width\s*:\s*30px/);
   assert.match(sharedDeleteButton, /height\s*:\s*30px/);
-  assert.match(sharedDeleteButtonSource, /className="admin-btn admin-video-action-icon-button is-danger"[\s\S]*?<Trash2 size=\{15\} aria-hidden="true" \/>/);
+  assert.match(sharedDeleteButtonSource, /variant="destructive"[\s\S]*?className="admin-video-action-icon-button"[\s\S]*?<Trash2 size=\{15\} aria-hidden="true" \/>/);
   assert.match(
     blacklistSource,
     /<VideoDeleteIconButton[\s\S]*?onClick=\{\(\) => setSourceDeleteTarget\(v\)\}[\s\S]*?disabled=\{sourceDeleteRunning\}[\s\S]*?title="删除"[\s\S]*?ariaLabel=\{`删除 \$\{v\.fileName \|\| v\.id\}`\}[\s\S]*?\/>/
@@ -931,7 +931,7 @@ test("admin video management controls wrap instead of covering text on mobile", 
   );
   const blacklistActionButton = ruleBody(
     css,
-    ".admin-blacklist-table:not(.admin-drives-table) td.is-actions .admin-btn:not(.admin-video-action-icon-button)"
+    ".admin-blacklist-table:not(.admin-drives-table) td.is-actions .admin-blacklist-actions > button:not(.admin-video-action-icon-button)"
   );
   const blacklistCard = ruleBody(css, ".admin-blacklist-table:not(.admin-drives-table) tr");
   const blacklistSelectCell = ruleBody(
@@ -1046,7 +1046,7 @@ test("drive list loading uses a local card-grid skeleton", () => {
   assert.match(drivesPageLoadingSource, /const DRIVE_LIST_SKELETON_COUNT = 6/);
   assert.match(
     drivesPageLoadingSource,
-    /className="admin-drives-grid admin-drives-grid--skeleton admin-skeleton-deferred"[\s\S]*?aria-busy="true"[\s\S]*?admin-drive-card-skeleton admin-card-skeleton-surface/
+    /className="admin-drives-grid admin-drives-grid--skeleton admin-skeleton-deferred"[\s\S]*?aria-busy="true"[\s\S]*?<Skeleton[\s\S]*?className="admin-drive-card-skeleton"/
   );
   assert.match(
     drivesPageSource,
@@ -1093,7 +1093,7 @@ test("crawler loading keeps the real page structure and skeletonizes only crawle
   assert.doesNotMatch(crawlersPageSource, /CrawlerListControlsPlaceholder/);
   assert.match(
     crawlersPageLoadingSource,
-    /className="admin-crawler-table admin-crawler-table--skeleton admin-skeleton-deferred"[\s\S]*?role="status"[\s\S]*?aria-busy="true"[\s\S]*?admin-crawler-card-skeleton admin-card-skeleton-surface/
+    /className="admin-crawler-table admin-crawler-table--skeleton admin-skeleton-deferred"[\s\S]*?role="status"[\s\S]*?aria-busy="true"[\s\S]*?<Skeleton[\s\S]*?className="admin-crawler-card-skeleton"/
   );
   assert.match(
     crawlersPageSource,
@@ -1203,7 +1203,7 @@ test("video edit modal stays focused on common metadata", () => {
   assert.match(videosPageSource, /ariaLabel="编辑视频"/);
   assert.match(editModalSource, /title="编辑视频"/);
   assert.match(editModalSource, /className="admin-modal--video-edit"/);
-  assert.match(editModalSource, /className="admin-btn admin-video-edit-view-link"[\s\S]*?to=\{`\/video\/\$\{encodeURIComponent\(video\.id\)\}`\}[\s\S]*?target="_blank"[\s\S]*?rel="noreferrer"[\s\S]*?>\s*查看视频播放页\s*<\/Link>/);
+  assert.match(editModalSource, /className="admin-video-edit-view-link"[\s\S]*?href=\{`\/video\/\$\{encodeURIComponent\(video\.id\)\}`\}[\s\S]*?target="_blank"[\s\S]*?rel="noreferrer"[\s\S]*?label="查看视频播放页"/);
   assert.doesNotMatch(videosPageSource, /title=\{`编辑视频 ·/);
   assert.doesNotMatch(videosPageSource, /const \[badges, setBadges\]/);
   assert.doesNotMatch(videosPageSource, /const \[thumbnail, setThumbnail\]/);
@@ -1217,15 +1217,16 @@ test("video edit modal stays focused on common metadata", () => {
   assert.doesNotMatch(videosPageSource, /badges:\s*splitList\(badges\)/);
   assert.doesNotMatch(videosPageSource, /thumbnail:\s*thumbnail\.trim\(\)/);
   assert.doesNotMatch(videosPageSource, /quality:\s*quality\.trim\(\)/);
-  assert.match(editModalSource, /id=\{`\$\{idPrefix\}-video-title`\}[\s\S]*?value=\{video\.title\}[\s\S]*?readOnly/);
-  assert.match(editModalSource, /id=\{`\$\{idPrefix\}-video-author`\}[\s\S]*?value=\{author\}[\s\S]*?onChange=/);
+  assert.match(editModalSource, /<TextInput label="标题" value=\{video\.title\} isReadOnly/);
+  assert.match(editModalSource, /<TextInput[\s\S]*?label="作者"[\s\S]*?value=\{author\}[\s\S]*?onChange=\{setAuthor\}/);
   assert.doesNotMatch(editModalSource, /title:\s*title\.trim\(\)/);
   assert.match(editModalSource, /if \(authorChanged\) payload\.author = trimmedAuthor;/);
   assert.match(editModalSource, /if \(tagsChanged\) payload\.tags = selectedTags;/);
   assert.doesNotMatch(editModalSource, /video-description|video-duration|技术信息（排查用）|内部视频 ID|网盘文件 ID/);
   assert.doesNotMatch(editModalSource, /const \[description, setDescription\]|const \[durationSec, setDurationSec\]/);
   assert.doesNotMatch(editModalSource, /description,|durationSeconds:/);
-  assert.match(editModal, /width\s*:\s*min\(680px,\s*100%\)/);
+  assert.match(editModalSource, /size="lg"\s*className="admin-modal--video-edit"/);
+  assert.doesNotMatch(editModal, /width\s*:/);
   assert.match(editModalSource, /<section className="admin-video-edit-section">\s*<h3>基本信息<\/h3>[\s\S]*?<h3>标签<\/h3>[\s\S]*?<h3>视频信息<\/h3>/);
   assert.match(editBasics, /grid-template-columns\s*:\s*minmax\(0,\s*2fr\) minmax\(160px,\s*1fr\)/);
   assert.match(editMeta, /grid-template-columns\s*:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)/);
@@ -1242,17 +1243,17 @@ test("video edit modal stays focused on common metadata", () => {
   assert.match(previewStatusDot, /display\s*:\s*none/);
   assert.match(viewVideoLink, /margin-right\s*:\s*auto/);
   assert.match(viewVideoLink, /white-space\s*:\s*nowrap/);
-  assert.match(editModalSource, /<dt>预览视频<\/dt>\s*<dd className="admin-video-preview-actions">\s*<PreviewStatus[\s\S]*?className="admin-btn admin-video-preview-button"[\s\S]*?<\/button>/);
+  assert.match(editModalSource, /<dt>预览视频<\/dt>\s*<dd className="admin-video-preview-actions">\s*<PreviewStatus[\s\S]*?className="admin-video-preview-button"[\s\S]*?\/>/);
   assert.doesNotMatch(editModalSource, /<RefreshCw size=\{13\} className=\{previewBusy/);
 });
 
 test("admin modals and action footers adapt on mobile", () => {
   const css = mobileCss();
 
-  // .admin-modal 桌面段已用 `width: min(620px, 100%)`，窄屏自然 100%；mobile 段
-  // 只重写 max-height，所以这里断桌面规则即可。
-  assert.match(ruleBody(adminCss, ".admin-modal"), /width\s*:\s*min\(\d+px,\s*100%\)/);
-  assert.match(ruleBody(adminCss, ".admin-modal.admin-modal--crawler"), /width\s*:\s*min\(960px,\s*100%\)/);
+  // 宽度只由 Modal 的 `size` 决定（Astryx Dialog 负责外框和窄屏收缩），
+  // 内层 .admin-modal 只铺满并滚动，不再声明固定宽度。
+  assert.match(ruleBody(adminCss, ".admin-modal"), /width\s*:\s*100%/);
+  assert.doesNotMatch(ruleBody(adminCss, ".admin-modal.admin-modal--crawler"), /width\s*:/);
   assert.match(allRuleBodies(css, ".admin-modal"), /display\s*:\s*flex/);
   assert.match(allRuleBodies(css, ".admin-modal"), /overflow\s*:\s*hidden/);
   assert.match(allRuleBodies(css, ".admin-modal__body"), /overflow-y\s*:\s*auto/);
@@ -1265,10 +1266,14 @@ test("admin modals and action footers adapt on mobile", () => {
   const confirmModal = ruleBody(css, ".admin-modal--delete-confirm");
   assert.match(confirmModal, /align-self\s*:\s*center/);
   assert.match(confirmModal, /justify-self\s*:\s*center/);
-  assert.match(ruleBody(adminCss, ".admin-modal__header.is-titleless"), /justify-content\s*:\s*flex-end/);
-  // 表单 input/select/textarea 在 mobile 下铺满。规则用逗号合并写法（多 selector
-  // 共享 body），所以走 ruleBodyByContains 而不是简单正则。
-  assert.match(ruleBodyByContains(css, ".admin-form__row input"), /width\s*:\s*100%/);
+  // 头部只包着 Astryx DialogHeader，由它自己排标题和关闭按钮；
+  // 头部/底部都不能有不透明背景，否则会盖住 Dialog 的内阴影边框。
+  assert.doesNotMatch(ruleBody(adminCss, ".admin-modal__header"), /display\s*:\s*flex/);
+  assert.doesNotMatch(allRuleBodies(adminCss, ".admin-modal__header"), /background\s*:/);
+  assert.doesNotMatch(allRuleBodies(adminCss, ".admin-modal__footer"), /background\s*:/);
+  // admin-form__row 里只剩 Astryx 控件，旧的元素选择器会漏进组件内部。
+  assert.doesNotMatch(adminCss, /\.admin-form__row[^{]*\b(?:input|label|textarea|select)\b[^{]*\{/);
+  assert.doesNotMatch(adminControlsCss, /\.admin-form__row[^{]*\b(?:input|label|textarea|select)\b[^{]*\{/);
 });
 
 test("mobile drive type picker uses compact two-column cards", () => {
@@ -1293,8 +1298,6 @@ test("mobile tags management does not create horizontal page overflow", () => {
   const desktopToolbar = ruleBody(adminCss, ".admin-tags-toolbar");
   const toolbarActions = allRuleBodies(adminCss, ".admin-tags-toolbar-actions");
   const desktopToolbarActions = ruleBody(adminCss, ".admin-tags-toolbar-actions");
-  const toolbarActionButton = ruleBody(adminCss, ".admin-tags-toolbar-actions .admin-btn");
-  const toolbarActionDivider = ruleBody(adminCss, ".admin-tags-toolbar-actions .admin-btn + .admin-btn::before");
   const filters = allRuleBodies(css, ".admin-tags-filter-tabs");
   const desktopFilters = allRuleBodies(adminCss, ".admin-tags-filter-tabs");
   const filterPanel = allRuleBodies(css, ".admin-tags-filter-panel");
@@ -1339,13 +1342,11 @@ test("mobile tags management does not create horizontal page overflow", () => {
   assert.match(toolbarActions, /bottom\s*:\s*calc\(var\(--space-3\)\s*\+\s*env\(safe-area-inset-bottom\)\)/);
   assert.match(toolbarActions, /width\s*:\s*max-content/);
   assert.match(toolbarActions, /max-width\s*:\s*calc\(100vw\s*-\s*\(var\(--space-3\)\s*\*\s*2\)\)/);
-  assert.match(toolbarActions, /padding\s*:\s*0/);
-  assert.match(toolbarActions, /gap\s*:\s*0/);
-  assert.match(toolbarActions, /overflow\s*:\s*hidden/);
-  assert.match(toolbarActionButton, /position\s*:\s*relative/);
-  assert.match(toolbarActionButton, /min-height\s*:\s*44px/);
-  assert.match(toolbarActionDivider, /content\s*:\s*""/);
-  assert.match(toolbarActionDivider, /height\s*:\s*18px/);
+  // Each action is an elevated Astryx button like the other admin FABs; the
+  // group only positions them and must not restyle the buttons themselves.
+  assert.match(toolbarActions, /gap\s*:\s*var\(--space-2\)/);
+  assert.doesNotMatch(toolbarActions, /overflow\s*:\s*hidden|box-shadow\s*:|border\s*:/);
+  assert.doesNotMatch(adminCss, /\.admin-tags-toolbar-actions > button/);
   assert.doesNotMatch(css, /\.admin-tags-toolbar-actions \.admin-btn > svg\s*\{[^}]*display\s*:\s*none/s);
   assert.doesNotMatch(css, /\.admin-tags-page\s*\{[^}]*padding-bottom/s);
   assert.doesNotMatch(adminCss, /\.admin-tags-page\.has-bulk-actions \.admin-tags-toolbar-actions/);
@@ -1494,7 +1495,7 @@ test("crawler create action reuses the drive floating action button", () => {
 
   assert.match(
     crawlersPageSource,
-    /className="admin-btn admin-create-fab"[\s\S]*?<Plus size="1em" aria-hidden="true" \/>[\s\S]*?添加爬虫/
+    /className="admin-create-fab"[\s\S]*?<Plus size=\{16\} aria-hidden="true" \/>[\s\S]*?label="添加爬虫"/
   );
   assert.match(fab, /position\s*:\s*fixed/);
   assert.match(fab, /right\s*:\s*var\(--space-7\)/);
@@ -1506,17 +1507,16 @@ test("crawler create action reuses the drive floating action button", () => {
 test("tag create and bulk actions share one floating group on desktop and mobile", () => {
   const actions = ruleBody(adminCss, ".admin-tags-toolbar-actions");
   const allActions = allRuleBodies(adminCss, ".admin-tags-toolbar-actions");
-  const actionButton = ruleBody(adminCss, ".admin-tags-toolbar-actions .admin-btn");
 
   assert.match(
     tagsPageSource,
-    /\{!selectMode && \(\s*<div className="admin-tags-toolbar-actions" data-admin-floating-actions>\s*<button\s+type="button"\s+className="admin-btn admin-tags-toolbar-actions__create"\s+onClick=\{openCreateModal\}\s*>\s*<Plus size="1em" aria-hidden="true" \/>\s*新增标签[\s\S]*?onClick=\{toggleSelectMode\}/
+    /\{!selectMode && \(\s*<div className="admin-tags-toolbar-actions" data-admin-floating-actions>\s*<Button[\s\S]*?className="admin-tags-toolbar-actions__create"[\s\S]*?<Plus size=\{15\} aria-hidden="true" \/>[\s\S]*?label="新增标签"[\s\S]*?onClick=\{openCreateModal\}[\s\S]*?onClick=\{toggleSelectMode\}/
   );
   assert.match(actions, /position\s*:\s*fixed/);
   assert.match(actions, /right\s*:\s*var\(--space-7\)/);
   assert.match(actions, /bottom\s*:\s*var\(--space-5\)/);
-  assert.match(actionButton, /position\s*:\s*relative/);
-  assert.match(actionButton, /min-height\s*:\s*44px/);
+  assert.match(tagsPageSource, /variant="primary"\s*elevation="med"\s*className="admin-tags-toolbar-actions__create"/);
+  assert.match(tagsPageSource, /variant="secondary"\s*elevation="med"\s*className="admin-tags-toolbar-actions__toggle"/);
   assert.match(allActions, /right\s*:\s*var\(--space-3\)/);
   assert.match(allActions, /bottom\s*:\s*calc\(var\(--space-3\) \+ env\(safe-area-inset-bottom\)\)/);
   assert.equal(Array.from(tagsPageSource.matchAll(/onClick=\{openCreateModal\}/g)).length, 1);

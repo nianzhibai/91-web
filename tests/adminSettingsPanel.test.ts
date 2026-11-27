@@ -64,15 +64,11 @@ test("configuration panel groups typed fields from the real YAML document", () =
   assert.match(pageSource, /label="时区配置"/);
   assert.doesNotMatch(pageSource, /label="时区配置"\s+description=/);
   assert.match(pageSource, /label="时区配置"[\s\S]*?layout="inline"/);
-  assert.match(pageSource, /<select[\s\S]*?id="nightly-timezone"/);
-  assert.match(
-    pageSource,
-    /admin-config-picker-field__value[\s\S]*?draft\.nightlyTimezone \|\| "--"/
-  );
+  assert.match(pageSource, /<Selector[\s\S]*?id="nightly-timezone"/);
   assert.doesNotMatch(pageSource, /北京时间/);
   assert.match(pageSource, /"Asia\/Shanghai"/);
   assert.match(pageSource, /America\/Los_Angeles/);
-  assert.match(pageSource, /updateVisualField\("nightlyTimezone", event\.target\.value\)/);
+  assert.match(pageSource, /updateVisualField\("nightlyTimezone", next\)/);
   assert.doesNotMatch(pageSource, /24 小时制 · HH:mm/);
   assert.doesNotMatch(
     pageSource,
@@ -80,7 +76,7 @@ test("configuration panel groups typed fields from the real YAML document", () =
   );
   assert.match(pageSource, /<SettingsSection/);
   assert.match(pageSource, /<SettingsRow/);
-  assert.match(pageSource, /type="time"/);
+  assert.match(pageSource, /<TimeInput[\s\S]*?id="nightly-start-time"[\s\S]*?hourFormat="24h"/);
   assert.match(pageSource, /applyVisualFields/);
   assert.match(configYamlSource, /parseDocument/);
   assert.match(configYamlSource, /nightlyStartTimeEdits/);
@@ -103,9 +99,8 @@ test("media generation exposes one unified global concurrency control", () => {
   assert.ok(configYamlSource.includes("generationConcurrency: number"));
   assert.doesNotMatch(configYamlSource, /thumbnailConcurrency|previewConcurrency|fingerprintConcurrency/);
   assert.doesNotMatch(pageSource, /封面并发|预览并发|视频指纹并发|单盘预览并发|封面与预览总并发|PREVIEW_CONCURRENCY_OPTIONS/);
-  assert.match(pageSource, /<select[\s\S]*?id="generationConcurrency"[\s\S]*?GENERATION_CONCURRENCY_OPTIONS\.map/);
+  assert.match(pageSource, /<Selector[\s\S]*?id="generationConcurrency"[\s\S]*?GENERATION_CONCURRENCY_OPTIONS\.map/);
   assert.match(configYamlSource, /\["generationConcurrency", "generation", "concurrency"\]/);
-  assert.match(adminCss, /\.admin-config-picker-field--concurrency\s*\{/);
 });
 
 test("media generation uses one column on mobile and three columns on desktop", () => {
@@ -139,25 +134,22 @@ test("nightly schedule enable switch inverts the disabled flag in the shared YAM
     /label="启动时间"[\s\S]*?label="时区配置"[\s\S]*?label="定时任务"/
   );
   assert.doesNotMatch(pageSource, /开启后不再自动执行每日任务/);
-  assert.match(pageSource, /id="nightly-enabled-toggle"/);
-  assert.match(pageSource, /aria-checked=\{!draft\.nightlyDisabled\}/);
-  assert.match(pageSource, /toggle-switch \$\{!draft\.nightlyDisabled \? "is-on" : ""\}/);
-  assert.match(pageSource, /aria-labelledby="nightly-enabled-label"/);
+  assert.match(pageSource, /<Switch[\s\S]*?label="定时任务"[\s\S]*?value=\{!draft\.nightlyDisabled\}/);
   assert.match(
     pageSource,
     /const scheduleControlsDisabled = controlsDisabled \|\| draft\.nightlyDisabled/
   );
   assert.match(
     pageSource,
-    /id="nightly-start-time"[\s\S]*?disabled=\{scheduleControlsDisabled\}/
+    /id="nightly-start-time"[\s\S]*?isDisabled=\{scheduleControlsDisabled\}/
   );
   assert.match(
     pageSource,
-    /id="nightly-timezone"[\s\S]*?disabled=\{scheduleControlsDisabled\}/
+    /id="nightly-timezone"[\s\S]*?isDisabled=\{scheduleControlsDisabled\}/
   );
   assert.match(
     pageSource,
-    /updateVisualField\("nightlyDisabled", !draft\.nightlyDisabled\)/
+    /onChange=\{\(enabled\) => updateVisualField\("nightlyDisabled", !enabled\)\}/
   );
   assert.doesNotMatch(pageSource, /visualDirtyFields\.has\("nightlyDisabled"\)/);
   assert.match(configYamlSource, /nightlyDisabled: boolean/);
@@ -182,7 +174,7 @@ test("nightly time and timezone share a responsive two-column row", () => {
   );
   assert.match(
     adminCss,
-    /\.admin-config-schedule-row \.admin-config-picker-field\s*\{[^}]*max-width:\s*100%;/s
+    /\.admin-config-schedule-row \.admin-config-control--picker\s*\{[^}]*max-width:\s*100%;/s
   );
 });
 
@@ -206,8 +198,9 @@ test("configuration switches keep their labels without status text above them", 
   assert.doesNotMatch(adminCss, /admin-config-control__status/);
   for (const label of ["nightly-enabled-label", "preview-enabled-label"]) {
     assert.ok(pageSource.includes(`labelID="${label}"`));
-    assert.ok(pageSource.includes(`aria-labelledby="${label}"`));
   }
+  assert.match(pageSource, /<Switch[\s\S]*?label="定时任务"[\s\S]*?isLabelHidden/);
+  assert.match(pageSource, /<Switch[\s\S]*?label="预览视频"[\s\S]*?isLabelHidden/);
 });
 
 test("configuration panel keeps the CPA workspace mounted while loading", () => {
@@ -275,7 +268,7 @@ test("configuration panel follows the CLIProxy configuration workspace UI", () =
   assert.match(diffModalSource, /is-deletion/);
   assert.match(
     pageSource,
-    /className="admin-config-mode-switch"\s+role="group"\s+aria-label="配置编辑模式"/
+    /className="admin-config-mode-switch"[\s\S]*?<SegmentedControl[\s\S]*?label="配置编辑模式"/
   );
   assert.match(
     pageSource,
@@ -283,12 +276,11 @@ test("configuration panel follows the CLIProxy configuration workspace UI", () =
   );
   assert.match(
     adminCss,
-    /\.admin-config-mode-switch\s*\{[^}]*display:\s*inline-flex;[^}]*border-radius:\s*var\(--radius-pill\);[^}]*background:\s*var\(--bg-hover\);/s
+    /\.admin-config-mode-switch\s*\{[^}]*display:\s*inline-flex;/s
   );
-  assert.match(
-    adminCss,
-    /\.admin-config-mode-switch button\.is-active\s*\{[^}]*background:\s*var\(--accent\);[^}]*color:\s*var\(--text-on-accent\);[^}]*box-shadow:\s*var\(--shadow-sm\);/s
-  );
+  // SegmentedControl draws its own items; the wrapper must not restyle them.
+  assert.doesNotMatch(adminCss, /\.admin-config-mode-switch button/);
+  assert.doesNotMatch(adminCss, /\.admin-config-section-nav button/);
   assert.match(
     adminCss,
     /\.admin-config-header\s*\{[^}]*justify-content:\s*space-between;[^}]*gap:\s*8px 16px;/s
@@ -296,11 +288,7 @@ test("configuration panel follows the CLIProxy configuration workspace UI", () =
   assert.doesNotMatch(pageSource, /className="admin-config-tabs"/);
   assert.match(
     pageSource,
-    /aria-pressed=\{activeTab === "visual"\}[\s\S]*?disabled=\{loading \|\| saving\}/
-  );
-  assert.match(
-    pageSource,
-    /aria-pressed=\{activeTab === "source"\}[\s\S]*?disabled=\{loading \|\| saving\}/
+    /isDisabled=\{loading \|\| saving\}[\s\S]*?<SegmentedControlItem value="visual" label="可视化编辑" \/>[\s\S]*?<SegmentedControlItem value="source" label="源码编辑" \/>/
   );
   assert.doesNotMatch(layoutSource, /isSettingsPage|admin-main--settings/);
   assert.doesNotMatch(adminCss, /admin-main--settings|admin-config-content-width/);
@@ -322,17 +310,10 @@ test("configuration panel follows the CLIProxy configuration workspace UI", () =
   );
   assert.match(
     adminCss,
-    /\.admin-config-section-nav\s*\{[^}]*display:\s*flex;[^}]*overflow-x:\s*auto;[^}]*overflow-y:\s*hidden;[^}]*border-radius:\s*var\(--radius-pill\);[^}]*background:\s*var\(--bg-hover\);/s
+    /\.admin-config-section-nav\s*\{[^}]*display:\s*flex;[^}]*overflow-x:\s*auto;[^}]*overflow-y:\s*hidden;/s
   );
-  // Section tabs share the console's segmented pill rather than an underline.
-  assert.match(
-    adminCss,
-    /\.admin-config-section-nav button::after\s*\{[^}]*content:\s*none;/s
-  );
-  assert.match(
-    adminCss,
-    /\.admin-config-section-nav button\.is-active\s*\{[^}]*background:\s*var\(--accent\);[^}]*color:\s*var\(--text-on-accent\);/s
-  );
+  // Section tabs are an Astryx TabList; the nav only handles horizontal overflow.
+  assert.match(pageSource, /className="admin-config-section-nav"/);
   assert.doesNotMatch(adminCss, /\.admin-config-section-nav\s*\{[^}]*grid-template-columns:/s);
   assert.doesNotMatch(pageSource, /admin-config-section-nav__index/);
   assert.match(adminCss, /\.admin-config-sections\s*\{[^}]*display:\s*block/s);
@@ -364,39 +345,7 @@ test("configuration panel follows the CLIProxy configuration workspace UI", () =
     adminCss,
     /\.admin-config-row__copy label\s*\{[^}]*align-self:\s*flex-start;[^}]*width:\s*fit-content;[^}]*max-width:\s*100%;/s
   );
-  assert.match(
-    adminCss,
-    /\.admin-config-picker-field\s*\{[^}]*min-height:\s*38px;[^}]*border:\s*1px solid var\(--border-default\);/s
-  );
-  assert.match(
-    adminCss,
-    /\.admin-config-picker-field--time\s*\{[^}]*width:\s*72px;[^}]*padding:\s*0 9px;/s
-  );
-  assert.match(
-    adminCss,
-    /\.admin-config-picker-field--timezone\s*\{[^}]*width:\s*160px;[^}]*padding:\s*0 8px;/s
-  );
-  assert.match(
-    adminCss,
-    /\.admin-config-picker-field__value\s*\{[^}]*overflow:\s*hidden;[^}]*line-height:\s*1\.4;/s
-  );
-  assert.match(
-    adminCss,
-    /\.admin-config-picker-field > :is\(input, select\)\s*\{[^}]*position:\s*absolute;[^}]*inset:\s*0;[^}]*color-scheme:\s*dark;[^}]*opacity:\s*0;/s
-  );
-  assert.match(
-    adminCss,
-    /\.admin-config-picker-field select option\s*\{[^}]*background:\s*var\(--bg-elevated\);[^}]*color:\s*var\(--text-strong\);/s
-  );
-  assert.match(
-    adminCss,
-    /:root\[data-theme="light"\][\s\S]*?\.admin-config-picker-field > :is\(input, select\)[\s\S]*?color-scheme:\s*light;/s
-  );
-  assert.match(
-    pageSource,
-    /admin-config-picker-field__value--time[\s\S]*?draft\.nightlyStartTime \|\| "--:--"[\s\S]*?event\.currentTarget\.showPicker\(\)/
-  );
-  assert.doesNotMatch(adminCss, /calendar-picker-indicator/);
+  assert.doesNotMatch(adminCss, /\.admin-config-picker-field|calendar-picker-indicator/);
   assert.match(pageSource, /data-admin-floating-actions/);
 });
 
@@ -446,8 +395,7 @@ test("configuration section navigation directly renders the selected panel", () 
   );
   assert.match(sectionSource, /role="tabpanel"/);
   assert.match(pageSource, /role="tablist"/);
-  assert.match(pageSource, /aria-selected=\{activeSection === section\.id\}/);
-  assert.match(pageSource, /onClick=\{\(\) => setActiveSection\(section\.id\)\}/);
+  assert.match(pageSource, /<TabList[\s\S]*?value=\{activeSection\}[\s\S]*?onChange=\{\(next\) => setActiveSection\(next as SectionID\)\}/);
   assert.match(pageSource, /activeSection === "config-automation"/);
   assert.match(pageSource, /activeSection === "config-preview"/);
   assert.doesNotMatch(pageSource, /activeSection === "config-dedupe"/);
@@ -484,7 +432,6 @@ test("compact configuration rows stay inline on mobile", () => {
   );
 });
 test("media settings expose the only global preview generation switch", () => {
-  assert.match(pageSource, /id="preview-enabled-toggle"/);
-  assert.match(pageSource, /aria-checked=\{draft\.previewEnabled\}/);
-  assert.match(pageSource, /updateVisualField\("previewEnabled", !draft\.previewEnabled\)/);
+  assert.match(pageSource, /<Switch[\s\S]*?label="预览视频"[\s\S]*?value=\{draft\.previewEnabled\}/);
+  assert.match(pageSource, /onChange=\{\(enabled\) => updateVisualField\("previewEnabled", enabled\)\}/);
 });

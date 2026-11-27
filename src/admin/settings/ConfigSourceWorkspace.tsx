@@ -7,6 +7,8 @@ import {
 } from "react";
 import type { ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { ChevronDown, ChevronUp, Search } from "lucide-react";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { TextInput } from "@astryxdesign/core/TextInput";
 
 type Props = {
   value: string;
@@ -103,17 +105,18 @@ export function ConfigSourceWorkspace({ value, error, disabled, onChange }: Prop
     <div className="admin-config-source">
       <div className="admin-config-source__toolbar">
         <div className="admin-config-source__search">
-          <label htmlFor="config-source-search" className="sr-only">
-            搜索配置内容
-          </label>
-          <input
+          <TextInput
             id="config-source-search"
             type="search"
+            size="sm"
+            label="搜索配置内容"
+            isLabelHidden
             value={query}
             placeholder="搜索配置内容..."
-            disabled={disabled}
-            onChange={(event) => {
-              setQuery(event.target.value);
+            isDisabled={disabled}
+            width="100%"
+            onChange={(next) => {
+              setQuery(next);
               resetSearch();
             }}
             onKeyDown={handleSearchKeyDown}
@@ -126,38 +129,38 @@ export function ConfigSourceWorkspace({ value, error, disabled, onChange }: Prop
                   : "无结果"}
               </span>
             )}
-            <button
-              type="button"
+            <IconButton
+              variant="ghost"
+              size="sm"
               className="admin-config-source__search-submit"
-              title="搜索"
-              aria-label="搜索配置内容"
-              disabled={!query || disabled}
+              tooltip="搜索"
+              label="搜索配置内容"
+              isDisabled={!query || disabled}
               onClick={() => performSearch("next")}
-            >
-              <Search size={16} aria-hidden="true" />
-            </button>
+              icon={<Search size={16} aria-hidden="true" />}
+            />
           </div>
         </div>
 
         <div className="admin-config-source__search-actions">
-          <button
-            type="button"
-            title="上一个"
-            aria-label="上一个匹配项"
-            disabled={!canNavigate}
+          <IconButton
+            variant="secondary"
+            size="sm"
+            tooltip="上一个"
+            label="上一个匹配项"
+            isDisabled={!canNavigate}
             onClick={() => performSearch("previous")}
-          >
-            <ChevronUp size={16} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            title="下一个"
-            aria-label="下一个匹配项"
-            disabled={!canNavigate}
+            icon={<ChevronUp size={16} aria-hidden="true" />}
+          />
+          <IconButton
+            variant="secondary"
+            size="sm"
+            tooltip="下一个"
+            label="下一个匹配项"
+            isDisabled={!canNavigate}
             onClick={() => performSearch("next")}
-          >
-            <ChevronDown size={16} aria-hidden="true" />
-          </button>
+            icon={<ChevronDown size={16} aria-hidden="true" />}
+          />
         </div>
       </div>
 

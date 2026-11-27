@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import {
   pageScrollEventTarget,
   readPageScrollTop,
@@ -40,14 +41,16 @@ export function BackToTop({ onVisibilityChange }: Props) {
   }, [onVisibilityChange, routeActive, scrollRootRef]);
 
   return (
-    <button
+    <IconButton
       className={`back-to-top ${visible ? "is-visible" : ""}`}
+      label="返回顶部"
+      icon={<ArrowUp size={18} aria-hidden="true" />}
+      variant="secondary"
+      size="md"
+      elevation="med"
       onClick={() =>
         scrollPageTo(scrollRootRef, { top: 0, behavior: "auto" })
       }
-      aria-label="返回顶部"
-    >
-      <ArrowUp size={18} />
-    </button>
+    />
   );
 }

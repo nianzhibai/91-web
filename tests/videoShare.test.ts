@@ -67,7 +67,7 @@ test("used share page shows the supplied illustration and concise message", () =
 test("share loading state only shows an unframed spinner", () => {
   assert.match(
     sharePageSource,
-    /loadState === "loading"[\s\S]*?share-page__state--bare[\s\S]*?share-page__spinner/
+    /loadState === "loading"[\s\S]*?share-page__state--bare[\s\S]*?<Spinner/
   );
   assert.doesNotMatch(sharePageSource, /正在领取分享视频|领取成功后/);
 });
@@ -122,7 +122,7 @@ test("the share page uses the shared footer with a project repository link", () 
   assert.match(sharePageSource, /<Footer \/>/);
   assert.match(
     footerSource,
-    /href="https:\/\/github\.com\/nianzhibai\/91"[\s\S]*?>\s*© \{new Date\(\)\.getFullYear\(\)\} 91\s*<\/a>/
+    /href="https:\/\/github\.com\/nianzhibai\/91"[\s\S]*?>\s*© \{new Date\(\)\.getFullYear\(\)\} 91\s*<\/Link>/
   );
   assert.doesNotMatch(shareStylesSource, /\.share-page__footer/);
 });
@@ -131,7 +131,7 @@ test("share creation copies a newly generated one-time URL", () => {
   assert.match(actionsSource, /createAndCopyVideoShare\(video\.id\)/);
   assert.match(shareClipboardSource, /createVideoShare\(videoID\)/);
   assert.match(actionsSource, /生成并复制一次性分享链接/);
-  assert.match(actionsSource, /<Share2 size=\{16\} \/>/);
+  assert.match(actionsSource, /<Share2 size=\{16\} aria-hidden="true" \/>/);
   assert.match(actionsSource, /:\s*"分享"\}/);
   assert.doesNotMatch(actionsSource, /:\s*"一次性分享"\}/);
   assert.match(shareClipboardSource, /navigator\.clipboard\?\.writeText/);

@@ -54,17 +54,12 @@ test("the home tabs are an accessible tab list with the random feed first", () =
     tabsSource,
     /\{ key: "recommend", label: "随机推荐" \},\s*\{ key: "latest", label: "最新视频" \}/
   );
-  assert.match(tabsSource, /role="tablist"/);
-  assert.match(tabsSource, /role="tab"/);
-  assert.match(tabsSource, /aria-selected=\{active\}/);
-  assert.match(tabsSource, /className="content-tabs__tab home-feed-tabs__tab"/);
+  assert.match(tabsSource, /from "@astryxdesign\/core\/TabList"/);
+  assert.match(tabsSource, /<TabList[\s\S]*role="tablist"/);
+  assert.match(tabsSource, /<Tab key=\{tab\.key\} value=\{tab\.key\} label=\{tab\.label\} \/>/);
 
   const tabs = ruleBody(layoutCss, ".content-tabs");
   assert.match(tabs, /display\s*:\s*flex/);
-  assert.match(tabs, /border-radius\s*:\s*var\(--radius-pill\)/);
-  const activeTab = ruleBody(layoutCss, '.content-tabs__tab[aria-selected="true"]');
-  assert.match(activeTab, /background\s*:\s*var\(--accent\)/);
-  assert.match(activeTab, /color\s*:\s*var\(--text-on-accent\)/);
 });
 
 test("switching tabs replaces the history entry and restarts at the top", () => {

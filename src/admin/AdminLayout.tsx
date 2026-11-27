@@ -13,6 +13,9 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Heading } from "@astryxdesign/core/Heading";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import brandIconUrl from "@/assets/brand-icon.png";
 import { VideoIcon } from "@/components/icons/VideoIcon";
 import { TelegramIcon } from "@/components/icons/TelegramIcon";
@@ -407,22 +410,24 @@ function AdminLayoutContent() {
 
   return (
     <div className="admin-shell">
-      <button
+      <IconButton
         ref={mobileNavigationToggleRef}
-        type="button"
+        variant="ghost"
+        size="sm"
         className={`admin-mobile-nav-toggle${mobileNavigationOpen ? " is-open" : ""}`}
         onClick={() => setMobileNavigationOpen((open) => !open)}
-        title={mobileNavigationOpen ? "关闭后台菜单" : "打开后台菜单"}
-        aria-label={mobileNavigationOpen ? "关闭后台菜单" : "打开后台菜单"}
+        tooltip={mobileNavigationOpen ? "关闭后台菜单" : "打开后台菜单"}
+        label={mobileNavigationOpen ? "关闭后台菜单" : "打开后台菜单"}
         aria-controls="admin-navigation"
         aria-expanded={mobileNavigationOpen}
-      >
-        {mobileNavigationOpen ? (
-          <X size={18} aria-hidden="true" />
-        ) : (
-          <Menu size={18} aria-hidden="true" />
-        )}
-      </button>
+        icon={
+          mobileNavigationOpen ? (
+            <X size={18} aria-hidden="true" />
+          ) : (
+            <Menu size={18} aria-hidden="true" />
+          )
+        }
+      />
       <button
         type="button"
         className={`admin-mobile-nav-backdrop${mobileNavigationOpen ? " is-visible" : ""}`}
@@ -484,9 +489,9 @@ function AdminLayoutContent() {
       >
         {showCurrentPageHeader && (
           <header className="admin-current-page-header">
-            <h1 className="admin-page__title" aria-live="polite">
+            <Heading level={1} className="admin-page__title" aria-live="polite">
               {currentPageTitle}
-            </h1>
+            </Heading>
             <div
               ref={setPageActionsTarget}
               className="admin-current-page-actions"
@@ -507,18 +512,18 @@ function AdminLayoutContent() {
         <Modal
           open
           title={`发现新版本 ${availableUpdate.latestVersion}`}
+          size="lg"
           className="admin-modal--release-notes"
           onClose={() => setAvailableUpdate(null)}
           footer={
             availableUpdate.releaseUrl ? (
-              <a
-                className="admin-btn is-primary"
+              <Button
+                variant="primary"
                 href={availableUpdate.releaseUrl}
                 target="_blank"
                 rel="noreferrer"
-              >
-                查看发布页
-              </a>
+                label="查看发布页"
+              />
             ) : undefined
           }
         >

@@ -5,6 +5,10 @@ import {
   LogOut,
   X,
 } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Divider } from "@astryxdesign/core/Divider";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Kbd } from "@astryxdesign/core/Kbd";
 import brandIconUrl from "@/assets/brand-icon.png";
 import { useAuth } from "@/admin/AuthContext";
 import { SearchPanel } from "@/components/SearchPanel";
@@ -199,19 +203,22 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
         <div ref={searchRef} className="main-nav__search">
           <SearchPanel
             navigationPath={searchNavigationPath(location.pathname)}
-            variant="uiverse"
             className="search-panel--header"
             loading={searchLoading}
           />
-          <kbd className="main-nav__search-hint" aria-hidden="true">/</kbd>
+          <Kbd keys="/" className="main-nav__search-hint" aria-hidden="true" />
         </div>
 
         <div className="main-nav__actions">
           {isAdmin && (
-            <NavLink to="/upload" className="main-nav__action">
-              <UploadIcon size={15} />
-              <span>上传</span>
-            </NavLink>
+            <Button
+              href="/upload"
+              variant="secondary"
+              size="sm"
+              icon={<UploadIcon size={15} />}
+              label="上传"
+              className="main-nav__action"
+            />
           )}
         </div>
 
@@ -232,27 +239,28 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
           ))}
           {status === "authed" && !isAdmin && (
             <li role="none">
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
                 className="main-nav__link"
                 role="menuitem"
+                icon={<LogOut size={16} aria-hidden="true" />}
+                label="退出"
                 onClick={handleLogout}
-              >
-                <LogOut size={16} />
-                退出
-              </button>
+              />
             </li>
           )}
         </ul>
 
-        <button
+        <IconButton
           ref={toggleRef}
+          variant="ghost"
           className="main-nav__toggle"
-          aria-label={open ? "关闭菜单" : "打开菜单"}
+          label={open ? "关闭菜单" : "打开菜单"}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-        >
-          {open ? <X size={22} /> : <MobileMenuIcon size={26} />}
-        </button>
+          icon={open ? <X size={22} aria-hidden="true" /> : <MobileMenuIcon size={26} />}
+        />
       </div>
     </nav>
   );
@@ -282,7 +290,7 @@ export function SideNav() {
 
       {admin.length > 0 && (
         <>
-          <div className="side-nav__divider" role="presentation" />
+          <Divider className="side-nav__divider" />
           <p className="side-nav__heading">管理</p>
           <ul className="side-nav__list">{admin.map(renderItem)}</ul>
         </>
@@ -290,15 +298,15 @@ export function SideNav() {
 
       {status === "authed" && !isAdmin && (
         <div className="side-nav__footer">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             className="side-nav__link"
+            icon={<LogOut size={17} aria-hidden="true" />}
+            label="退出"
+            tooltip="退出"
             onClick={() => { void logout().catch(() => undefined); }}
-            title="退出"
-          >
-            <span className="side-nav__icon"><LogOut size={17} /></span>
-            <span className="side-nav__label">退出</span>
-          </button>
+          />
         </div>
       )}
     </aside>

@@ -1,12 +1,17 @@
 import { useState } from "react";
 import {
   Ban,
-  ChevronDown,
   Key,
   Plus,
   ShieldOff,
   Trash2,
 } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import * as api from "./api";
 import { useToast } from "@/components/ToastContext";
 import { Modal } from "./Modal";
@@ -162,38 +167,30 @@ export function UsersPage() {
       aria-busy={loading || undefined}
     >
       <div className="admin-users-toolbar">
-        <div className="admin-users-tabs admin-tags-filter-tabs" role="tablist" aria-label="用户分组">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "users"}
-            className={`admin-tags-filter-tab ${tab === "users" ? "is-active" : ""}`}
-            onClick={() => setTab("users")}
+        <div className="admin-users-tabs">
+          <TabList
+            value={tab}
+            onChange={(next) => setTab(next as Tab)}
+            size="sm"
+            role="tablist"
+            aria-label="用户分组"
           >
-            <span className="admin-tags-filter-tab__text">用户列表</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "ips"}
-            className={`admin-tags-filter-tab ${tab === "ips" ? "is-active" : ""}`}
-            onClick={() => setTab("ips")}
-          >
-            <span className="admin-tags-filter-tab__text">封禁IP</span>
-          </button>
+            <Tab value="users" label="用户列表" />
+            <Tab value="ips" label="封禁IP" />
+          </TabList>
         </div>
       </div>
 
       {tab === "users" && (
-        <button
+        <Button
           data-admin-floating-actions
-          type="button"
-          className="admin-btn admin-create-fab"
+          variant="primary"
+          elevation="med"
+          className="admin-create-fab"
+          icon={<Plus size={16} aria-hidden="true" />}
+          label="新建用户"
           onClick={() => setShowCreate(true)}
-        >
-          <Plus size="1em" aria-hidden="true" />
-          新建用户
-        </button>
+        />
       )}
 
       <ResourceErrorBanners failures={[{ error: resource.error, retry: resource.refresh }]} />
@@ -221,15 +218,16 @@ export function UsersPage() {
                       <span className="admin-users-table__username-value">{u.username}</span>
                     </td>
                     <td className="admin-users-table__role" data-label="角色">
-                      <span className={`admin-status ${u.role === "admin" ? "is-generating" : "is-pending"}`}>
-                        {u.role === "admin" ? "管理员" : "普通用户"}
-                      </span>
+                      <Badge
+                        variant={u.role === "admin" ? "info" : "neutral"}
+                        label={u.role === "admin" ? "管理员" : "普通用户"}
+                      />
                     </td>
                     <td className="admin-users-table__state" data-label="状态">
                       {u.banned ? (
-                        <span className="admin-status is-error">已封禁</span>
+                        <Badge variant="error" label="已封禁" />
                       ) : (
-                        <span className="admin-status is-ok">正常</span>
+                        <Badge variant="success" label="正常" />
                       )}
                     </td>
                     <td className="admin-users-table__time" data-label="创建时间">
@@ -237,31 +235,35 @@ export function UsersPage() {
                     </td>
                     <td className="admin-users-table__actions is-actions" data-label="操作">
                       <div className="admin-users-table__action-row">
-                        <button
-                          className="admin-btn admin-btn--small"
+                        <IconButton
+                          variant="secondary"
+                          size="sm"
                           onClick={() => u.banned ? void setUserBanned(u, false) : setBanConfirm(u)}
-                          disabled={banPendingId === u.id}
-                          title={u.banned ? "解封" : "封禁"}
-                        >
-                          {u.banned ? <ShieldOff size={14} /> : <Ban size={14} />}
-                        </button>
-                        <button
-                          className="admin-btn admin-btn--small"
+                          isDisabled={banPendingId === u.id}
+                          isLoading={banPendingId === u.id}
+                          label={u.banned ? "解封" : "封禁"}
+                          tooltip={u.banned ? "解封" : "封禁"}
+                          icon={u.banned ? <ShieldOff size={14} aria-hidden="true" /> : <Ban size={14} aria-hidden="true" />}
+                        />
+                        <IconButton
+                          variant="secondary"
+                          size="sm"
                           onClick={() => {
                             setResetPasswordId(u.id);
                             setResetPasswordValue("");
                           }}
-                          title="重置密码"
-                        >
-                          <Key size={14} />
-                        </button>
-                        <button
-                          className="admin-btn admin-btn--small is-danger"
+                          label="重置密码"
+                          tooltip="重置密码"
+                          icon={<Key size={14} aria-hidden="true" />}
+                        />
+                        <IconButton
+                          variant="destructive"
+                          size="sm"
                           onClick={() => setDeleteConfirm(u)}
-                          title="删除"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                          label="删除"
+                          tooltip="删除"
+                          icon={<Trash2 size={14} aria-hidden="true" />}
+                        />
                       </div>
                     </td>
                   </tr>
@@ -301,13 +303,12 @@ export function UsersPage() {
                       {formatTime(ip.createdAt)}
                     </td>
                     <td className="admin-banned-ips-table__actions is-actions" data-label="操作">
-                      <button
-                        className="admin-btn admin-btn--small"
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        label="解除封禁"
                         onClick={() => setUnbanIPConfirm(ip.ip)}
-                        title="解除封禁"
-                      >
-                        解除封禁
-                      </button>
+                      />
                     </td>
                   </tr>
                 ))
@@ -321,64 +322,54 @@ export function UsersPage() {
       <Modal
         open={showCreate}
         title="创建用户"
+        size="xs"
         className="admin-modal--user-create"
         onClose={() => setShowCreate(false)}
         footer={
           <>
-            <button className="admin-btn" onClick={() => setShowCreate(false)}>取消</button>
-            <button
-              className="admin-btn is-primary"
+            <Button variant="secondary" label="取消" onClick={() => setShowCreate(false)} />
+            <Button
+              variant="primary"
+              label={creating ? "创建中..." : "创建"}
+              isLoading={creating}
+              isDisabled={creating || !createUsername.trim() || !createPassword || Boolean(createPasswordError)}
               onClick={handleCreate}
-              disabled={creating || !createUsername.trim() || !createPassword || Boolean(createPasswordError)}
-            >
-              {creating ? "创建中..." : "创建"}
-            </button>
+            />
           </>
         }
       >
         <div className="admin-form">
+          <TextInput
+            label="用户名"
+            htmlName="admin-create-username"
+            autoComplete="off"
+            value={createUsername}
+            onChange={setCreateUsername}
+            hasAutoFocus
+            width="100%"
+          />
           <div className="admin-form__row">
-            <label htmlFor="admin-create-username">用户名</label>
-            <input
-              id="admin-create-username"
-              name="admin-create-username"
-              autoComplete="off"
-              value={createUsername}
-              onChange={(e) => setCreateUsername(e.target.value)}
-              autoFocus
-            />
-          </div>
-          <div className="admin-form__row">
-            <label htmlFor="admin-create-password">密码</label>
             <PasswordInput
               id="admin-create-password"
               name="admin-create-password"
+              label="密码"
               autoComplete="new-password"
               value={createPassword}
-              onChange={(e) => setCreatePassword(e.target.value)}
-              className={createPasswordError ? "is-invalid" : undefined}
-              aria-invalid={createPasswordError ? "true" : undefined}
-              aria-describedby={createPasswordError ? "admin-create-password-error" : undefined}
+              onChange={setCreatePassword}
+              status={createPasswordError ? { type: "error", message: createPasswordError } : undefined}
             />
-            {createPasswordError && (
-              <div className="admin-form__error" id="admin-create-password-error">
-                {createPasswordError}
-              </div>
-            )}
           </div>
           <div className="admin-form__row">
-            <label>角色</label>
-            <div className="admin-form-select-wrap">
-              <select
-                className="admin-form-select"
-                value={createRole}
-                onChange={(e) => setCreateRole(e.target.value)}
-              >
-                <option value="user">普通用户</option>
-                <option value="admin">管理员</option>
-              </select>
-              <ChevronDown size={15} className="admin-form-select__icon" aria-hidden="true" />
-            </div>
+            <Selector
+              label="角色"
+              value={createRole}
+              options={[
+                { value: "user", label: "普通用户" },
+                { value: "admin", label: "管理员" },
+              ]}
+              width="100%"
+              onChange={setCreateRole}
+            />
           </div>
         </div>
       </Modal>
@@ -387,40 +378,34 @@ export function UsersPage() {
       <Modal
         open={resetPasswordId !== null}
         title="重置密码"
+        size="xs"
         className="admin-modal--password-reset"
         onClose={closeResetPassword}
         footer={
           <>
-            <button className="admin-btn" onClick={closeResetPassword}>取消</button>
-            <button
-              className="admin-btn is-primary"
+            <Button variant="secondary" label="取消" onClick={closeResetPassword} />
+            <Button
+              variant="primary"
+              label={resetting ? "重置中..." : "重置"}
+              isLoading={resetting}
+              isDisabled={resetting || !resetPasswordValue || Boolean(resetPasswordError)}
               onClick={handleResetPassword}
-              disabled={resetting || !resetPasswordValue || Boolean(resetPasswordError)}
-            >
-              {resetting ? "重置中..." : "重置"}
-            </button>
+            />
           </>
         }
       >
         <div className="admin-form">
           <div className="admin-form__row">
-            <label htmlFor="admin-reset-password">新密码</label>
             <PasswordInput
               id="admin-reset-password"
               name="admin-reset-password"
+              label="新密码"
               autoComplete="new-password"
               value={resetPasswordValue}
-              onChange={(e) => setResetPasswordValue(e.target.value)}
-              autoFocus
-              className={resetPasswordError ? "is-invalid" : undefined}
-              aria-invalid={resetPasswordError ? "true" : undefined}
-              aria-describedby={resetPasswordError ? "admin-reset-password-error" : undefined}
+              onChange={setResetPasswordValue}
+              hasAutoFocus
+              status={resetPasswordError ? { type: "error", message: resetPasswordError } : undefined}
             />
-            {resetPasswordError && (
-              <div className="admin-form__error" id="admin-reset-password-error">
-                {resetPasswordError}
-              </div>
-            )}
           </div>
         </div>
       </Modal>
@@ -433,6 +418,7 @@ export function UsersPage() {
         hideIcon
         danger
         modalClassName="admin-modal--user-delete"
+        size="xs"
         onConfirm={handleDelete}
         onCancel={() => setDeleteConfirm(null)}
         loading={deleting}
@@ -445,6 +431,7 @@ export function UsersPage() {
         message={`确定要解除 IP「${unbanIPConfirm ?? ""}」的封禁吗？`}
         hideIcon
         modalClassName="admin-modal--ip-unban"
+        size="xs"
         onConfirm={handleUnbanIP}
         onCancel={() => setUnbanIPConfirm(null)}
         loading={unbanningIP}
@@ -457,6 +444,7 @@ export function UsersPage() {
         hideIcon
         danger
         modalClassName="admin-modal--user-delete"
+        size="xs"
         onConfirm={() => { if (banConfirm) void setUserBanned(banConfirm, true); }}
         onCancel={() => setBanConfirm(null)}
         loading={banConfirm !== null && banPendingId === banConfirm.id}

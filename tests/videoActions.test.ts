@@ -29,9 +29,9 @@ test("detail reactions use one visit-scoped mutually exclusive ballot", () => {
     actionsSource,
     /setVideoVisitReaction\(\s*video\.id,\s*visitId,\s*nextReaction\s*\)/
   );
-  assert.match(actionsSource, /onClick=\{\(\) => handleReaction\("like"\)\}/);
-  assert.match(actionsSource, /onClick=\{\(\) => handleReaction\("dislike"\)\}/);
-  assert.match(actionsSource, /disabled=\{reactionPending\}/);
+  assert.match(actionsSource, /onPressedChange=\{\(\) => void handleReaction\("like"\)\}/);
+  assert.match(actionsSource, /onPressedChange=\{\(\) => void handleReaction\("dislike"\)\}/);
+  assert.match(actionsSource, /isDisabled=\{reactionPending\}/);
   assert.doesNotMatch(actionsSource, /\/api\/video\/.*\/like/);
 });
 
@@ -95,7 +95,7 @@ test("detail playback actions only expose delete as the management action", () =
   assert.doesNotMatch(actionsSource, /onHideVideo/);
   assert.doesNotMatch(actionsSource, /hideSaving/);
   assert.doesNotMatch(actionsSource, /vd-actions__hide/);
-  assert.match(actionsSource, /aria-label="删除这个视频"/);
+  assert.match(actionsSource, /label="删除这个视频"/);
   assert.doesNotMatch(detailPageSource, /hideVideo/);
   assert.doesNotMatch(detailPageSource, /handleHideVideo/);
   assert.doesNotMatch(detailPageSource, /onHideVideo/);
@@ -206,14 +206,9 @@ test("detail delete source option stays visually flat", () => {
 });
 
 test("detail tag editor opens as a page modal", () => {
-  assert.match(infoPanelSource, /createPortal\(/);
-  assert.match(infoPanelSource, /className="vd-tag-editor-modal"/);
-  assert.match(infoPanelSource, /aria-modal="true"/);
-  assert.match(
-    detailCss,
-    /\.vd-tag-editor-modal\s*\{[^}]*position:\s*fixed[^}]*place-items:\s*center/s
-  );
-  assert.doesNotMatch(detailCss, /\.vd-tag-editor\s*\{[^}]*margin:/s);
+  assert.match(infoPanelSource, /from "@astryxdesign\/core\/Dialog"/);
+  assert.match(infoPanelSource, /<Dialog[\s\S]*?isOpen=\{editingTags\}/);
+  assert.match(infoPanelSource, /<DialogHeader[\s\S]*?title="选择适用的标签"/);
 });
 
 test("detail tag editor chips hide counts and avoid divider lines", () => {
@@ -227,6 +222,6 @@ test("detail tag editor chips hide counts and avoid divider lines", () => {
 });
 
 test("detail tag labels omit the hash prefix", () => {
-  assert.match(infoPanelSource, /className="vd-tag"[\s\S]*?\{t\}/);
+  assert.match(infoPanelSource, /<Badge key=\{t\} variant="neutral" label=\{t\} \/>/);
   assert.doesNotMatch(infoPanelSource, /#\{t\}/);
 });

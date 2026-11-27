@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
 import { Check, Home, Loader2, LogOut, Palette, RefreshCw } from "lucide-react";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { applyTheme, getCurrentTheme, isTheme, type Theme } from "@/lib/theme";
 import * as api from "./api";
 import { useToast } from "@/components/ToastContext";
@@ -120,57 +120,52 @@ export function AdminGlobalActions({
       role="toolbar"
       aria-label="后台全局操作"
     >
-      <Link
-        to="/"
+      <IconButton
+        href="/"
+        variant="ghost"
+        size="sm"
         className="admin-global-action"
-        title="返回主站"
-        aria-label="返回主站"
-      >
-        <Home size={18} aria-hidden="true" />
-      </Link>
+        label="返回主站"
+        tooltip="返回主站"
+        icon={<Home size={18} aria-hidden="true" />}
+      />
 
-      <button
+      <IconButton
         ref={themeTriggerRef}
-        type="button"
+        variant="ghost"
+        size="sm"
         className={`admin-global-action${themeMenuOpen ? " is-active" : ""}`}
         onClick={() => setThemeMenuOpen((open) => !open)}
-        title="主题外观"
-        aria-label="主题外观"
+        label="主题外观"
+        tooltip="主题外观"
         aria-haspopup="menu"
         aria-expanded={themeMenuOpen}
-      >
-        <Palette size={18} aria-hidden="true" />
-      </button>
+        icon={<Palette size={18} aria-hidden="true" />}
+      />
 
-      <button
-        type="button"
+      <IconButton
+        variant="ghost"
+        size="sm"
         className="admin-global-action"
         onClick={onCheckUpdate}
-        disabled={checkingUpdate}
-        title={checkingUpdate ? "正在检查更新" : "检查更新"}
-        aria-label={checkingUpdate ? "正在检查更新" : "检查更新"}
-      >
-        {checkingUpdate ? (
-          <Loader2 className="admin-global-action__spin" size={18} aria-hidden="true" />
-        ) : (
-          <RefreshCw size={18} aria-hidden="true" />
-        )}
-      </button>
+        isDisabled={checkingUpdate}
+        isLoading={checkingUpdate}
+        label={checkingUpdate ? "正在检查更新" : "检查更新"}
+        tooltip={checkingUpdate ? "正在检查更新" : "检查更新"}
+        icon={<RefreshCw size={18} aria-hidden="true" />}
+      />
 
-      <button
-        type="button"
+      <IconButton
+        variant="ghost"
+        size="sm"
         className="admin-global-action admin-global-action--danger"
         onClick={onLogout}
-        disabled={loggingOut}
-        title={loggingOut ? "正在退出" : "退出登录"}
-        aria-label={loggingOut ? "正在退出" : "退出登录"}
-      >
-        {loggingOut ? (
-          <Loader2 className="admin-global-action__spin" size={18} aria-hidden="true" />
-        ) : (
-          <LogOut size={18} aria-hidden="true" />
-        )}
-      </button>
+        isDisabled={loggingOut}
+        isLoading={loggingOut}
+        label={loggingOut ? "正在退出" : "退出登录"}
+        tooltip={loggingOut ? "正在退出" : "退出登录"}
+        icon={<LogOut size={18} aria-hidden="true" />}
+      />
 
       {themeMenuOpen && (
         <div

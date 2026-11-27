@@ -1,4 +1,5 @@
 import { memo } from "react";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
 import type { SortKey } from "@/types";
 
 type Props = {
@@ -27,20 +28,29 @@ export const SortToolbar = memo(function SortToolbar({
 }: Props) {
   const options = showRelevance ? [relevanceOption, ...sortOptions] : sortOptions;
   return (
-    <div className="content-tabs sort-toolbar" role="tablist" aria-label="视频排序">
-      {options.map((option) => (
-        <button
-          key={option.key}
-          type="button"
-          role="tab"
-          className="content-tabs__tab"
-          onClick={() => onSortChange(option.key)}
-          disabled={sortDisabled}
-          aria-selected={sort === option.key}
-        >
-          {option.label}
-        </button>
-      ))}
+    <div
+      className="content-tabs sort-toolbar"
+      data-disabled={sortDisabled || undefined}
+      aria-disabled={sortDisabled || undefined}
+    >
+      <TabList
+        value={sort}
+        onChange={(next) => {
+          if (!sortDisabled) onSortChange(next as SortKey);
+        }}
+        size="sm"
+        role="tablist"
+        aria-label="视频排序"
+      >
+        {options.map((option) => (
+          <Tab
+            key={option.key}
+            value={option.key}
+            label={option.label}
+            aria-disabled={sortDisabled || undefined}
+          />
+        ))}
+      </TabList>
     </div>
   );
 });

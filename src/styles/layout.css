@@ -102,7 +102,7 @@
   padding: 72px 16px 24px;
 }
 
-/* 首页、视频排序和详情页推荐栏共用的分段切换。选中项反色，其余保持安静。 */
+/* 首页、视频排序和详情页推荐栏共用的分段切换。 */
 .content-tabs {
   display: flex;
   align-items: center;
@@ -110,11 +110,13 @@
   width: fit-content;
   max-width: 100%;
   margin: var(--space-1) 0 var(--space-4);
-  padding: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--bg-hover);
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.content-tabs[data-disabled="true"] {
+  opacity: 0.6;
+  pointer-events: none;
 }
 
 .content-tabs::-webkit-scrollbar {
@@ -160,11 +162,13 @@
   outline-offset: 2px;
 }
 
-.content-tabs__tab:disabled {
+.content-tabs__tab:disabled,
+.content-tabs__tab[aria-disabled="true"] {
   cursor: progress;
 }
 
-.content-tabs__tab:disabled:not([aria-selected="true"]) {
+.content-tabs__tab:disabled:not([aria-selected="true"]),
+.content-tabs__tab[aria-disabled="true"]:not([aria-selected="true"]) {
   opacity: 0.5;
 }
 
@@ -318,7 +322,8 @@
   transition: transform var(--duration-slow) var(--ease-out);
 }
 
-.home-refresh:disabled {
+.home-refresh:disabled,
+.home-refresh[aria-disabled="true"] {
   cursor: wait;
   opacity: 0.72;
 }
@@ -379,36 +384,19 @@
   margin-top: var(--space-4);
 }
 
+.upload-panel__form {
+  display: grid;
+  gap: var(--space-4);
+}
+
 .upload-mode-switch {
   display: inline-flex;
   justify-self: center;
-  padding: 3px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-sunken);
 }
 
-.upload-mode-switch button {
-  min-height: 34px;
-  padding: 0 var(--space-4);
-  border-radius: calc(var(--radius-sm) - 2px);
-  color: var(--text-muted);
-  font-size: var(--font-sm);
-  font-weight: var(--weight-semibold);
-  transition: background var(--transition-fast), color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .upload-mode-switch button:hover {
-    color: var(--text-strong);
-  }
-}
-
-.upload-mode-switch button.is-active {
-  color: var(--text-on-accent);
-  background: var(--accent);
-  box-shadow: none;
+.upload-mode-switch [role="tab"][aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .upload-drop {
@@ -465,57 +453,6 @@
 .upload-field {
   display: grid;
   gap: 8px;
-}
-
-.upload-field > span {
-  color: var(--text-muted);
-  font-size: var(--font-sm);
-  font-weight: var(--weight-medium);
-}
-
-.upload-field input {
-  width: 100%;
-  height: 40px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  background: var(--bg-sunken);
-  color: var(--text-strong);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.upload-field input:focus {
-  border-color: var(--border-accent);
-  box-shadow: var(--ring);
-  outline: none;
-}
-
-.upload-field input::placeholder {
-  color: var(--text-faint);
-}
-
-.upload-field small {
-  color: var(--text-faint);
-  font-size: var(--font-xs);
-  line-height: 1.5;
-}
-
-.upload-input-with-icon {
-  position: relative;
-}
-
-.upload-input-with-icon > svg {
-  position: absolute;
-  left: var(--space-3);
-  top: 50%;
-  z-index: 1;
-  color: var(--text-faint);
-  pointer-events: none;
-  transform: translateY(-50%);
-}
-
-.upload-input-with-icon input {
-  padding-left: 42px;
 }
 
 .upload-tags {

@@ -2,8 +2,20 @@
  * Search / Tag cloud / Sort toolbar
  * ========================================================= */
 .search-panel {
+  --width-of-input: min(100%, 360px);
+  --height-of-input: 40px;
+  --input-bg: var(--bg-surface);
   position: relative;
+  width: var(--width-of-input);
+  height: var(--height-of-input);
+  display: flex;
+  align-items: center;
   margin-top: var(--space-5);
+  padding-inline: 0.8em;
+  border-radius: var(--radius-pill);
+  background: var(--input-bg, var(--bg-surface));
+  overflow: hidden;
+  transition: background var(--transition-fast);
 }
 
 .search-panel::before {
@@ -38,124 +50,13 @@
   }
 }
 
-.search-panel__form {
-  display: flex;
-  gap: var(--space-2);
-  flex-wrap: nowrap;
-  padding: 4px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.search-panel__form:focus-within {
-  border-color: var(--border-accent);
-  box-shadow: var(--ring);
-}
-
-.search-panel__input-wrapper {
-  position: relative;
-  flex: 1 1 auto;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.search-panel__search-icon {
-  position: absolute;
-  left: 14px;
-  color: var(--text-faint);
-  pointer-events: none;
-  transition: color var(--transition-fast);
-}
-
-.search-panel__form:focus-within .search-panel__search-icon {
-  color: var(--text-strong);
-}
-
-.search-panel__input {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 36px;
-  padding: 0 var(--space-4) 0 38px;
-  border: 0;
-  background: transparent;
-  color: var(--text-strong);
-  font-size: var(--font-base);
-}
-
-.search-panel__input::placeholder {
-  color: var(--text-faint);
-}
-
-.search-panel__input:focus {
-  outline: none;
-}
-
-.search-panel__submit {
-  height: 36px;
-  flex: 0 0 auto;
-  padding: 0 var(--space-5);
-  background: var(--accent);
-  color: var(--text-on-accent);
-  border-radius: var(--radius-sm);
-  font-weight: var(--weight-semibold);
-  font-size: var(--font-sm);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  transition: background var(--transition-fast), transform var(--transition-fast);
-  -webkit-tap-highlight-color: transparent;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .search-panel__submit:hover {
-    background: var(--accent-hover);
-  }
-}
-
-.search-panel__submit:active {
-  transform: scale(0.97);
-}
-
-.search-panel__submit-icon {
-  display: none;
-}
-
-/* Compact pill search: submit icon, field, and a clear button that appears
- * only while there is text to clear. */
-.search-panel--uiverse button {
-  border: none;
-  background: none;
-  color: var(--text-muted);
-}
-
-.search-panel--uiverse {
-  --width-of-input: min(100%, 360px);
-  --height-of-input: 40px;
-  --input-bg: var(--bg-surface);
-  position: relative;
-  width: var(--width-of-input);
-  height: var(--height-of-input);
-  display: flex;
-  align-items: center;
-  padding-inline: 0.8em;
-  border-radius: var(--radius-pill);
-  background: var(--input-bg, var(--bg-surface));
-  overflow: hidden;
-  transition: background var(--transition-fast);
-}
-
-.search-panel--uiverse.search-panel--transparent {
+.search-panel.search-panel--transparent {
   --input-bg: transparent;
   border: 1px solid var(--border-default);
 }
 
 /* 顶部栏全局搜索 */
-.search-panel--uiverse.search-panel--header {
+.search-panel.search-panel--header {
   --width-of-input: 100%;
   --input-bg: var(--bg-hover);
   margin-top: 0;
@@ -165,17 +66,17 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .search-panel--uiverse.search-panel--header:hover {
+  .search-panel.search-panel--header:hover {
     --input-bg: var(--bg-active);
   }
 }
 
-.search-panel--uiverse.search-panel--header:focus-within {
+.search-panel.search-panel--header:focus-within {
   --input-bg: var(--bg-surface);
   box-shadow: inset 0 0 0 1px var(--border-accent), var(--ring);
 }
 
-.search-panel--uiverse .search-panel__uiverse-input {
+.search-panel .search-panel__input {
   font-size: 0.9rem;
   background-color: transparent;
   width: 100%;
@@ -186,27 +87,27 @@
   color: var(--text-strong);
 }
 
-.search-panel--uiverse .search-panel__uiverse-input::placeholder {
+.search-panel .search-panel__input::placeholder {
   color: var(--text-faint);
 }
 
-.search-panel--uiverse .search-panel__uiverse-input:focus {
+.search-panel .search-panel__input:focus {
   outline: none;
 }
 
-.search-panel--uiverse .search-panel__uiverse-submit {
+.search-panel .search-panel__submit {
   display: grid;
   flex: 0 0 auto;
   place-items: center;
   transition: color var(--transition-fast);
 }
 
-.search-panel--uiverse:focus-within .search-panel__uiverse-submit {
+.search-panel:focus-within .search-panel__submit {
   color: var(--text-strong);
 }
 
 /* 清空按钮只在输入了内容时出现 */
-.search-panel--uiverse .search-panel__reset {
+.search-panel .search-panel__reset {
   display: grid;
   flex: 0 0 auto;
   place-items: center;
@@ -220,23 +121,23 @@
   transition: opacity var(--transition-fast), background var(--transition-fast);
 }
 
-.search-panel--uiverse .search-panel__uiverse-input:not(:placeholder-shown) ~ .search-panel__reset {
+.search-panel .search-panel__input:not(:placeholder-shown) ~ .search-panel__reset {
   opacity: 1;
   visibility: visible;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .search-panel--uiverse .search-panel__reset:hover {
+  .search-panel .search-panel__reset:hover {
     background: var(--bg-hover);
     color: var(--text-strong);
   }
 }
 
-.search-panel--uiverse svg {
+.search-panel svg {
   width: 17px;
 }
 
-.search-panel--uiverse .search-panel__reset svg {
+.search-panel .search-panel__reset svg {
   width: 15px;
 }
 
@@ -333,41 +234,7 @@
     margin-top: var(--space-3);
   }
 
-  .search-panel__form {
-    flex-wrap: nowrap;
-    gap: 6px;
-    padding: 4px;
-  }
-
-  .search-panel__input-wrapper {
-    height: 36px;
-  }
-
-  .search-panel__search-icon {
-    left: 12px;
-  }
-
-  .search-panel__input {
-    height: 36px;
-    padding: 0 var(--space-3) 0 34px;
-  }
-
-  .search-panel__submit {
-    flex: 0 0 36px;
-    width: 36px;
-    height: 36px;
-    padding: 0;
-  }
-
-  .search-panel__submit-text {
-    display: none;
-  }
-
-  .search-panel__submit-icon {
-    display: block;
-  }
-
-  .search-panel--uiverse.search-panel--header {
+  .search-panel.search-panel--header {
     --height-of-input: 38px;
   }
 

@@ -27,7 +27,7 @@ test("upload page supports local files and persistent remote-link jobs", () => {
   assert.match(uploadPageSource, /cancelRemoteUpload/);
   assert.match(uploadPageSource, /window\.setInterval\(\(\) => \{[\s\S]*?\}, 2000\)/);
   assert.match(uploadPageSource, /document\.visibilityState !== "hidden"/);
-  assert.match(uploadPageSource, /disabled=\{submitDisabled\}/);
+  assert.match(uploadPageSource, /isDisabled=\{submitDisabled\}/);
   assert.match(uploadPageSource, /任务已加入后台队列，关闭页面不会中断下载/);
   assert.match(uploadPageSource, /fetchUploadTags\(\)/);
   assert.match(uploadPageSource, /availableTags\.map\(\(tag\) => tag\.label\)/);
@@ -36,7 +36,7 @@ test("upload page supports local files and persistent remote-link jobs", () => {
   assert.match(uploadPageSource, /<label key="local-upload-file" className="upload-drop">/);
   assert.match(
     uploadPageSource,
-    /<label key="remote-upload-url" className="upload-field upload-remote-url">/
+    /<div key="remote-upload-url" className="upload-field upload-remote-url">/
   );
 
   const uploadActions = ruleBody(layoutCss, ".upload-actions");
@@ -63,7 +63,7 @@ test("upload page supports local files and persistent remote-link jobs", () => {
 });
 
 test("remote upload task list has progress, cancellation, and mobile layout", () => {
-  assert.match(uploadPageSource, /role="progressbar"/);
+  assert.match(uploadPageSource, /<ProgressBar/);
   assert.match(uploadPageSource, /job\.totalBytes > 0/);
   assert.match(uploadPageSource, /远程大小未知/);
   assert.match(uploadPageSource, /job\.canCancel/);

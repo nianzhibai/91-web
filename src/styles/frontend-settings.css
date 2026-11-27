@@ -27,11 +27,8 @@
   gap: 8px;
 }
 
-.frontend-settings__actions .admin-btn,
-.frontend-settings__add .admin-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.frontend-settings__actions > button,
+.frontend-settings__add > button {
   flex-shrink: 0;
   white-space: nowrap;
 }
@@ -68,7 +65,7 @@
   min-width: 0;
 }
 
-.frontend-settings__add input {
+.frontend-settings__repository {
   flex: 1;
   min-width: 0;
 }

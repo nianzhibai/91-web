@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ChevronRight, Eye, EyeOff, Folder, FolderOpen } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import * as api from "../api";
 import { SkipDirsIcon } from "../icons/SkipDirsIcon";
 import { useToast } from "@/components/ToastContext";
@@ -253,14 +255,14 @@ export function SkipDirsPanel({ drive, directoryVersion, onSaved }: SkipDirsPane
           )}
           {hasFailedDirectories && (
             <div className="admin-skipdirs-retry-slot">
-              <button
-                type="button"
-                className="admin-btn admin-skipdirs-retry"
+              <Button
+                variant="secondary"
+                size="sm"
+                className="admin-skipdirs-retry"
+                label="重试"
+                tooltip="重试加载失败的目录"
                 onClick={retryFailedDirectories}
-                title="重试加载失败的目录"
-              >
-                重试
-              </button>
+              />
             </div>
           )}
         </div>
@@ -352,17 +354,17 @@ function DirTreeNode({
             <span className="admin-skipdirs-name">{name}</span>
           </button>
 
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
+            size="sm"
             className={`admin-skipdirs-visibility${isSelected ? " is-hidden" : ""}`}
             aria-pressed={isSelected}
             onClick={() => onToggle(id)}
-            disabled={disabled}
-            aria-label={visibilityLabel}
-            title={ancestorSkipped ? `${visibilityLabel}（父目录已隐藏）` : visibilityLabel}
-          >
-            {isSelected ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
-          </button>
+            isDisabled={disabled}
+            label={visibilityLabel}
+            tooltip={ancestorSkipped ? `${visibilityLabel}（父目录已隐藏）` : visibilityLabel}
+            icon={isSelected ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
+          />
         </div>
       )}
 

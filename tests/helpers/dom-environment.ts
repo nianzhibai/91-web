@@ -23,15 +23,48 @@ if (!dom.window.AnimationEvent) {
 }
 
 for (const name of [
-  "window", "document", "navigator", "Node", "HTMLElement", "HTMLButtonElement",
-  "HTMLInputElement", "HTMLVideoElement", "Event", "EventTarget", "MouseEvent",
-  "KeyboardEvent", "FocusEvent", "CustomEvent", "MutationObserver", "DOMException",
+  "window", "document", "navigator", "Node", "Element", "HTMLElement", "HTMLButtonElement",
+  "HTMLDialogElement", "HTMLInputElement", "HTMLVideoElement", "Event", "EventTarget",
+  "MouseEvent", "KeyboardEvent", "FocusEvent", "CustomEvent", "MutationObserver",
+  "DOMException", "CSSStyleSheet", "requestAnimationFrame", "cancelAnimationFrame",
+  "getComputedStyle",
 ] as const) {
   Object.defineProperty(globalThis, name, {
     configurable: true,
     value: dom.window[name],
     writable: true,
   });
+}
+
+if (typeof globalThis.CSS === "undefined") {
+  Object.defineProperty(globalThis, "CSS", {
+    configurable: true,
+    value: {
+      supports: () => false,
+      escape: (value: string) => value.replace(/([^\w-])/g, "\\$1"),
+    },
+    writable: true,
+  });
+}
+
+dom.window.scrollTo = () => {};
+
+// jsdom does not implement HTMLDialogElement.showModal / close natively, which
+// Astryx Dialog / AlertDialog rely on when opening modal dialogs.
+const dialogProto = dom.window.HTMLDialogElement?.prototype;
+if (dialogProto && typeof dialogProto.showModal !== "function") {
+  dialogProto.showModal = function showModal() {
+    this.setAttribute("open", "");
+  };
+}
+if (dialogProto && typeof dialogProto.close !== "function") {
+  dialogProto.close = function close(returnValue?: string) {
+    if (returnValue !== undefined) {
+      this.returnValue = returnValue;
+    }
+    this.removeAttribute("open");
+    this.dispatchEvent(new dom.window.Event("close"));
+  };
 }
 
 Object.defineProperty(globalThis, "IS_REACT_ACT_ENVIRONMENT", {

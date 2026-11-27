@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
-import { Modal } from "./Modal";
+import { Button } from "@astryxdesign/core/Button";
+import { Modal, type ModalSize } from "./Modal";
 
 type ConfirmModalProps = {
   open: boolean;
@@ -14,6 +15,7 @@ type ConfirmModalProps = {
   hideIcon?: boolean;
   centerMessage?: boolean;
   modalClassName?: string;
+  size?: ModalSize;
   loading?: boolean;
   restoreFocus?: boolean;
   children?: ReactNode;
@@ -33,6 +35,7 @@ export function ConfirmModal({
   hideIcon = false,
   centerMessage = false,
   modalClassName = "",
+  size = "sm",
   loading = false,
   restoreFocus = true,
   children,
@@ -41,26 +44,35 @@ export function ConfirmModal({
 }: ConfirmModalProps) {
   // A running action owns the dialog until it settles, whatever closes it.
   const cancel = () => { if (!loading) onCancel(); };
+  const confirmVariant = plainConfirm
+    ? "secondary"
+    : danger
+      ? "destructive"
+      : "primary";
+
   return (
     <Modal
       open={open}
       title={title}
+      size={size}
       onClose={cancel}
       className={`admin-modal--confirm${modalClassName ? ` ${modalClassName}` : ""}`}
       restoreFocus={restoreFocus}
       footer={
         <>
-          <button type="button" className="admin-btn" onClick={cancel} disabled={loading}>
-            {cancelText}
-          </button>
-          <button
-            type="button"
-            className={`admin-btn${plainConfirm ? "" : danger ? " is-danger" : " is-primary"}`}
+          <Button
+            variant="secondary"
+            label={cancelText}
+            onClick={cancel}
+            isDisabled={loading}
+          />
+          <Button
+            variant={confirmVariant}
+            label={loading ? "处理中..." : confirmText}
             onClick={onConfirm}
-            disabled={loading}
-          >
-            {loading ? "处理中..." : confirmText}
-          </button>
+            isLoading={loading}
+            isDisabled={loading}
+          />
         </>
       }
     >

@@ -97,11 +97,7 @@
 .tg-enable-row {
   padding-bottom: 20px;
 }
-.tg-enable-row label {
-  font-size: 14px;
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
+
 .tg-enable-row .tg-note {
   margin-top: 4px;
 }
@@ -121,79 +117,11 @@
 .tg-fields--thirds {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.tg-fields--thirds > label {
-  grid-template-rows: 1fr auto;
-}
+
 .tg-field-wide {
   grid-column: 1 / -1;
 }
-.tg-fields label {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-  font-size: 13px;
-  align-content: start;
-}
-.tg-fields input,
-.tg-fields select,
-.tg-heading select {
-  min-width: 0;
-  max-width: 100%;
-  width: 100%;
-  min-height: 40px;
-  border: 1px solid var(--border-default);
-  border-radius: 10px;
-  padding: 9px 12px;
-  background: var(--bg-sunken);
-  color: var(--text-strong);
-  box-sizing: border-box;
-  font: inherit;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-.tg-fields :is(input, select):focus-visible,
-.tg-heading select:focus-visible {
-  outline: none;
-  border-color: var(--border-accent);
-  box-shadow: var(--ring);
-}
-.tg-fields :is(input, select):disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-.tg-upload-panel select,
-.tg-heading select {
-  -webkit-appearance: none;
-  appearance: none;
-  cursor: pointer;
-}
-.tg-heading select {
-  width: auto;
-  min-height: 32px;
-  padding: 0 16px;
-  border-color: transparent;
-  border-radius: var(--radius-pill);
-  background: var(--bg-hover);
-  color: var(--text-default);
-  font-size: var(--font-sm);
-  font-weight: var(--weight-medium);
-  text-align: center;
-  text-align-last: center;
-}
-@media (hover: hover) and (pointer: fine) {
-  .tg-heading select:hover {
-    background: var(--bg-active);
-    color: var(--text-strong);
-  }
-}
-.tg-heading select option {
-  text-align: left;
-  text-align-last: left;
-}
-.tg-fields small {
-  color: var(--text-muted);
-  font-size: 12px;
-  line-height: 1.6;
-}
+
 .tg-actions {
   display: flex;
   align-items: center;

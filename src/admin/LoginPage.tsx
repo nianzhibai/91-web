@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Card } from "@astryxdesign/core/Card";
+import { Heading } from "@astryxdesign/core/Heading";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { VStack } from "@astryxdesign/core/VStack";
 import "@/styles/admin-controls.css";
 import "@/styles/login.css";
 import { useAuth } from "./AuthContext";
@@ -42,7 +50,7 @@ export function LoginPage() {
   if (status === "loading" || setupRequired === null) {
     return (
       <div className="admin-loading-screen">
-        检查登录状态...
+        <Spinner size="md" label="检查登录状态..." />
       </div>
     );
   }
@@ -93,71 +101,71 @@ export function LoginPage() {
 
   return (
     <div className="admin-login">
-      <form className="admin-login__card" onSubmit={handleSubmit}>
-        <header className="admin-login__head">
-          <img className="admin-login__logo" src={brandIconUrl} alt="" />
-          <h1 className="admin-login__title">
-            {setupRequired ? "创建管理员账号" : "欢迎回来"}
-          </h1>
-          {setupRequired && (
-            <p className="admin-login__subtitle">首次使用，请设置用于管理站点的账号</p>
-          )}
-        </header>
-        <div className="admin-form">
-          <div className="admin-form__row">
-            <label htmlFor="admin-login-username">用户名</label>
-            <input
-              id="admin-login-username"
-              autoFocus
-              value={u}
-              onChange={(e) => setU(e.target.value)}
-              autoComplete="username"
-            />
-          </div>
-          <div className="admin-form__row">
-            <label htmlFor="admin-login-password">密码</label>
-            <PasswordInput
-              id="admin-login-password"
-              value={p}
-              onChange={(e) => setP(e.target.value)}
-              autoComplete={setupRequired ? "new-password" : "current-password"}
-            />
-          </div>
-          {setupRequired && (
-            <div className="admin-form__row">
-              <label htmlFor="admin-login-password-confirm">确认密码</label>
-              <PasswordInput
-                id="admin-login-password-confirm"
-                value={p2}
-                onChange={(e) => setP2(e.target.value)}
-                autoComplete="new-password"
-                className={passwordMismatch ? "is-invalid" : undefined}
-                aria-invalid={passwordMismatch ? "true" : undefined}
-                aria-describedby={passwordMismatch ? "admin-login-password-confirm-error" : undefined}
+      <Card className="admin-login__card" padding={6} elevation="low">
+        <form onSubmit={handleSubmit}>
+          <VStack gap={5}>
+            <header className="admin-login__head">
+              <img className="admin-login__logo" src={brandIconUrl} alt="" />
+              <Heading level={1} className="admin-login__title">
+                {setupRequired ? "创建管理员账号" : "欢迎回来"}
+              </Heading>
+              {setupRequired && (
+                <Text as="p" type="supporting" color="secondary" className="admin-login__subtitle">
+                  首次使用，请设置用于管理站点的账号
+                </Text>
+              )}
+            </header>
+            <div className="admin-form">
+              <TextInput
+                label="用户名"
+                value={u}
+                onChange={setU}
+                hasAutoFocus
+                autoComplete="username"
+                width="100%"
               />
-              {passwordMismatch && (
-                <div className="admin-form__error" id="admin-login-password-confirm-error">
-                  密码不一致
+              <div className="admin-form__row">
+                <PasswordInput
+                  id="admin-login-password"
+                  label="密码"
+                  value={p}
+                  onChange={setP}
+                  autoComplete={setupRequired ? "new-password" : "current-password"}
+                />
+              </div>
+              {setupRequired && (
+                <div className="admin-form__row">
+                  <PasswordInput
+                    id="admin-login-password-confirm"
+                    label="确认密码"
+                    value={p2}
+                    onChange={setP2}
+                    autoComplete="new-password"
+                    status={passwordMismatch ? { type: "error", message: "密码不一致" } : undefined}
+                  />
                 </div>
               )}
+              <Button
+                variant="primary"
+                type="submit"
+                width="100%"
+                isLoading={loading}
+                isDisabled={loading || !u || !p || (setupRequired && (!p2 || passwordMismatch))}
+                label={
+                  loading
+                    ? setupRequired
+                      ? "保存中..."
+                      : "登录中..."
+                    : setupRequired
+                      ? "保存并进入"
+                      : "登录"
+                }
+              />
+              {err && <Banner status="error" title={err} />}
             </div>
-          )}
-          <button
-            className="admin-btn is-primary"
-            type="submit"
-            disabled={loading || !u || !p || (setupRequired && (!p2 || passwordMismatch))}
-          >
-            {loading
-              ? setupRequired
-                ? "保存中..."
-                : "登录中..."
-              : setupRequired
-              ? "保存并进入"
-              : "登录"}
-          </button>
-          {err && <div className="admin-login__error">{err}</div>}
-        </div>
-      </form>
+          </VStack>
+        </form>
+      </Card>
     </div>
   );
 }

@@ -1,6 +1,10 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { Link } from "react-router";
-import { ChevronDown, RefreshCw, Trash2 } from "lucide-react";
+import { RefreshCw, Trash2 } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Selector } from "@astryxdesign/core/Selector";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import * as api from "./api";
 import { useToast } from "@/components/ToastContext";
 import { ConfirmModal } from "./ConfirmModal";
@@ -184,31 +188,24 @@ export function MergedVideosTab({
       <div className="admin-page__actions admin-merged-filters">
         <div className="admin-merged-filters__group" role="group" aria-label="源文件状态筛选">
           {SOURCE_STATE_OPTIONS.map((option) => (
-            <button
+            <ToggleButton
               key={option.value || "all"}
-              type="button"
-              className={`admin-merged-filter-pill${sourceState === option.value ? " is-active" : ""}`}
-              aria-pressed={sourceState === option.value}
-              onClick={() => handleStateChange(option.value)}
-            >
-              {option.label}
-            </button>
+              size="sm"
+              label={option.label}
+              isPressed={sourceState === option.value}
+              onPressedChange={() => handleStateChange(option.value)}
+            />
           ))}
         </div>
-        <div className="admin-form-select-wrap admin-merged-filters__source-wrap">
-          <select
-            className="admin-form-select admin-merged-filters__source"
-            aria-label="按来源盘筛选已合并视频"
+        <div className="admin-merged-filters__source-wrap">
+          <Selector
+            label="按来源盘筛选已合并视频"
+            isLabelHidden
+            size="sm"
             value={driveId}
-            onChange={(event) => handleDriveChange(event.target.value)}
-          >
-            {sourceOptions.map((option) => (
-              <option key={option.value || "all"} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <ChevronDown size={14} className="admin-form-select__icon" aria-hidden="true" />
+            options={sourceOptions}
+            onChange={handleDriveChange}
+          />
         </div>
       </div>
 
@@ -216,9 +213,13 @@ export function MergedVideosTab({
         <div className="admin-error-state">
           <strong>加载失败</strong>
           <span>{loadError}</span>
-          <button type="button" className="admin-btn" onClick={resource.refresh}>
-            <RefreshCw size={13} /> 重试
-          </button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RefreshCw size={13} aria-hidden="true" />}
+            label="重试"
+            onClick={resource.refresh}
+          />
         </div>
       ) : items.length === 0 ? (
         <AdminEmptyVisual
@@ -254,14 +255,11 @@ export function MergedVideosTab({
                         <span className="admin-blacklist-filename" title={item.fileName || item.videoId}>
                           {item.fileName || <span className="admin-text-faint">（无文件名）</span>}
                         </span>
-                        <span
-                          className={`admin-merged-state-pill is-${item.sourceState}${item.sharedSource ? " is-shared" : ""}`}
-                        >
-                          {sourceStateLabel(item)}
-                        </span>
-                        <span className="admin-merged-reason-pill">
-                          {mergeReasonLabel(item.mergeReason)}
-                        </span>
+                        <Badge
+                          variant={item.sourceState === "gone" ? "neutral" : item.sourceState === "replaced" ? "warning" : item.sharedSource ? "info" : "success"}
+                          label={sourceStateLabel(item)}
+                        />
+                        <Badge variant="neutral" label={mergeReasonLabel(item.mergeReason)} />
                       </div>
                     </td>
                     <td data-label="来源" className="admin-mono-cell admin-blacklist-source-cell">
@@ -277,24 +275,24 @@ export function MergedVideosTab({
                     </td>
                     <td className="is-actions" data-label="操作">
                       <div className="admin-blacklist-actions">
-                        <Link
-                          className="admin-btn"
-                          to={`/video/${encodeURIComponent(item.canonicalVideoId)}`}
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          href={`/video/${encodeURIComponent(item.canonicalVideoId)}`}
                           target="_blank"
                           rel="noreferrer"
-                        >
-                          查看保留视频
-                        </Link>
+                          label="查看保留视频"
+                        />
                         {canDeleteSource && (
-                          <button
-                            type="button"
-                            className="admin-btn admin-video-action-icon-button is-danger"
+                          <IconButton
+                            variant="destructive"
+                            size="sm"
+                            className="admin-video-action-icon-button"
                             onClick={() => setDeleteTarget(item)}
-                            title="删除重复源文件"
-                            aria-label={`删除 ${item.fileName || item.videoId} 源文件`}
-                          >
-                            <Trash2 size={15} aria-hidden="true" />
-                          </button>
+                            tooltip="删除重复源文件"
+                            label={`删除 ${item.fileName || item.videoId} 源文件`}
+                            icon={<Trash2 size={15} aria-hidden="true" />}
+                          />
                         )}
                       </div>
                     </td>

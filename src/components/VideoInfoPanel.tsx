@@ -1,6 +1,14 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { Pencil, Tag, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Pencil, Tag } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { HStack } from "@astryxdesign/core/HStack";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Text } from "@astryxdesign/core/Text";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
+import { VStack } from "@astryxdesign/core/VStack";
 import { useDocumentScrollLock } from "@/lib/useDocumentScrollLock";
 import { useNativeBackHandler } from "@/lib/useNativeBack";
 import type { TagItem, VideoDetail } from "@/types";
@@ -29,8 +37,6 @@ export function VideoInfoPanel({
   const [editingTags, setEditingTags] = useState(false);
   const [draftTags, setDraftTags] = useState<string[]>(video.tags ?? []);
   const [tagError, setTagError] = useState("");
-  const tagEditorTitleId = useId();
-  const tagEditorRef = useRef<HTMLDivElement | null>(null);
 
   useDocumentScrollLock(editingTags);
   useNativeBackHandler(editingTags, () => {
@@ -48,29 +54,6 @@ export function VideoInfoPanel({
     });
   }, [availableTags]);
 
-  useEffect(() => {
-    if (!editingTags) return;
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key !== "Escape" || tagSaving) return;
-      e.preventDefault();
-      closeTagEditor();
-    }
-
-    const focusTimer = window.setTimeout(() => {
-      const firstButton = tagEditorRef.current?.querySelector<HTMLButtonElement>(
-        "button:not(:disabled)"
-      );
-      (firstButton ?? tagEditorRef.current)?.focus();
-    }, 0);
-
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.clearTimeout(focusTimer);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [editingTags, tagSaving]);
-
   function openTagEditor() {
     setDraftTags(tags);
     setTagError("");
@@ -78,6 +61,7 @@ export function VideoInfoPanel({
   }
 
   function closeTagEditor() {
+    if (tagSaving) return;
     setEditingTags(false);
     setTagError("");
   }
@@ -93,105 +77,6 @@ export function VideoInfoPanel({
     }
   }
 
-  const tagEditor = editingTags
-    ? createPortal(
-        <div className="vd-tag-editor-modal" role="presentation">
-          <div
-            ref={tagEditorRef}
-            className="vd-tag-editor"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby={tagEditorTitleId}
-            tabIndex={-1}
-          >
-            <header className="vd-tag-editor__head">
-              <span id={tagEditorTitleId}>选择适用的标签</span>
-              <button
-                type="button"
-                className="vd-tag-editor__close"
-                onClick={closeTagEditor}
-                disabled={tagSaving}
-                aria-label="关闭"
-              >
-                <X size={16} />
-              </button>
-            </header>
-
-            <div className="vd-tag-editor__grid">
-              {availableTagsLoading ? (
-                <div className="vd-tag-editor__empty" role="status">
-                  正在加载标签…
-                </div>
-              ) : availableTagsError ? (
-                <div className="vd-tag-editor__empty" role="alert">
-                  <span>{availableTagsError}</span>
-                  {onRetryAvailableTags && (
-                    <button
-                      type="button"
-                      className="vd-tag-editor__retry"
-                      onClick={onRetryAvailableTags}
-                    >
-                      重新加载
-                    </button>
-                  )}
-                </div>
-              ) : sortedAvailable.length === 0 ? (
-                <div className="vd-tag-editor__empty">暂无可用标签</div>
-              ) : (
-                sortedAvailable.map((tag) => {
-                  const checked = draftTags.includes(tag.label);
-                  return (
-                    <button
-                      type="button"
-                      key={tag.id}
-                      className={`vd-tag-editor__chip${
-                        checked ? " is-active" : ""
-                      }`}
-                      onClick={() =>
-                        setDraftTags((prev) =>
-                          prev.includes(tag.label)
-                            ? prev.filter((t) => t !== tag.label)
-                            : [...prev, tag.label]
-                        )
-                      }
-                      disabled={tagSaving}
-                      aria-pressed={checked}
-                    >
-                      <span>{tag.label}</span>
-                    </button>
-                  );
-                })
-              )}
-            </div>
-
-            {tagError && <div className="vd-tag-editor__error">{tagError}</div>}
-
-            <div className="vd-tag-editor__actions">
-              <button
-                type="button"
-                className="vd-tag-editor__btn"
-                onClick={closeTagEditor}
-                disabled={tagSaving}
-              >
-                取消
-              </button>
-              <button
-                type="button"
-                className="vd-tag-editor__btn is-primary"
-                onClick={saveTags}
-                disabled={
-                  tagSaving || availableTagsLoading || !!availableTagsError
-                }
-              >
-                {tagSaving ? "保存中..." : "保存"}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )
-    : null;
-
   return (
     <section className="vd-info" aria-label="视频信息">
       <div className="vd-info__tags">
@@ -201,31 +86,112 @@ export function VideoInfoPanel({
             标签
           </span>
           {onTagsChange && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               className="vd-info__tags-edit"
               onClick={openTagEditor}
-              aria-label="编辑标签"
+              icon={<Pencil size={13} aria-hidden="true" />}
+              label="编辑标签"
             >
-              <Pencil size={13} />
               <span>编辑</span>
-            </button>
+            </Button>
           )}
         </div>
         <div className="vd-info__tags-list">
           {tags.length === 0 ? (
-            <span className="vd-info__tags-empty">暂无标签</span>
+            <Text type="supporting" color="secondary" className="vd-info__tags-empty">
+              暂无标签
+            </Text>
           ) : (
             tags.map((t) => (
-              <span key={t} className="vd-tag">
-                {t}
-              </span>
+              <Badge key={t} variant="neutral" label={t} />
             ))
           )}
         </div>
       </div>
 
-      {tagEditor}
+      <Dialog
+        isOpen={editingTags}
+        onOpenChange={(open) => {
+          if (!open) closeTagEditor();
+        }}
+        purpose={tagSaving ? "required" : "form"}
+        width={480}
+      >
+        <VStack gap={4}>
+          <DialogHeader
+            title="选择适用的标签"
+            onOpenChange={tagSaving ? undefined : (open) => { if (!open) closeTagEditor(); }}
+          />
+
+          <div className="vd-tag-editor__grid">
+            {availableTagsLoading ? (
+              <HStack gap={2} align="center" justify="center" className="vd-tag-editor__empty" role="status">
+                <Spinner size="sm" aria-hidden="true" />
+                <Text type="supporting" color="secondary">正在加载标签…</Text>
+              </HStack>
+            ) : availableTagsError ? (
+              <Banner
+                status="error"
+                title={availableTagsError}
+                endContent={
+                  onRetryAvailableTags ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      label="重新加载"
+                      onClick={onRetryAvailableTags}
+                    />
+                  ) : undefined
+                }
+              />
+            ) : sortedAvailable.length === 0 ? (
+              <Text type="supporting" color="secondary" className="vd-tag-editor__empty">
+                暂无可用标签
+              </Text>
+            ) : (
+              sortedAvailable.map((tag) => {
+                const checked = draftTags.includes(tag.label);
+                return (
+                  <ToggleButton
+                    key={tag.id}
+                    size="sm"
+                    label={tag.label}
+                    isPressed={checked}
+                    isDisabled={tagSaving}
+                    onPressedChange={() =>
+                      setDraftTags((prev) =>
+                        prev.includes(tag.label)
+                          ? prev.filter((t) => t !== tag.label)
+                          : [...prev, tag.label]
+                      )
+                    }
+                  />
+                );
+              })
+            )}
+          </div>
+
+          {tagError && <Banner status="error" title={tagError} />}
+
+          <HStack gap={2} justify="end" className="vd-tag-editor__actions">
+            <Button
+              variant="secondary"
+              label="取消"
+              onClick={closeTagEditor}
+              isDisabled={tagSaving}
+            />
+            <Button
+              variant="primary"
+              label={tagSaving ? "保存中..." : "保存"}
+              isLoading={tagSaving}
+              isDisabled={tagSaving || availableTagsLoading || !!availableTagsError}
+              onClick={saveTags}
+            />
+          </HStack>
+        </VStack>
+      </Dialog>
     </section>
   );
 }

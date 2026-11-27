@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Switch } from "@astryxdesign/core/Switch";
 import * as api from "../api";
 import { SettingsRow } from "./SettingsSection";
 
@@ -97,19 +98,17 @@ export function GPUAccelerationSettings({ enabled, disabled, onChange, onError }
         layout="inline"
       >
         <div className="admin-config-control admin-config-control--switch">
-          <button
-            id="generation-gpu-toggle"
-            type="button"
-            className={`toggle-switch ${enabled ? "is-on" : ""}`}
-            role="switch"
-            aria-checked={enabled}
-            aria-labelledby="generation-gpu-label"
-            aria-describedby={checking || gpuName ? "generation-gpu-detail" : undefined}
-            disabled={disabled || checking}
-            onClick={() => enabled ? onChange(false) : void enableGPU()}
-          >
-            <span className="toggle-switch__dot" />
-          </button>
+          <Switch
+            label="硬件加速"
+            isLabelHidden
+            value={enabled}
+            isLoading={checking}
+            isDisabled={disabled || checking}
+            onChange={(next) => {
+              if (!next) onChange(false);
+              else void enableGPU();
+            }}
+          />
         </div>
       </SettingsRow>
     </div>

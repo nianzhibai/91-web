@@ -1,3 +1,4 @@
+import { Button } from "@astryxdesign/core/Button";
 import { useToast } from "@/components/ToastContext";
 import * as api from "../api";
 
@@ -23,9 +24,13 @@ export function DriveGenerationActions({ driveId, onUpdated }: { driveId: string
   return (
     <div className="admin-detail-actions admin-generation-actions">
       {actions.map((action) => (
-        <button key={action.label} type="button" className="admin-btn" onClick={() => void generate(action.generate)}>
-          <span>{action.label}</span>
-        </button>
+        <Button
+          key={action.label}
+          variant="secondary"
+          size="sm"
+          label={action.label}
+          onClick={() => void generate(action.generate)}
+        />
       ))}
     </div>
   );

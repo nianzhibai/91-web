@@ -1,6 +1,10 @@
+import "./helpers/dom-environment.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { createElement } from "react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { SortToolbar } from "../src/components/SortToolbar.tsx";
 
 const sortToolbarSource = readFileSync(
   new URL("../src/components/SortToolbar.tsx", import.meta.url),
@@ -46,7 +50,7 @@ test("list page sort toolbar only exposes active sort options", () => {
   assert.match(typesSource, /export type SortKey = "relevance" \| "latest" \| "hot" \| "recent";/);
   assert.match(sortToolbarSource, /sortDisabled\?: boolean/);
   assert.match(sortToolbarSource, /showRelevance\?: boolean/);
-  assert.match(sortToolbarSource, /disabled=\{sortDisabled\}/);
+  assert.match(sortToolbarSource, /aria-disabled=\{sortDisabled \|\| undefined\}/);
 });
 
 test("listing page keeps the public discovery layout and empty semantics", () => {
@@ -126,11 +130,33 @@ test("home filters use the shared snapshot-based infinite listing contract", () 
 
 test("sort tabs share the home tab design without view controls", () => {
   assert.match(sortToolbarSource, /className="content-tabs sort-toolbar"/);
-  assert.match(sortToolbarSource, /className="content-tabs__tab"/);
+  assert.match(sortToolbarSource, /from "@astryxdesign\/core\/TabList"/);
   assert.match(sortToolbarSource, /role="tablist"/);
-  assert.match(sortToolbarSource, /aria-selected=\{sort === option\.key\}/);
+  assert.match(
+    sortToolbarSource,
+    /<Tab[\s\S]*?key=\{option\.key\}[\s\S]*?value=\{option\.key\}[\s\S]*?label=\{option\.label\}[\s\S]*?aria-disabled=\{sortDisabled \|\| undefined\}/
+  );
   assert.doesNotMatch(sortToolbarSource, /ViewMode|onViewChange|LayoutGrid|视图切换/);
-  const tab = ruleBody(layoutCss, ".content-tabs__tab");
-  assert.match(tab, /background\s*:\s*transparent/);
-  assert.match(tab, /border\s*:\s*0/);
+});
+
+test("sort toolbar disables individual tabs and blocks selection while disabled", () => {
+  const changes: string[] = [];
+  try {
+    const view = render(
+      createElement(SortToolbar, {
+        sort: "hot",
+        sortDisabled: true,
+        onSortChange: (next) => changes.push(next),
+      })
+    );
+    const tabs = view.getAllByRole("tab");
+    assert.equal(tabs.length, 3);
+    for (const tab of tabs) {
+      assert.equal(tab.getAttribute("aria-disabled"), "true");
+    }
+    fireEvent.click(view.getByRole("tab", { name: "最新" }));
+    assert.deepEqual(changes, []);
+  } finally {
+    cleanup();
+  }
 });

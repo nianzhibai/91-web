@@ -1,5 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Check, Loader2, Monitor, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Monitor, Upload } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import type { Frontend } from "@91/client";
 import { client } from "@/client";
 import { useAdminRouteActive } from "../AdminRouteCache";
@@ -125,10 +129,6 @@ export function FrontendSettingsSection() {
     request(existing ? { kind: "activate", frontend: existing } : { kind: "install", repository: value });
   }
 
-  function spinner(active: boolean): ReactNode {
-    return active ? <Loader2 size={14} className="admin-spin" aria-hidden="true" /> : null;
-  }
-
   const prompt = confirming ? confirmation(confirming) : null;
 
   return (
@@ -143,7 +143,12 @@ export function FrontendSettingsSection() {
         <div className="admin-config-row frontend-settings__placeholder">
           <span className="frontend-settings__detail">{resource.error ? resource.error : "正在读取前端…"}</span>
           {resource.error && (
-            <button type="button" className="admin-btn" onClick={() => void resource.invalidate()}>重新读取</button>
+            <Button
+              variant="secondary"
+              size="sm"
+              label="重新读取"
+              onClick={() => void resource.invalidate()}
+            />
           )}
         </div>
       ) : (
@@ -166,29 +171,32 @@ export function FrontendSettingsSection() {
                 </div>
                 <div className="frontend-settings__actions">
                   {update && (
-                    <button
-                      type="button"
-                      className="admin-btn"
-                      disabled={busy}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      isDisabled={busy}
+                      isLoading={updating}
+                      label={updating ? "更新中…" : `更新到 v${update}`}
                       onClick={() => request({ kind: "update", frontend, version: update })}
-                    >
-                      {spinner(updating)}
-                      {updating ? "更新中…" : `更新到 v${update}`}
-                    </button>
+                    />
                   )}
                   {frontend.active ? (
-                    <span className="frontend-settings__badge"><Check size={13} aria-hidden="true" />使用中</span>
+                    <Badge
+                      variant="success"
+                      icon={<Check size={13} aria-hidden="true" />}
+                      label="使用中"
+                    />
                   ) : (
-                    <button
-                      type="button"
-                      className="admin-btn"
-                      aria-label={`使用 ${label}`}
-                      disabled={busy}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      label={`使用 ${label}`}
+                      isDisabled={busy}
+                      isLoading={activating}
                       onClick={() => request({ kind: "activate", frontend })}
                     >
-                      {spinner(activating)}
                       {activating ? "切换中…" : "使用"}
-                    </button>
+                    </Button>
                   )}
                 </div>
               </li>
@@ -202,29 +210,42 @@ export function FrontendSettingsSection() {
         description="从 GitHub 添加或上传构建好的 frontend.tar.gz"
       >
         <div className="admin-config-control frontend-settings__add">
-          <input
+          <TextInput
             id="frontend-repository"
-            className="admin-input"
+            containerClassName="frontend-settings__repository"
+            size="sm"
+            label="添加前端"
+            isLabelHidden
             type="url"
             value={repository}
             placeholder="https://github.com/owner/name"
-            onChange={event => setRepository(event.target.value)}
+            onChange={setRepository}
             // This section lives inside the configuration form; Enter must not save it.
             onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); addRepository(); } }}
-            disabled={busy}
-            spellCheck={false}
+            isDisabled={busy}
+            hasSpellCheck={false}
             autoCapitalize="none"
             autoComplete="off"
-            aria-invalid={repository !== "" && !repositoryValid}
+            status={repository !== "" && !repositoryValid ? { type: "error" } : undefined}
+            width="100%"
           />
-          <button type="button" className="admin-btn is-primary" disabled={busy || !repositoryValid} onClick={addRepository}>
-            {spinner(pending?.kind === "install")}
-            安装
-          </button>
-          <button type="button" className="admin-btn" disabled={busy} onClick={() => fileInput.current?.click()}>
-            {pending?.kind === "upload" ? spinner(true) : <Upload size={14} aria-hidden="true" />}
-            上传
-          </button>
+          <Button
+            variant="primary"
+            size="sm"
+            isDisabled={busy || !repositoryValid}
+            isLoading={pending?.kind === "install"}
+            label="安装"
+            onClick={addRepository}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            isDisabled={busy}
+            isLoading={pending?.kind === "upload"}
+            icon={<Upload size={14} aria-hidden="true" />}
+            label="上传"
+            onClick={() => fileInput.current?.click()}
+          />
           <input
             ref={fileInput}
             type="file"
@@ -239,7 +260,11 @@ export function FrontendSettingsSection() {
           />
         </div>
       </SettingsRow>
-      {error && <p className="frontend-settings__message is-error" role="alert">{error}</p>}
+      {error && (
+        <div className="frontend-settings__message is-error" role="alert">
+          <Banner status="error" title={error} />
+        </div>
+      )}
       <ConfirmModal
         open={prompt !== null}
         title={prompt?.title ?? ""}

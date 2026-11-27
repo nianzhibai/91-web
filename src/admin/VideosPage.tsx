@@ -1,16 +1,14 @@
 import {
   useCallback,
   useEffect,
-  useId,
   useRef,
   useState,
   type Dispatch,
   type SetStateAction,
 } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import {
   Ban,
-  Check,
   Edit,
   GitCompareArrows,
   GitMerge,
@@ -19,6 +17,16 @@ import {
   SlidersHorizontal,
   Trash2,
 } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
+import type { ISODateString } from "@astryxdesign/core/Calendar";
+import { DateInput } from "@astryxdesign/core/DateInput";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import * as api from "./api";
 import { MergedVideosTab } from "./MergedVideosTab";
 import { DuplicateReviewsTab } from "./DuplicateReviewsTab";
@@ -345,54 +353,52 @@ function VideoSourceNavigation({
         {sourceItems.map((source) => {
           const selected = activeView === "current" && activeSourceKey === source.key;
           return (
-            <button
+            <ToggleButton
               key={source.key}
-              type="button"
-              aria-pressed={selected}
+              size="sm"
+              isPressed={selected}
               className={`admin-video-source-tab${selected ? " is-active" : ""}`}
-              title={source.label}
-              onClick={() => onSelectSource(source.key)}
-            >
-              <VideoSourceNavigationIcon
-                drive={source.drive}
-                crawler={source.crawler}
-                upload={source.upload}
-                telegram={source.telegram}
-                all={source.all}
-              />
-              <span className="admin-video-source-tab__label">{source.label}</span>
-            </button>
+              tooltip={source.label}
+              icon={
+                <VideoSourceNavigationIcon
+                  drive={source.drive}
+                  crawler={source.crawler}
+                  upload={source.upload}
+                  telegram={source.telegram}
+                  all={source.all}
+                />
+              }
+              label={source.label}
+              onPressedChange={() => onSelectSource(source.key)}
+            />
           );
         })}
       </div>
       <div className="admin-video-source-nav__views" role="group" aria-label="视频管理视图">
-        <button
-          type="button"
+        <ToggleButton
+          size="sm"
           className={`admin-video-source-nav__view${activeView === "reviews" ? " is-active" : ""}`}
-          aria-pressed={activeView === "reviews"}
-          onClick={() => onOpenView("reviews")}
-        >
-          <GitCompareArrows size={14} aria-hidden="true" />
-          <span>待复核</span>
-        </button>
-        <button
-          type="button"
+          isPressed={activeView === "reviews"}
+          icon={<GitCompareArrows size={14} aria-hidden="true" />}
+          label="待复核"
+          onPressedChange={() => onOpenView("reviews")}
+        />
+        <ToggleButton
+          size="sm"
           className={`admin-video-source-nav__view${activeView === "merged" ? " is-active" : ""}`}
-          aria-pressed={activeView === "merged"}
-          onClick={() => onOpenView("merged")}
-        >
-          <GitMerge size={14} aria-hidden="true" />
-          <span>已合并</span>
-        </button>
-        <button
-          type="button"
+          isPressed={activeView === "merged"}
+          icon={<GitMerge size={14} aria-hidden="true" />}
+          label="已合并"
+          onPressedChange={() => onOpenView("merged")}
+        />
+        <ToggleButton
+          size="sm"
           className={`admin-video-source-nav__blacklist${blacklistActive ? " is-active" : ""}`}
-          aria-pressed={blacklistActive}
-          onClick={onOpenBlacklist}
-        >
-          <Ban size={14} aria-hidden="true" />
-          <span>黑名单管理</span>
-        </button>
+          isPressed={blacklistActive}
+          icon={<Ban size={14} aria-hidden="true" />}
+          label="黑名单管理"
+          onPressedChange={onOpenBlacklist}
+        />
       </div>
     </div>
   );
@@ -820,39 +826,35 @@ function CurrentVideosTab({
       <div className="admin-page__actions admin-videos-filter admin-videos-filter--current">
         <SearchBox keyword={searchKeyword} onSearch={handleSearch} loading={listQueryPending} />
         <div className="admin-videos-filter__current-actions">
-          <button
-            type="button"
-            className="admin-btn admin-videos-filter__search-action admin-video-advanced-toggle"
+          <Button
+            variant="secondary"
+            size="sm"
+            className="admin-videos-filter__search-action admin-video-advanced-toggle"
+            icon={<SlidersHorizontal size={15} aria-hidden="true" />}
+            label={activeAdvancedFilterCount > 0 ? `筛选 (${activeAdvancedFilterCount})` : "筛选"}
             onClick={openAdvancedFilters}
             aria-haspopup="dialog"
-          >
-            <SlidersHorizontal size={15} aria-hidden="true" />
-            <span>筛选</span>
-            {activeAdvancedFilterCount > 0 && (
-              <span className="admin-video-advanced-toggle__count" aria-label={`已启用 ${activeAdvancedFilterCount} 项筛选`}>
-                {activeAdvancedFilterCount}
-              </span>
-            )}
-          </button>
+          />
         </div>
       </div>
       <Modal
         open={advancedFiltersOpen}
         title="筛选"
+        size="lg"
         onClose={() => setAdvancedFiltersOpen(false)}
         className="admin-modal--video-filters"
         footer={
           <>
-            <button type="button" className="admin-btn admin-video-advanced-clear" onClick={clearAdvancedFilters}>
-              清空筛选
-            </button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="admin-video-advanced-clear"
+              label="清空筛选"
+              onClick={clearAdvancedFilters}
+            />
             <div className="admin-video-advanced-modal-actions">
-              <button type="button" className="admin-btn" onClick={() => setAdvancedFiltersOpen(false)}>
-                取消
-              </button>
-              <button type="submit" form="admin-video-advanced-filters" className="admin-btn is-primary">
-                应用
-              </button>
+              <Button variant="secondary" label="取消" onClick={() => setAdvancedFiltersOpen(false)} />
+              <Button type="submit" form="admin-video-advanced-filters" variant="primary" label="应用" />
             </div>
           </>
         }
@@ -868,30 +870,30 @@ function CurrentVideosTab({
         <div className="admin-videos-list-toolbar" data-admin-floating-actions>
           <div className="admin-videos-bulk-actions">
             <span className="admin-videos-bulk-actions__count">已选择 {selectedIds.size} 项</span>
-            <button
-              type="button"
-              className="admin-btn admin-videos-bulk-actions__btn"
+            <Button
+              variant="secondary"
+              size="sm"
+              className="admin-videos-bulk-actions__btn"
+              label="全选本页"
               onClick={selectPageVideos}
-              disabled={listQueryPending || listItems.length === 0 || allPageSelected}
-            >
-              全选本页
-            </button>
-            <button
-              type="button"
-              className="admin-btn admin-videos-bulk-actions__btn"
+              isDisabled={listQueryPending || listItems.length === 0 || allPageSelected}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              className="admin-videos-bulk-actions__btn"
+              label="取消选中"
               onClick={() => setSelectedIds(new Set())}
-              disabled={selectedIds.size === 0}
-            >
-              取消选中
-            </button>
-            <button
-              type="button"
-              className="admin-btn admin-videos-bulk-actions__btn"
+              isDisabled={selectedIds.size === 0}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              className="admin-videos-bulk-actions__btn"
+              label="批量删除"
               onClick={handleBatchDelete}
-              disabled={selectedIds.size === 0}
-            >
-              批量删除
-            </button>
+              isDisabled={selectedIds.size === 0}
+            />
           </div>
         </div>
       )}
@@ -1011,30 +1013,26 @@ function CurrentVideosTab({
         }}
         footer={
           <>
-            <button
-              type="button"
-              className="admin-btn"
-              disabled={deleting}
+            <Button
+              variant="secondary"
+              label="取消"
+              isDisabled={deleting}
               onClick={() => setDeletePreview(null)}
-            >
-              取消
-            </button>
-            <button
-              type="button"
-              className="admin-btn"
-              disabled={deleting}
+            />
+            <Button
+              variant="secondary"
+              label={deletingAction === "current" ? "删除中..." : "仅删除当前文件"}
+              isLoading={deletingAction === "current"}
+              isDisabled={deleting}
               onClick={() => void confirmDeleteVideoWithChoice(false)}
-            >
-              {deletingAction === "current" ? "删除中..." : "仅删除当前文件"}
-            </button>
-            <button
-              type="button"
-              className="admin-btn is-danger"
-              disabled={deleting}
+            />
+            <Button
+              variant="destructive"
+              label={deletingAction === "all" ? "删除中..." : "删除全部重复文件"}
+              isLoading={deletingAction === "all"}
+              isDisabled={deleting}
               onClick={() => void confirmDeleteVideoWithChoice(true)}
-            >
-              {deletingAction === "all" ? "删除中..." : "删除全部重复文件"}
-            </button>
+            />
           </>
         }
       >
@@ -1061,34 +1059,34 @@ function CurrentVideosTab({
         }}
         footer={
           <>
-            <button
-              type="button"
-              className="admin-btn"
-              disabled={batchDeleting}
+            <Button
+              variant="secondary"
+              label="取消"
+              isDisabled={batchDeleting}
               onClick={() => setBatchDeleteChoice(null)}
-            >
-              取消
-            </button>
-            <button
-              type="button"
-              className="admin-btn"
-              disabled={batchDeleting}
+            />
+            <Button
+              variant="secondary"
+              label={
+                batchDeletePendingAction === "current"
+                  ? batchDeletingButtonLabel(batchDeleteProgress)
+                  : "仅删除选中文件"
+              }
+              isLoading={batchDeletePendingAction === "current"}
+              isDisabled={batchDeleting}
               onClick={() => void confirmBatchDeleteWithChoice(false)}
-            >
-              {batchDeletePendingAction === "current"
-                ? batchDeletingButtonLabel(batchDeleteProgress)
-                : "仅删除选中文件"}
-            </button>
-            <button
-              type="button"
-              className="admin-btn is-danger"
-              disabled={batchDeleting}
+            />
+            <Button
+              variant="destructive"
+              label={
+                batchDeletePendingAction === "all"
+                  ? batchDeletingButtonLabel(batchDeleteProgress)
+                  : "删除全部重复文件"
+              }
+              isLoading={batchDeletePendingAction === "all"}
+              isDisabled={batchDeleting}
               onClick={() => void confirmBatchDeleteWithChoice(true)}
-            >
-              {batchDeletePendingAction === "all"
-                ? batchDeletingButtonLabel(batchDeleteProgress)
-                : "删除全部重复文件"}
-            </button>
+            />
           </>
         }
       >
@@ -1106,9 +1104,7 @@ function CurrentVideosTab({
         className="admin-modal--delete-confirm admin-modal--video-delete-preview"
         onClose={() => setBatchDeleteReport(null)}
         footer={
-          <button type="button" className="admin-btn" onClick={() => setBatchDeleteReport(null)}>
-            知道了
-          </button>
+          <Button variant="secondary" label="知道了" onClick={() => setBatchDeleteReport(null)} />
         }
       >
         {batchDeleteReport && (
@@ -1149,7 +1145,7 @@ function DeletionSourceList({
           </span>
           <span className="admin-delete-preview__meta">
             <span>{driveNames.get(source.driveId) ?? source.driveId}</span>
-            {index === 0 && <span className="admin-delete-preview__badge">当前文件</span>}
+            {index === 0 && <Badge variant="info" label="当前文件" />}
           </span>
         </li>
       ))}
@@ -1410,15 +1406,16 @@ function BlacklistTab({
           <div
             className="admin-videos-filter__actions admin-blacklist-source-delete"
           >
-            <button
-              type="button"
-              className="admin-btn admin-videos-filter__batch admin-videos-filter__search-action admin-blacklist-source-delete__button"
-              disabled={sourceDeleteStatus?.running || pendingSourceDeletes <= 0}
+            <Button
+              variant="secondary"
+              size="sm"
+              className="admin-videos-filter__batch admin-videos-filter__search-action admin-blacklist-source-delete__button"
+              icon={<Trash2 size={15} aria-hidden="true" />}
+              label={sourceDeleteStatus?.running ? "删除中" : "删除全部"}
+              isLoading={!!sourceDeleteStatus?.running}
+              isDisabled={sourceDeleteStatus?.running || pendingSourceDeletes <= 0}
               onClick={() => setSourceDeleteOpen(true)}
-            >
-              <Trash2 size={15} aria-hidden="true" />
-              {sourceDeleteStatus?.running ? "删除中" : "删除全部"}
-            </button>
+            />
           </div>
         )}
         {hasBlacklistActions && sourceDeleteStatus?.running && (
@@ -1435,30 +1432,30 @@ function BlacklistTab({
         >
           <div className="admin-videos-bulk-actions">
             <span className="admin-videos-bulk-actions__count">已选择 {selectedIds.size} 项</span>
-            <button
-              type="button"
-              className="admin-btn admin-videos-bulk-actions__btn"
+            <Button
+              variant="secondary"
+              size="sm"
+              className="admin-videos-bulk-actions__btn"
+              label="全选本页"
               onClick={selectPageBlacklist}
-              disabled={listQueryPending || sourceDeleteRunning || selectableItems.length === 0 || allPageSelected}
-            >
-              全选本页
-            </button>
-            <button
-              type="button"
-              className="admin-btn admin-videos-bulk-actions__btn"
+              isDisabled={listQueryPending || sourceDeleteRunning || selectableItems.length === 0 || allPageSelected}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              className="admin-videos-bulk-actions__btn"
+              label="取消选中"
               onClick={() => setSelectedIds(new Set())}
-              disabled={selectedIds.size === 0}
-            >
-              取消选中
-            </button>
-            <button
-              type="button"
-              className="admin-btn admin-videos-bulk-actions__btn"
+              isDisabled={selectedIds.size === 0}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              className="admin-videos-bulk-actions__btn"
+              label="批量删除"
               onClick={() => setBatchSourceDeleteOpen(true)}
-              disabled={sourceDeleteRunning || selectedIds.size === 0}
-            >
-              批量删除
-            </button>
+              isDisabled={sourceDeleteRunning || selectedIds.size === 0}
+            />
           </div>
         </div>
       )}
@@ -1490,33 +1487,23 @@ function BlacklistTab({
                 return (
                 <tr key={v.id}>
                   <td className="admin-blacklist-select-cell">
-                    <label
-                      className={`admin-video-card__select admin-blacklist-row-select${selectionDisabled ? " is-disabled" : ""}`}
-                      title={selectionDisabled ? "当前不可选择" : isSelected ? "取消选择" : "选择视频"}
-                    >
-                      <input
-                        className="admin-video-card__select-input"
-                        type="checkbox"
-                        checked={isSelected}
-                        disabled={selectionDisabled}
-                        onChange={() => toggleSelect(v)}
-                        aria-label={isSelected ? `取消选择「${selectionLabel}」` : `选择「${selectionLabel}」`}
-                      />
-                      <span
-                        className={`admin-video-card__select-box${isSelected ? " is-checked" : ""}`}
-                        aria-hidden="true"
-                      >
-                        {isSelected && <Check size={12} />}
-                      </span>
-                    </label>
+                    <CheckboxInput
+                      size="sm"
+                      className="admin-blacklist-row-select"
+                      label={isSelected ? `取消选择「${selectionLabel}」` : `选择「${selectionLabel}」`}
+                      isLabelHidden
+                      value={isSelected}
+                      isDisabled={selectionDisabled}
+                      onChange={() => toggleSelect(v)}
+                    />
                   </td>
                   <td data-label="文件名">
                     <div className="admin-blacklist-filecell">
                       <span className="admin-blacklist-filename" title={v.fileName || undefined}>{v.fileName || <span className="admin-text-faint">（无文件名）</span>}</span>
                       {v.sourceDeleted ? (
-                        <span className="admin-blacklist-reason-pill">源文件已删</span>
+                        <Badge variant="neutral" label="源文件已删" />
                       ) : v.reason === "blacklisted_content" ? (
-                        <span className="admin-blacklist-reason-pill">同内容拦截</span>
+                        <Badge variant="warning" label="同内容拦截" />
                       ) : null}
                     </div>
                   </td>
@@ -1526,15 +1513,14 @@ function BlacklistTab({
                   <td className="is-actions" data-label="操作">
                     <div className="admin-blacklist-actions">
                       {v.restorePolicy !== "none" ? (
-                        <button
-                          type="button"
-                          className="admin-btn"
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          label="取消拉黑"
                           onClick={() => setRemoveTarget(v)}
-                          disabled={sourceDeleteRunning}
-                          title={sourceDeleteRunning ? "源文件删除任务运行中" : "取消拉黑"}
-                        >
-                          取消拉黑
-                        </button>
+                          isDisabled={sourceDeleteRunning}
+                          tooltip={sourceDeleteRunning ? "源文件删除任务运行中" : "取消拉黑"}
+                        />
                       ) : (
                         <span className="admin-blacklist-unavailable">
                           不可恢复
@@ -1658,73 +1644,55 @@ function AdvancedVideoFilters({
         <fieldset className="admin-video-advanced-range">
           <legend>入库时间</legend>
           <div className="admin-video-advanced-range__inputs is-date-range">
-            <label>
-              {!value.createdFrom && (
-                <span className="admin-video-advanced-range__placeholder" aria-hidden="true">
-                  年/月/日
-                </span>
-              )}
-              <input
-                type="date"
-                className={!value.createdFrom ? "is-empty" : undefined}
-                aria-label="入库开始日期"
-                value={value.createdFrom}
-                max={earlierDateInputValue(value.createdTo, today)}
-                onClick={(event) => openNativeDatePicker(event.currentTarget)}
-                onChange={(event) => updateField("createdFrom", event.target.value)}
-              />
-            </label>
+            <DateInput
+              size="sm"
+              label="入库开始日期"
+              isLabelHidden
+              value={(value.createdFrom || undefined) as ISODateString | undefined}
+              max={earlierDateInputValue(value.createdTo, today) as ISODateString}
+              placeholder="年/月/日"
+              width="100%"
+              onChange={(next) => updateField("createdFrom", next ?? "")}
+            />
             <span className="admin-video-advanced-range__separator">至</span>
-            <label>
-              {!value.createdTo && (
-                <span className="admin-video-advanced-range__placeholder" aria-hidden="true">
-                  年/月/日
-                </span>
-              )}
-              <input
-                type="date"
-                className={!value.createdTo ? "is-empty" : undefined}
-                aria-label="入库截止日期"
-                value={value.createdTo}
-                min={value.createdFrom || undefined}
-                max={today}
-                onClick={(event) => openNativeDatePicker(event.currentTarget)}
-                onChange={(event) => updateField("createdTo", event.target.value)}
-              />
-            </label>
+            <DateInput
+              size="sm"
+              label="入库截止日期"
+              isLabelHidden
+              value={(value.createdTo || undefined) as ISODateString | undefined}
+              min={(value.createdFrom || undefined) as ISODateString | undefined}
+              max={today as ISODateString}
+              placeholder="年/月/日"
+              width="100%"
+              onChange={(next) => updateField("createdTo", next ?? "")}
+            />
           </div>
         </fieldset>
 
         <fieldset className="admin-video-advanced-range">
           <legend>视频时长(分钟)</legend>
           <div className="admin-video-advanced-range__inputs is-duration-range">
-            <label>
-              <input
-                type="number"
-                aria-label="视频最短时长（分钟）"
-                min={1}
-                max={525600}
-                step={1}
-                inputMode="numeric"
-                placeholder="不限"
-                value={value.durationMinMinutes}
-                onChange={(event) => updateField("durationMinMinutes", event.target.value)}
-              />
-            </label>
+            <TextInput
+              size="sm"
+              label="视频最短时长（分钟）"
+              isLabelHidden
+              inputMode="numeric"
+              placeholder="不限"
+              value={value.durationMinMinutes}
+              width="100%"
+              onChange={(next) => updateField("durationMinMinutes", next)}
+            />
             <span className="admin-video-advanced-range__separator">至</span>
-            <label>
-              <input
-                type="number"
-                aria-label="视频最长时长（分钟）"
-                min={value.durationMinMinutes || 1}
-                max={525600}
-                step={1}
-                inputMode="numeric"
-                placeholder="不限"
-                value={value.durationMaxMinutes}
-                onChange={(event) => updateField("durationMaxMinutes", event.target.value)}
-              />
-            </label>
+            <TextInput
+              size="sm"
+              label="视频最长时长（分钟）"
+              isLabelHidden
+              inputMode="numeric"
+              placeholder="不限"
+              value={value.durationMaxMinutes}
+              width="100%"
+              onChange={(next) => updateField("durationMaxMinutes", next)}
+            />
           </div>
         </fieldset>
       </div>
@@ -1747,7 +1715,6 @@ function SearchBox({
       value={keyword}
       onSearch={onSearch}
       loading={loading}
-      variant="uiverse"
       placeholder=""
     />
   );
@@ -1756,11 +1723,20 @@ function SearchBox({
 function ErrorState({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="admin-error-state">
-      <strong>加载失败</strong>
-      <span>{message}</span>
-      <button type="button" className="admin-btn" onClick={onRetry}>
-        <RefreshCw size={13} /> 重试
-      </button>
+      <Banner
+        status="error"
+        title="加载失败"
+        description={message}
+        endContent={
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RefreshCw size={13} aria-hidden="true" />}
+            label="重试"
+            onClick={onRetry}
+          />
+        }
+      />
     </div>
   );
 }
@@ -1774,10 +1750,12 @@ function VideoCardGridLoadingState() {
       aria-busy="true"
     >
       {Array.from({ length: CURRENT_VIDEO_SKELETON_CARD_COUNT }, (_, index) => (
-        <div
+        <Skeleton
           key={index}
-          className="admin-video-card-skeleton admin-card-skeleton-surface"
-          aria-hidden="true"
+          className="admin-video-card-skeleton"
+          height={180}
+          radius={3}
+          index={index}
         />
       ))}
     </div>
@@ -1798,12 +1776,14 @@ function DeleteSourceOption({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <label className="admin-delete-source-option">
-      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
-      <span>
-        <strong>同时删除视频源文件</strong>
-      </span>
-    </label>
+    <div className="admin-delete-source-option">
+      <CheckboxInput
+        label="同时删除视频源文件"
+        value={checked}
+        isDisabled={disabled}
+        onChange={onChange}
+      />
+    </div>
   );
 }
 
@@ -1819,16 +1799,16 @@ function VideoDeleteIconButton({
   disabled?: boolean;
 }) {
   return (
-    <button
-      type="button"
-      className="admin-btn admin-video-action-icon-button is-danger"
+    <IconButton
+      variant="destructive"
+      size="sm"
+      className="admin-video-action-icon-button"
       onClick={onClick}
-      disabled={disabled}
-      title={title}
-      aria-label={ariaLabel}
-    >
-      <Trash2 size={15} aria-hidden="true" />
-    </button>
+      isDisabled={disabled}
+      tooltip={title}
+      label={ariaLabel}
+      icon={<Trash2 size={15} aria-hidden="true" />}
+    />
   );
 }
 
@@ -1868,36 +1848,28 @@ function CurrentVideoCard({
 
       <footer className="admin-video-card__actions">
         <div className="admin-video-card__utility-actions">
-          <button
-            type="button"
-            className="admin-btn admin-video-action-icon-button"
+          <IconButton
+            variant="ghost"
+            size="sm"
+            className="admin-video-action-icon-button"
             onClick={onEdit}
-            title="编辑视频"
-            aria-label="编辑视频"
-          >
-            <Edit size={15} />
-          </button>
+            tooltip="编辑视频"
+            label="编辑视频"
+            icon={<Edit size={15} aria-hidden="true" />}
+          />
           <VideoDeleteIconButton
             onClick={onDelete}
             title="删除视频"
             ariaLabel="删除视频"
           />
         </div>
-        <label className="admin-video-card__select" title={selected ? "取消选择" : "选择视频"}>
-          <input
-            className="admin-video-card__select-input"
-            type="checkbox"
-            checked={selected}
-            onChange={onToggleSelect}
-            aria-label={selected ? `取消选择「${video.title}」` : `选择「${video.title}」`}
-          />
-          <span
-            className={`admin-video-card__select-box${selected ? " is-checked" : ""}`}
-            aria-hidden="true"
-          >
-            {selected && <Check size={12} />}
-          </span>
-        </label>
+        <CheckboxInput
+          size="sm"
+          label={selected ? `取消选择「${video.title}」` : `选择「${video.title}」`}
+          isLabelHidden
+          value={selected}
+          onChange={onToggleSelect}
+        />
       </footer>
     </article>
   );
@@ -1942,12 +1914,12 @@ function VideoTitleCell({ video: v }: { video: api.AdminVideo }) {
 }
 
 function PreviewStatus({ s }: { s: string }) {
-  if (s === REGEN_PREVIEW_STATUS) return <span className="admin-status is-generating">生成中</span>;
-  if (s === "ready") return <span className="admin-status is-ok">就绪</span>;
-  if (s === "failed") return <span className="admin-status is-error">失败</span>;
-  if (s === "disabled") return <span className="admin-status">已关闭</span>;
-  if (s === "skipped") return <span className="admin-status">跳过</span>;
-  return <span className="admin-status is-pending">待生成</span>;
+  if (s === REGEN_PREVIEW_STATUS) return <Badge variant="info" label="生成中" />;
+  if (s === "ready") return <Badge variant="success" label="就绪" />;
+  if (s === "failed") return <Badge variant="error" label="失败" />;
+  if (s === "disabled") return <Badge variant="neutral" label="已关闭" />;
+  if (s === "skipped") return <Badge variant="neutral" label="跳过" />;
+  return <Badge variant="warning" label="待生成" />;
 }
 
 function VideoFileMetaPills({ video }: { video: api.AdminVideo }) {
@@ -2011,7 +1983,6 @@ function EditVideoModal({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const idPrefix = useId();
   const [author, setAuthor] = useState(video.author ?? "");
   const [selectedTags, setSelectedTags] = useState(video.tags ?? []);
   const [saving, setSaving] = useState(false);
@@ -2057,25 +2028,28 @@ function EditVideoModal({
       open
       title="编辑视频"
       ariaLabel="编辑视频"
+      size="lg"
       className="admin-modal--video-edit"
       onClose={onClose}
       footer={
         <>
-          <Link
-            className="admin-btn admin-video-edit-view-link"
-            to={`/video/${encodeURIComponent(video.id)}`}
+          <Button
+            variant="ghost"
+            className="admin-video-edit-view-link"
+            href={`/video/${encodeURIComponent(video.id)}`}
             target="_blank"
             rel="noreferrer"
-          >
-            查看视频播放页
-          </Link>
+            label="查看视频播放页"
+          />
           <div className="admin-video-edit-footer-actions">
-            <button type="button" className="admin-btn" onClick={onClose}>
-              取消
-            </button>
-            <button type="button" className="admin-btn is-primary" onClick={handleSave} disabled={saving}>
-              {saving ? "保存中..." : "保存"}
-            </button>
+            <Button variant="secondary" label="取消" onClick={onClose} />
+            <Button
+              variant="primary"
+              label={saving ? "保存中..." : "保存"}
+              isLoading={saving}
+              isDisabled={saving}
+              onClick={handleSave}
+            />
           </div>
         </>
       }
@@ -2084,20 +2058,15 @@ function EditVideoModal({
         <section className="admin-video-edit-section">
           <h3>基本信息</h3>
           <div className="admin-video-edit-basics">
-            <div className="admin-form__row">
-              <label htmlFor={`${idPrefix}-video-title`}>标题</label>
-              <input id={`${idPrefix}-video-title`} value={video.title} readOnly aria-readonly="true" />
-            </div>
-            <div className="admin-form__row">
-              <label htmlFor={`${idPrefix}-video-author`}>作者</label>
-              <input
-                id={`${idPrefix}-video-author`}
-                value={author}
-                placeholder="可留空"
-                disabled={saving}
-                onChange={(e) => setAuthor(e.target.value)}
-              />
-            </div>
+            <TextInput label="标题" value={video.title} isReadOnly width="100%" />
+            <TextInput
+              label="作者"
+              value={author}
+              placeholder="可留空"
+              isDisabled={saving}
+              width="100%"
+              onChange={setAuthor}
+            />
           </div>
         </section>
 
@@ -2105,14 +2074,14 @@ function EditVideoModal({
           <h3>标签</h3>
           <div className="admin-tag-picker admin-video-tag-picker">
             {availableTags.map((tag) => (
-              <label key={tag.id} className="admin-check admin-video-tag-option">
-                <input
-                  type="checkbox"
-                  checked={selectedTags.includes(tag.label)}
+              <div key={tag.id} className="admin-video-tag-option">
+                <CheckboxInput
+                  size="sm"
+                  label={tag.label}
+                  value={selectedTags.includes(tag.label)}
                   onChange={() => setSelectedTags(toggleTag(selectedTags, tag.label))}
                 />
-                <span className="admin-video-tag-option__label" title={tag.label}>{tag.label}</span>
-              </label>
+              </div>
             ))}
           </div>
         </section>
@@ -2132,14 +2101,15 @@ function EditVideoModal({
               <dt>预览视频</dt>
               <dd className="admin-video-preview-actions">
                 <PreviewStatus s={previewGenerating ? REGEN_PREVIEW_STATUS : video.previewStatus} />
-                <button
-                  type="button"
-                  className="admin-btn admin-video-preview-button"
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="admin-video-preview-button"
                   onClick={handleRegenPreview}
-                  disabled={saving || previewBusy}
-                >
-                  {previewBusy ? "生成中..." : "重新生成预览"}
-                </button>
+                  isLoading={previewBusy}
+                  isDisabled={saving || previewBusy}
+                  label={previewBusy ? "生成中..." : "重新生成预览"}
+                />
               </dd>
             </div>
           </dl>
@@ -2207,15 +2177,6 @@ function localDateInputValue(date: Date): string {
 
 function numberRangeIsReversed(min: string, max: string): boolean {
   return !!min && !!max && Number(min) > Number(max);
-}
-
-function openNativeDatePicker(input: HTMLInputElement) {
-  if (typeof input.showPicker !== "function") return;
-  try {
-    input.showPicker();
-  } catch {
-    // Some browsers expose showPicker but restrict when it may be called.
-  }
 }
 
 function toggleTag(tags: string[], label: string): string[] {

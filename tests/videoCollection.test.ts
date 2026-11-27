@@ -101,7 +101,7 @@ test("desktop recommendation rail always uses tabs while mobile keeps its headin
   );
   assert.match(
     railSource,
-    /className="content-tabs vd-rail__tabs"[\s\S]*?role="tablist"[\s\S]*?>\s*推荐视频\s*<[\s\S]*?>\s*相关合集\s*</
+    /className="content-tabs vd-rail__tabs"[\s\S]*?role="tablist"[\s\S]*?label="推荐视频"[\s\S]*?label="相关合集"/
   );
   assert.doesNotMatch(
     railSource,
@@ -113,11 +113,11 @@ test("desktop recommendation rail always uses tabs while mobile keeps its headin
   );
   assert.match(
     railSource,
-    /className="content-tabs__tab vd-rail__tab"[\s\S]*?aria-selected=\{activeView === "recommended"\}/
+    /<TabList[\s\S]*?value=\{activeView\}[\s\S]*?onChange=\{\(next\) => selectView\(next as RailView\)\}/
   );
   assert.match(
     railSource,
-    /className="content-tabs__tab vd-rail__tab"[\s\S]*?aria-selected=\{showCollection\}[\s\S]*?disabled=\{!hasCollection\}/
+    /value="collection"[\s\S]*?aria-disabled=\{!hasCollection \|\| undefined\}/
   );
   assert.doesNotMatch(stylesSource, /\.vd-rail__tab\[aria-selected="true"\]/);
   assert.match(
@@ -521,7 +521,7 @@ test("collection view counts use the shared eye icon", () => {
 });
 
 test("collection sheet uses a compact header without shrinking the close hit target", () => {
-  assert.match(componentSource, /<X size=\{18\} strokeWidth=\{2\} \/>/);
+  assert.match(componentSource, /<IconButton[\s\S]*?className="vd-collection-sheet__close"[\s\S]*?icon=\{<X size=\{18\} strokeWidth=\{2\} aria-hidden="true" \/>\}/);
   assert.match(
     stylesSource,
     /\.vd-collection-sheet__head\s*\{[\s\S]*?min-height:\s*56px;/

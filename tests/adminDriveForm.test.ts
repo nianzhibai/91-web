@@ -154,19 +154,13 @@ test("crawler upload target uses explicit local-save option instead of auto targ
   assert.doesNotMatch(combinedSource, /较早的视频会上传到该云盘根目录下/);
 });
 
-test("crawler upload target select uses an aligned custom arrow", () => {
-  assert.match(crawlerUploadTargetSource, /className="admin-form-select-wrap"/);
-  assert.match(crawlerUploadTargetSource, /className="admin-form-select"/);
-  assert.match(crawlerUploadTargetSource, /className="admin-form-select__icon"/);
-  assert.match(adminCss, /\.admin-form__row \.admin-form-select\s*\{[^}]*appearance\s*:\s*none/s);
-  assert.match(
-    adminCss,
-    /\.admin-form-select__icon\s*\{[^}]*top\s*:\s*50%[^}]*right\s*:\s*12px[^}]*transform\s*:\s*translateY\(-50%\)/s
-  );
+test("crawler upload target select uses Astryx Selector", () => {
+  assert.match(crawlerUploadTargetSource, /import \{ Selector \} from "@astryxdesign\/core\/Selector";/);
+  assert.match(crawlerUploadTargetSource, /<Selector[\s\S]*?label="视频上传目标"/);
 });
 
 test("drive form labels the optional root directory and hides it for localstorage", () => {
-  assert.match(driveFormSource, /<label[^>]*>\{rootDirectoryLabel\(form\.kind\)\}<\/label>/);
+  assert.match(driveFormSource, /label=\{rootDirectoryLabel\(form\.kind\)\}/);
   assert.match(driveFormSource, /placeholder=\{rootIdPlaceholder\(form\.kind\)\}/);
   assert.match(constantsSource, /kind === "webdav" \? "WebDAV根目录\(可选\)" : "自定义网盘根目录\(可选\)"/);
   assert.match(constantsSource, /if \(kind === "webdav"\) return "可填写目录路径，留空表示根目录"/);
@@ -239,10 +233,8 @@ test("googledrive keeps custom OAuth and offers an optional web playback cookie"
   assert.doesNotMatch(fields, /OpenList 在线 API|api\.oplist\.org/);
   assert.doesNotMatch(fields, /key: "api_url_address"/);
   assert.doesNotMatch(constantsSource, /请参考OpenList文档中关于谷歌云盘的配置方法。/);
-  assert.match(driveFormSource, /<select/);
+  assert.match(driveFormSource, /<Selector/);
   assert.match(driveFormSource, /value=\{form\.creds\[f\.key\] \?\? f\.defaultValue \?\? ""\}/);
-  assert.match(driveFormSource, /className="admin-form-select"/);
-  assert.match(driveFormSource, /ChevronDown/);
   assert.doesNotMatch(drivesPageSource, /googleDriveUseOnlineAPI|googleDriveOpenListApiUrl/);
   assert.doesNotMatch(apiSource, /googleDriveUseOnlineAPI|googleDriveOpenListApiUrl/);
   assert.doesNotMatch(fields, /key: "access_token"/);
@@ -477,7 +469,7 @@ test("drive form required fields use save-time prompts instead of label stars", 
   assert.doesNotMatch(driveFormSource, /nameError|onNameBlur|is-invalid|aria-invalid|aria-describedby|请填写网盘名称/);
   assert.doesNotMatch(drivesPageSource, /nameTouched|setNameTouched|nameError|onNameBlur|请填名称和类型/);
   assert.doesNotMatch(drivesPageSource, /disabled=\{saving \|\| nameMissing\}/);
-  assert.match(drivesPageSource, /disabled=\{saving\}/);
+  assert.match(drivesPageSource, /isDisabled=\{saving\}/);
   assert.match(drivesPageSource, /if \(!form\.kind\) \{[\s\S]*show\("请选择网盘类型", "error"\)/);
   assert.match(drivesPageSource, /if \(!name\) \{[\s\S]*show\("请填写网盘名称", "error"\)/);
   assert.match(
@@ -517,7 +509,7 @@ test("crawler management is a separate admin section", () => {
   assert.doesNotMatch(crawlerPageSource, /<Plus size=\{1[34]\}/);
   assert.match(
     crawlerPageSource,
-    /className="admin-btn admin-create-fab"\s*onClick=\{\(\) => setEditorTarget\(null\)\}\s*>\s*<Plus size="1em" aria-hidden="true" \/>\s*添加爬虫/
+    /className="admin-create-fab"[\s\S]*?<Plus size=\{16\} aria-hidden="true" \/>[\s\S]*?label="添加爬虫"[\s\S]*?onClick=\{\(\) => setEditorTarget\(null\)\}/
   );
   assert.doesNotMatch(crawlerPageSource, /admin-crawler-page-actions|<header className="admin-page__header">/);
   assert.match(crawlerPageSource, /useAdminFloatingActionSpace<HTMLElement>\(\)/);
@@ -609,7 +601,7 @@ test("crawler management is a separate admin section", () => {
   assert.match(crawlerDeleteModal, /正在运行的任务将先自动停止/);
   assert.match(crawlerDeleteModal, /本地保留的视频、封面、预览和抓取文件将一并删除/);
   assert.match(crawlerDeleteModal, /已迁移到网盘的视频不受影响/);
-  assert.match(confirmModalSource, /plainConfirm \? "" : danger \? " is-danger" : " is-primary"/);
+  assert.match(confirmModalSource, /plainConfirm[\s\S]*?"secondary"[\s\S]*?danger[\s\S]*?"destructive"[\s\S]*?"primary"/);
   assert.match(confirmModalSource, /hideIcon \? " has-no-icon" : ""/);
   assert.match(adminCss, /\.admin-confirm\.has-no-icon\s*\{[^}]*grid-template-columns\s*:\s*minmax\(0,\s*1fr\)/s);
   assert.doesNotMatch(crawlerPageSource, /window\.confirm/);
@@ -626,12 +618,12 @@ test("crawler management is a separate admin section", () => {
   assert.match(crawlerPageSource, /api\.importCrawlerScriptURL/);
   assert.match(crawlerPageSource, /api\.testCrawlerScript/);
   assert.match(crawlerPageSource, /type="file"/);
-  assert.match(crawlerPageSource, /onClick=\{importURL\} disabled=\{busy \|\| !scriptURL\.trim\(\)\}/);
-  assert.match(crawlerPageSource, /<label htmlFor="crawler-proxy">抓取代理<\/label>/);
-  assert.match(crawlerPageSource, /<label htmlFor="crawler-upload-proxy">上传代理<\/label>/);
+  assert.match(crawlerPageSource, /isDisabled=\{busy \|\| !scriptURL\.trim\(\)\}[\s\S]*?onClick=\{importURL\}/);
+  assert.match(crawlerPageSource, /id="crawler-proxy"[\s\S]*?label="抓取代理"/);
+  assert.match(crawlerPageSource, /id="crawler-upload-proxy"[\s\S]*?label="上传代理"/);
   assert.match(crawlerPageSource, /uploadProxy: form\.uploadProxy\.trim\(\)/);
   assert.doesNotMatch(crawlerPageSource, /LinkIcon/);
-  assert.match(crawlerPageSource, /<label htmlFor="crawler-script-url">脚本链接<\/label>/);
+  assert.match(crawlerPageSource, /id="crawler-script-url"[\s\S]*?label="脚本链接"/);
   assert.match(crawlerPageSource, /爬虫脚本/);
   assert.doesNotMatch(crawlerPageSource, /脚本来源/);
   assert.match(crawlerPageSource, /测试脚本/);
@@ -662,8 +654,8 @@ test("crawler management is a separate admin section", () => {
   assert.doesNotMatch(crawlerPageSource, /<Pencil size=\{13\} \/>\s*编辑/);
   assert.doesNotMatch(crawlerPageSource, /aria-pressed=\{crawler\.teaserEnabled\}/);
   assert.doesNotMatch(crawlerPageSource, /crawlerUploadBlockedReason/);
-  assert.match(crawlerRowSource, /onClick=\{onRun\}>/);
-  assert.match(crawlerRowSource, /onClick=\{onUpload\}>/);
+  assert.match(crawlerRowSource, /onClick=\{onRun\}/);
+  assert.match(crawlerRowSource, /onClick=\{onUpload\}/);
   assert.doesNotMatch(crawlerPageSource, /crawlerStatusLabel/);
   assert.match(crawlerPageSource, /\{ label: "累计上传", value: crawler\.migratedVideoCount \?\? 0 \}/);
   assert.match(crawlerPageSource, /\{ label: "本地保留", value: crawler\.localVideoCount \?\? 0 \}/);
@@ -735,12 +727,15 @@ test("admin layout and its stylesheet load as one lazy route chunk", () => {
     loginPageSource,
     /import "@\/styles\/admin-controls\.css";\s*import "@\/styles\/login\.css";/
   );
-  for (const selector of ["admin-form", "admin-password-input", "admin-btn"]) {
+  for (const selector of ["admin-form", "admin-password-input"]) {
     const baseRule = new RegExp(`^\\.${selector}\\s*\\{`, "m");
     assert.match(adminControlsCss, baseRule);
     assert.doesNotMatch(adminCss, baseRule);
     assert.doesNotMatch(loginCss, baseRule);
   }
+  assert.doesNotMatch(adminControlsCss, /\.admin-btn\b/);
+  assert.doesNotMatch(adminCss, /\.admin-btn\b/);
+  assert.doesNotMatch(loginCss, /\.admin-btn\b/);
   // Admin skeletons load lazily with the layout instead of joining the entry chunk.
   assert.doesNotMatch(appSource, /^import .*PageLoading/m);
   assert.match(appSource, /const loadDrivesPageLoading = \(\) => import\("@\/admin\/DrivesPageLoading"\);/);
@@ -827,18 +822,18 @@ test("drive list actions use ordinary text buttons in the requested positions", 
   );
   assert.match(
     drivesPageSource,
-    /className="admin-btn admin-create-fab"\s*onClick=\{openCreate\}\s*>\s*<Plus size="1em" aria-hidden="true" \/>\s*添加网盘/
+    /className="admin-create-fab"[\s\S]*?<Plus size=\{16\} aria-hidden="true" \/>[\s\S]*?label="添加网盘"[\s\S]*?onClick=\{openCreate\}/
   );
   assert.doesNotMatch(drivesPageSource, /className="admin-drive-footer-actions"/);
   assert.doesNotMatch(drivesPageSource, /PlayCircle/);
   assert.doesNotMatch(drivesPageSource, /<CircleStop size=\{14\}/);
   assert.match(
     drivesPageSource,
-    /className="admin-btn"\s+onClick=\{handleScanAll\}[\s\S]*?<Search size="1em" aria-hidden="true" \/>\s*\{scanAllButtonText\(maintenanceStatus, scanningAll\)\}/
+    /<Button[\s\S]*?onClick=\{handleScanAll\}[\s\S]*?icon=\{<Search size=\{14\} aria-hidden="true" \/>\}[\s\S]*?label=\{scanAllButtonText\(maintenanceStatus, scanningAll\)\}/
   );
   assert.match(
     drivesPageSource,
-    /className="admin-btn"\s+onClick=\{handleStopAllTasks\}[\s\S]*?<Ban size="1em" aria-hidden="true" \/>\s*\{stoppingAll \? "停止中\.\.\." : "停止所有任务"\}/
+    /<Button[\s\S]*?onClick=\{handleStopAllTasks\}[\s\S]*?icon=\{<Ban size=\{14\} aria-hidden="true" \/>\}[\s\S]*?label=\{stoppingAll \? "停止中\.\.\." : "停止所有任务"\}/
   );
   assert.match(
     drivesPageSource,
@@ -854,28 +849,16 @@ test("drive list actions use ordinary text buttons in the requested positions", 
   );
   assert.match(
     adminCss,
-    /\.admin-drive-list-actions \.admin-task-controls \.admin-btn\s*\{[^}]*padding-inline\s*:\s*var\(--space-4\)[^}]*border-radius\s*:\s*var\(--radius-pill\)[^}]*background\s*:\s*transparent/s
-  );
-  assert.match(
-    adminCss,
-    /\.admin-drive-list-actions \.admin-task-controls \.admin-btn:hover:not\(:disabled\)\s*\{[^}]*background\s*:\s*color-mix\(in srgb, var\(--text-default\) 8%, transparent\)[^}]*box-shadow\s*:\s*none/s
-  );
-  assert.match(
-    adminCss,
     /\.admin-create-fab\s*\{[^}]*position\s*:\s*fixed[^}]*right\s*:\s*var\(--space-7\)[^}]*bottom\s*:\s*var\(--space-5\)[^}]*width\s*:\s*fit-content[^}]*min-width\s*:\s*0[^}]*min-height\s*:\s*44px[^}]*box-shadow\s*:\s*var\(--shadow-lg\)/s
   );
   // The floating create action is the page's primary action.
   assert.match(
-    adminCss,
-    /\.admin-btn\.admin-create-fab\s*\{[^}]*background\s*:\s*var\(--accent\);[^}]*color\s*:\s*var\(--text-on-accent\)/s
+    drivesPageSource,
+    /<Button[\s\S]*?variant="primary"[\s\S]*?className="admin-create-fab"[\s\S]*?label="添加网盘"/
   );
   assert.match(
     adminCss,
-    /\.admin-btn\.admin-create-fab:hover:not\(:disabled\)\s*\{[^}]*background\s*:\s*var\(--accent-hover\)/s
-  );
-  assert.match(
-    adminCss,
-    /@media \(max-width: 640px\)\s*\{[\s\S]*?\.admin-drive-list-actions \.admin-btn\s*\{[^}]*background\s*:\s*transparent;[^}]*border-color\s*:\s*var\(--border-subtle\)/s
+    /@media \(max-width: 640px\)\s*\{[\s\S]*?\.admin-drive-list-actions \.admin-task-controls > button\s*\{[^}]*flex\s*:\s*1 1 130px/s
   );
   assert.match(
     adminCss,
@@ -948,7 +931,8 @@ test("drive management status pills omit the leading status dot", () => {
 
 test("drive dialogs share a bounded layout with a scrollable form body", () => {
   assert.match(drivesPageSource, /title=\{editingExistingDrive \? "编辑凭证" : "添加网盘"\}[\s\S]*?className="admin-modal--drive-form"/);
-  assert.match(adminCss, /\.admin-modal--drive-form\s*\{[^}]*max-height\s*:[^;]+;[^}]*overflow\s*:\s*hidden/s);
+  // The Dialog bounds the height; the inner modal only clips so the body can scroll.
+  assert.match(adminCss, /\.admin-modal--drive-form\s*\{[^}]*overflow\s*:\s*hidden/s);
   assert.match(adminCss, /\.admin-modal--drive-form \.admin-modal__body\s*\{[^}]*min-height\s*:\s*0;[^}]*overflow-y\s*:\s*auto/s);
 });
 
@@ -971,7 +955,10 @@ test("drive credential editor loads stored values on demand", () => {
     drivesPageSource,
     /async function openEdit\(d: api\.AdminDrive\)[\s\S]*?await api\.getDriveCredentials\(d\.id\)[\s\S]*?creds,/
   );
-  assert.match(drivesPageSource, /editingCredentialsId === d\.id \? \([\s\S]*?<Loader2 size=\{14\} className="admin-spin" \/>[\s\S]*?加载中[\s\S]*?编辑凭证/);
+  assert.match(
+    drivesPageSource,
+    /isLoading=\{editingCredentialsId === d\.id\}[\s\S]*?label=\{editingCredentialsId === d\.id \? "加载中" : "编辑凭证"\}/
+  );
 });
 
 test("drive detail actions use ordinary text buttons", () => {
@@ -982,23 +969,26 @@ test("drive detail actions use ordinary text buttons", () => {
 
   assert.match(
     drivesPageSource,
-    /className="admin-btn"\s+onClick=\{\(\) => handleRescan\(d\)\}/
+    /<Button[\s\S]*?variant="secondary"[\s\S]*?onClick=\{\(\) => handleRescan\(d\)\}/
   );
   assert.match(
     drivesPageSource,
-    /className="admin-btn"\s+onClick=\{\(\) => handleStopDriveTasks\(d\)\}/
+    /<Button[\s\S]*?variant="secondary"[\s\S]*?onClick=\{\(\) => handleStopDriveTasks\(d\)\}/
   );
   assert.match(
     drivesPageSource,
-    /className="admin-btn admin-detail-actions__credentials"\s+onClick=\{\(\) => openEdit\(d\)\}/
+    /className="admin-detail-actions__credentials"[\s\S]*?onClick=\{\(\) => openEdit\(d\)\}/
   );
   assert.match(
     drivesPageSource,
-    /className="admin-btn admin-detail-actions__danger"\s+onClick=\{\(\) => setDeleteTarget\(d\)\}/
+    /className="admin-detail-actions__danger"[\s\S]*?onClick=\{\(\) => setDeleteTarget\(d\)\}/
   );
   assert.match(drivesPageSource, /stoppingDriveId === d\.id \? "停止中\.\.\." : "停止任务"/);
-  assert.match(drivesPageSource, /editingCredentialsId === d\.id \? \([\s\S]*?<Loader2 size=\{14\} className="admin-spin" \/>[\s\S]*?加载中[\s\S]*?编辑凭证/);
-  assert.match(drivesPageSource, />\s*删除网盘\s*<\/button>/);
+  assert.match(
+    drivesPageSource,
+    /isLoading=\{editingCredentialsId === d\.id\}[\s\S]*?label=\{editingCredentialsId === d\.id \? "加载中" : "编辑凭证"\}/
+  );
+  assert.match(drivesPageSource, /label="删除网盘"/);
   assert.doesNotMatch(drivesPageSource, /编辑配置凭证/);
   assert.doesNotMatch(
     detailViewSource,
@@ -1026,7 +1016,7 @@ test("mobile drive detail actions use an explicit two-by-two grid", () => {
   );
   assert.match(
     drivesPageLoadingSource,
-    /className="admin-btn admin-detail-actions__credentials"[\s\S]*?>\s*编辑凭证\s*<\/button>/
+    /className="admin-detail-actions__credentials"[\s\S]*?label="编辑凭证"/
   );
 });
 
@@ -1038,12 +1028,12 @@ test("drive deletion uses ordinary styling and credential edits emphasize saving
 
   assert.match(deleteDriveModalSource, /const primaryText = deleting \? "删除中\.\.\." : "确认"/);
   assert.match(deleteDriveModalSource, /正在运行的任务将先自动停止，完全退出后再删除/);
-  assert.match(deleteDriveModalSource, /className="admin-btn"\s+onClick=\{onConfirm\}/);
+  assert.match(deleteDriveModalSource, /variant="secondary"[\s\S]*?label=\{primaryText\}[\s\S]*?onClick=\{onConfirm\}/);
   assert.doesNotMatch(deleteDriveModalSource, /Trash2|确认删除|is-danger/);
   assert.match(detailViewSource, /\{driveDialogs\}/);
   assert.match(
     drivesPageSource,
-    /className="admin-btn is-primary"\s+onClick=\{handleSave\}[\s\S]*?\{saving \? "保存中\.\.\." : editingExistingDrive \? "保存更改" : "保存"\}/
+    /variant="primary"[\s\S]*?label=\{saving \? "保存中\.\.\." : editingExistingDrive \? "保存更改" : "保存"\}[\s\S]*?onClick=\{handleSave\}/
   );
 });
 
@@ -1160,18 +1150,16 @@ test("drive discard confirmation matches delete confirmation modal styling", () 
   }
   assert.match(confirmModalSource, /admin-modal--confirm/);
   assert.match(confirmModalSource, /modalClassName \? ` \$\{modalClassName\}` : ""/);
-  assert.match(
+  // The Dialog draws the frame, so confirm modifiers carry no border or shadow of their own.
+  assert.doesNotMatch(
     adminCss,
-    /\.admin-modal--confirm,[\s\S]*?\.admin-modal--delete-confirm\s*\{[^}]*border\s*:\s*0;[^}]*box-shadow\s*:\s*none/s
+    /\.admin-modal--confirm,[\s\S]*?\.admin-modal--delete-confirm\s*\{[^}]*(?:border|box-shadow)\s*:/s
   );
   assert.match(
     adminCss,
     /\.admin-modal--confirm \.admin-modal__header,[\s\S]*?\.admin-modal--delete-confirm \.admin-modal__footer\s*\{[^}]*border\s*:\s*0/s
   );
-  assert.match(
-    adminCss,
-    /\.admin-modal--confirm \.admin-modal__header \.admin-btn,[\s\S]*?\.admin-modal--delete-confirm \.admin-modal__header \.admin-btn\s*\{[^}]*border-color\s*:\s*transparent;[^}]*box-shadow\s*:\s*none/s
-  );
+  assert.match(confirmModalSource, /size = "sm"/);
 });
 
 test("new drive type selection alone is not treated as unsaved config", () => {
@@ -1220,7 +1208,7 @@ test("drive generation actions are iconless and evenly distributed", () => {
   );
   assert.match(
     adminCss,
-    /\.admin-generation-actions \.admin-btn\s*\{[^}]*width\s*:\s*100%/s
+    /\.admin-generation-actions > button\s*\{[^}]*width\s*:\s*100%/s
   );
 });
 
@@ -1254,8 +1242,8 @@ test("drive skip directory tree uses persistent visibility icons without extra a
   );
   assert.match(skipDirsPanelSource, /aria-pressed=\{isSelected\}/);
   assert.match(skipDirsPanelSource, /onClick=\{\(\) => onToggle\(id\)\}/);
-  assert.match(skipDirsPanelSource, /aria-label=\{visibilityLabel\}/);
-  assert.match(skipDirsPanelSource, /title=\{ancestorSkipped \?/);
+  assert.match(skipDirsPanelSource, /label=\{visibilityLabel\}/);
+  assert.match(skipDirsPanelSource, /tooltip=\{ancestorSkipped \?/);
   assert.doesNotMatch(skipDirsPanelSource, /Trash2|Edit3|FolderPlus|onDoubleClick/);
   assert.match(
     adminCss,
@@ -1337,7 +1325,7 @@ test("drive cards label fingerprint count as video fingerprint count", () => {
 });
 
 test("drive generation parallelism offers a plain default and explains it in the tooltip", () => {
-  assert.match(driveComponentsSource, /<option value="0">默认<\/option>/);
+  assert.match(driveComponentsSource, /\{ value: "0", label: "默认" \}/);
   assert.match(driveComponentsSource, /title="同时生成资源的视频数；默认按来源类型（云盘 1，本地来源只受全局名额限制），立即生效"/);
   assert.doesNotMatch(driveComponentsSource, /LOCAL_GENERATION_KINDS/);
 });

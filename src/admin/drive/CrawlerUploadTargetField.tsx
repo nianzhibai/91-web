@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { ChevronDown } from "lucide-react";
+import { Selector } from "@astryxdesign/core/Selector";
 import { kindLabel } from "./constants";
 import * as api from "../api";
 
@@ -15,27 +15,25 @@ export function CrawlerUploadTargetField({
   disabled?: boolean;
 }) {
   const targetId = useId();
+  const options = [
+    { value: "", label: "本地保存，不上传" },
+    ...uploadTargets.map((d) => ({
+      value: d.id,
+      label: `${kindLabel[d.kind] ?? d.kind} · ${d.name || d.id}`,
+    })),
+  ];
 
   return (
     <div className="admin-form__row">
-      <label htmlFor={targetId}>视频上传目标</label>
-      <div className="admin-form-select-wrap">
-        <select
-          id={targetId}
-          className="admin-form-select"
-          value={value}
-          disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
-        >
-          <option value="">本地保存，不上传</option>
-          {uploadTargets.map((d) => (
-            <option key={d.id} value={d.id}>
-              {kindLabel[d.kind] ?? d.kind} · {d.name || d.id}
-            </option>
-          ))}
-        </select>
-        <ChevronDown size={15} className="admin-form-select__icon" aria-hidden="true" />
-      </div>
+      <Selector
+        id={targetId}
+        label="视频上传目标"
+        value={value}
+        isDisabled={disabled}
+        options={options}
+        width="100%"
+        onChange={onChange}
+      />
     </div>
   );
 }

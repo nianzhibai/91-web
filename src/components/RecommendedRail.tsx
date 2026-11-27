@@ -10,6 +10,8 @@ import {
 } from "react";
 import { Link, useLocation } from "react-router";
 import { Eye } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
 import type {
   VideoCollectionItem,
   VideoCollectionSummary,
@@ -128,8 +130,6 @@ export function RecommendedRail({
     { includePreview: true }
   );
   const tabGroupId = useId();
-  const recommendedTabRef = useRef<HTMLButtonElement | null>(null);
-  const collectionTabRef = useRef<HTMLButtonElement | null>(null);
   const collectionListRef = useRef<HTMLUListElement | null>(null);
   const currentCollectionItemRef = useRef<HTMLLIElement | null>(null);
   const location = useLocation();
@@ -215,23 +215,6 @@ export function RecommendedRail({
     setActiveView(nextView);
   }
 
-  function handleTabKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
-    if (!recommendationPanelAvailable) return;
-    let nextView: RailView | null = null;
-    if (event.key === "ArrowLeft" || event.key === "Home") {
-      nextView = "recommended";
-    } else if (event.key === "ArrowRight" || event.key === "End") {
-      nextView = "collection";
-    }
-    if (!nextView) return;
-    if (nextView === "collection" && !hasCollection) return;
-    event.preventDefault();
-    selectView(nextView);
-    const nextRef =
-      nextView === "recommended" ? recommendedTabRef : collectionTabRef;
-    nextRef.current?.focus();
-  }
-
   const showCollection = hasCollection && activeView === "collection";
   const recommendedItems = useMemo(
     () =>
@@ -273,41 +256,31 @@ export function RecommendedRail({
       }`}
       aria-label="视频推荐与相关合集"
     >
-      <div
-        className="content-tabs vd-rail__tabs"
-        role="tablist"
-        aria-label="视频列表"
-      >
-        <button
-          ref={recommendedTabRef}
-          id={recommendedTabId}
-          type="button"
-          className="content-tabs__tab vd-rail__tab"
-          role="tab"
-          aria-selected={activeView === "recommended"}
-          aria-controls={recommendedPanelId}
-          tabIndex={activeView === "recommended" ? 0 : -1}
-          disabled={!recommendationPanelAvailable}
-          onClick={() => selectView("recommended")}
-          onKeyDown={handleTabKeyDown}
+      <div className="content-tabs vd-rail__tabs">
+        <TabList
+          role="tablist"
+          size="sm"
+          aria-label="视频列表"
+          value={activeView}
+          onChange={(next) => selectView(next as RailView)}
         >
-          推荐视频
-        </button>
-        <button
-          ref={collectionTabRef}
-          id={collectionTabId}
-          type="button"
-          className="content-tabs__tab vd-rail__tab"
-          role="tab"
-          aria-selected={showCollection}
-          aria-controls={collectionPanelId}
-          tabIndex={showCollection ? 0 : -1}
-          disabled={!hasCollection}
-          onClick={() => selectView("collection")}
-          onKeyDown={handleTabKeyDown}
-        >
-          相关合集
-        </button>
+          <Tab
+            id={recommendedTabId}
+            value="recommended"
+            label="推荐视频"
+            panelId={recommendedPanelId}
+            aria-disabled={!recommendationPanelAvailable || undefined}
+            className="content-tabs__tab vd-rail__tab"
+          />
+          <Tab
+            id={collectionTabId}
+            value="collection"
+            label="相关合集"
+            panelId={collectionPanelId}
+            aria-disabled={!hasCollection || undefined}
+            className="content-tabs__tab vd-rail__tab"
+          />
+        </TabList>
       </div>
 
       <VideoRailMobileHeading />
@@ -325,9 +298,7 @@ export function RecommendedRail({
           <div className="vd-rail__state" role="alert">
             <span>{recommendationsError}</span>
             {onRetryRecommendations && (
-              <button type="button" onClick={onRetryRecommendations}>
-                重新加载
-              </button>
+              <Button variant="secondary" size="sm" label="重新加载" onClick={onRetryRecommendations} />
             )}
           </div>
         ) : (
@@ -348,9 +319,7 @@ export function RecommendedRail({
           ) : error && !data ? (
             <div className="vd-rail__state" role="alert">
               <span>{error}</span>
-              <button type="button" onClick={retry}>
-                重新加载
-              </button>
+              <Button variant="secondary" size="sm" label="重新加载" onClick={retry} />
             </div>
           ) : !data || data.items.length === 0 ? (
             <div className="vd-rail__state" role="status">

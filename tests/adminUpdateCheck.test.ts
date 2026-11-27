@@ -15,10 +15,10 @@ const adminCss = readFileSync(new URL("../src/styles/admin.css", import.meta.url
 
 test("home, theme, update, and logout are layout-level global actions", () => {
   assert.match(globalActionsSource, /role="toolbar"[\s\S]*?aria-label="后台全局操作"/);
-  assert.match(globalActionsSource, /<Link[\s\S]*?to="\/"[\s\S]*?title="返回主站"/);
-  assert.match(globalActionsSource, /title="主题外观"/);
-  assert.match(globalActionsSource, /title=\{checkingUpdate \? "正在检查更新" : "检查更新"\}/);
-  assert.match(globalActionsSource, /title=\{loggingOut \? "正在退出" : "退出登录"\}/);
+  assert.match(globalActionsSource, /href="\/"[\s\S]*?label="返回主站"/);
+  assert.match(globalActionsSource, /label="主题外观"/);
+  assert.match(globalActionsSource, /label=\{checkingUpdate \? "正在检查更新" : "检查更新"\}/);
+  assert.match(globalActionsSource, /label=\{loggingOut \? "正在退出" : "退出登录"\}/);
   assert.match(layoutSource, /<AdminGlobalActions[\s\S]*?checkingUpdate=\{checkingUpdate\}[\s\S]*?loggingOut=\{loggingOut\}/);
   assert.doesNotMatch(layoutSource, /返回主站|admin-nav__group--home/);
   assert.doesNotMatch(layoutSource, /to="\/admin\/theme"|admin-nav__action|admin-sidebar__mobile-panel/);
@@ -61,7 +61,8 @@ test("available updates open a release notes dialog", () => {
   assert.match(layoutSource, /href=\{availableUpdate\.releaseUrl\}/);
   assert.doesNotMatch(layoutSource, /onClick=\{\(\) => setAvailableUpdate\(null\)\}>\s*关闭\s*<\/button>/);
   assert.match(adminCss, /\.admin-release-notes__content div\s*\{[^}]*white-space:\s*pre-wrap/s);
-  assert.match(adminCss, /\.admin-modal--release-notes\s*\{[^}]*border:\s*0;[^}]*box-shadow:\s*none;/s);
+  assert.match(layoutSource, /size="lg"\s*className="admin-modal--release-notes"/);
+  assert.doesNotMatch(adminCss, /\.admin-modal--release-notes\s*\{/);
   assert.match(adminCss, /\.admin-modal--release-notes \.admin-modal__header,[\s\S]*?\.admin-modal--release-notes \.admin-modal__footer\s*\{[^}]*border:\s*0;/);
   assert.doesNotMatch(layoutSource, /dangerouslySetInnerHTML/);
 });

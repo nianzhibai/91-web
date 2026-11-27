@@ -67,26 +67,32 @@ test("admin tags manage custom and generated tags", () => {
   );
   assert.doesNotMatch(tagsPageSource, /SearchPanel|admin-tags-search|searchQuery|setSearchQuery/);
   assert.doesNotMatch(tagsPageSource, /搜索标签名或包含词|搜索标签名或规则词/);
-  assert.match(tagsPageSource, /admin-tags-filter-tab__text/);
+  assert.match(tagsPageSource, /<TabList[\s\S]*?role="tablist"/);
   assert.doesNotMatch(tagsPageSource, /admin-tags-filter-tab__count/);
   assert.doesNotMatch(tagsPageSource, /aria-label=\{`\$\{label\} \(\$\{count\}\)`\}/);
   assert.doesNotMatch(tagsPageSource, /aria-label=\{`全部 \(\$\{stats\.total\}\)`\}/);
   assert.match(tagsPageSource, /添加标签/);
   assert.match(tagsPageSource, /onClick=\{openCreateModal\}/);
-  assert.match(tagsPageSource, /className="admin-btn admin-tags-toolbar-actions__create"\s+onClick=\{openCreateModal\}/);
-  assert.match(tagsPageSource, /<Plus size="1em" aria-hidden="true" \/>\s*新增标签/);
-  assert.match(tagsPageSource, /\{!selectMode && \(\s*<div className="admin-tags-toolbar-actions" data-admin-floating-actions>[\s\S]*?<button[\s\S]*?admin-tags-toolbar-actions__create/);
+  assert.match(
+    tagsPageSource,
+    /className="admin-tags-toolbar-actions__create"[\s\S]*?<Plus size=\{15\} aria-hidden="true" \/>[\s\S]*?label="新增标签"[\s\S]*?onClick=\{openCreateModal\}/
+  );
+  assert.match(
+    tagsPageSource,
+    /\{!selectMode && \(\s*<div className="admin-tags-toolbar-actions" data-admin-floating-actions>[\s\S]*?<Button[\s\S]*?admin-tags-toolbar-actions__create/
+  );
   assert.match(tagsPageSource, /const createLabelExists = useMemo/);
   assert.match(tagsPageSource, /tag\.label\.trim\(\)\.toLowerCase\(\) === cleanLabel/);
   assert.match(tagsPageSource, /if \(createLabelExists\) return;/);
-  assert.match(tagsPageSource, /disabled=\{saving \|\| !label\.trim\(\) \|\| createLabelExists\}/);
-  assert.match(tagsPageSource, /aria-label="输入标签名"/);
-  assert.match(tagsPageSource, /aria-describedby=\{createLabelExists \? "admin-tag-create-warning" : undefined\}/);
+  assert.match(tagsPageSource, /isDisabled=\{saving \|\| !label\.trim\(\) \|\| createLabelExists\}/);
+  assert.match(tagsPageSource, /label="输入标签名"/);
   assert.match(tagsPageSource, /placeholder="输入标签名"/);
-  assert.match(tagsPageSource, /className=\{`admin-tag-create-warning\$\{createLabelExists \? " is-visible" : ""\}`\}/);
-  assert.match(tagsPageSource, /aria-hidden=\{!createLabelExists\}/);
+  assert.match(
+    tagsPageSource,
+    /status=\{createLabelExists \? \{ type: "warning", message: "当前标签已存在" \} : undefined\}/
+  );
   assert.match(tagsPageSource, /当前标签已存在/);
-  assert.match(tagsPageSource, /\{saving \? "添加中\.\.\." : "确认"\}/);
+  assert.match(tagsPageSource, /label=\{saving \? "添加中\.\.\." : "确认"\}/);
   assert.doesNotMatch(tagsPageSource, /<label htmlFor="admin-tag-label">标签名<\/label>/);
   assert.doesNotMatch(tagsPageSource, /placeholder="例如：清纯"/);
   assert.doesNotMatch(tagsPageSource, /<Plus size=\{13\} \/> 新增标签/);
@@ -181,7 +187,8 @@ test("admin tag dialogs use the lightweight modal style", () => {
   );
   assert.match(tagsPageSource, /className="admin-modal--tag-rules admin-modal--tag-dialog admin-modal--tag-create"/);
   assert.match(tagsPageSource, /restoreFocus=\{false\}/);
-  assert.match(adminCss, /\.admin-modal--tag-dialog\s*\{[^}]*border\s*:\s*0/s);
+  assert.match(tagsPageSource, /size="sm"\s*className="admin-modal--tag-rules admin-modal--tag-dialog admin-modal--tag-create"/);
+  assert.doesNotMatch(adminCss, /\.admin-modal--tag-dialog\s*\{/);
   assert.match(adminCss, /\.admin-modal--tag-dialog \.admin-modal__header\s*\{[^}]*border-bottom\s*:\s*0/s);
   assert.match(adminCss, /\.admin-modal--tag-dialog \.admin-modal__footer\s*\{[^}]*border-top\s*:\s*0/s);
   assert.match(adminCss, /\.admin-modal--tag-create \.admin-modal__body\s*\{[^}]*padding-bottom\s*:\s*6px/s);
@@ -257,7 +264,7 @@ test("admin tag edit dialog edits match rules directly", () => {
   assert.match(editModalSource, /inputLabel="添加包含词"/);
   assert.match(editModalSource, /inputLabel="添加车牌前缀"/);
   assert.match(editModalSource, /const showDuplicateWarning = pendingTerm !== "" && pendingExists;/);
-  assert.match(editModalSource, /aria-describedby=\{showDuplicateWarning \? warningId : undefined\}/);
+  assert.match(editModalSource, /status=\{showDuplicateWarning \? \{ type: "warning", message: duplicateText \} : undefined\}/);
   assert.match(editModalSource, /当前包含词已存在/);
   assert.match(editModalSource, /当前车牌前缀已存在/);
   assert.match(editModalSource, /<div className="admin-form__row">\s*<KeywordPillEditor/);

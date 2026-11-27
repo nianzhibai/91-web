@@ -11,6 +11,8 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router";
 import { ArrowUpDown, ChevronRight, Eye, X } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { MOBILE_NAV_QUERY } from "@/lib/responsive";
 import type {
   VideoCollectionItem,
@@ -530,15 +532,15 @@ export function MobileVideoCollection({ videoId, collection }: Props) {
                 <h2 id={titleId} className="vd-collection-sheet__title">
                   {shownSummary.name || "同目录视频"}
                 </h2>
-                <button
+                <IconButton
                   ref={closeRef}
-                  type="button"
+                  variant="ghost"
+                  size="sm"
                   className="vd-collection-sheet__close"
                   onClick={() => closeSheet()}
-                  aria-label="关闭合集"
-                >
-                  <X size={18} strokeWidth={2} />
-                </button>
+                  label="关闭合集"
+                  icon={<X size={18} strokeWidth={2} aria-hidden="true" />}
+                />
               </header>
               <div className="vd-collection-sheet__toolbar">
                 <span>
@@ -547,15 +549,16 @@ export function MobileVideoCollection({ videoId, collection }: Props) {
                     <small>{shownSummary.total} 个视频</small>
                   )}
                 </span>
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   className="vd-collection-sheet__sort"
                   onClick={() => setAscending((value) => !value)}
-                  aria-label={`切换为${ascending ? "倒序" : "正序"}`}
+                  icon={<ArrowUpDown size={15} aria-hidden="true" />}
+                  label={`切换为${ascending ? "倒序" : "正序"}`}
                 >
-                  <ArrowUpDown size={17} aria-hidden="true" />
                   {ascending ? "正序" : "倒序"}
-                </button>
+                </Button>
               </div>
             </div>
 
@@ -564,9 +567,7 @@ export function MobileVideoCollection({ videoId, collection }: Props) {
             ) : error && !data ? (
               <div className="vd-collection-sheet__state" role="alert">
                 <span>{error}</span>
-                <button type="button" onClick={retry}>
-                  重新加载
-                </button>
+                <Button variant="secondary" size="sm" label="重新加载" onClick={retry} />
               </div>
             ) : items.length === 0 ? (
               <div className="vd-collection-sheet__state" role="status">

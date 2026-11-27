@@ -1,3 +1,4 @@
+import { Button } from "@astryxdesign/core/Button";
 import * as api from "../api";
 import { Modal } from "../Modal";
 
@@ -21,16 +22,19 @@ export function DeleteDriveModal({
     <Modal
       open={!!drive}
       title={title}
+      size="sm"
       onClose={cancel}
       className="admin-modal--delete-confirm"
       footer={
         <>
-          <button className="admin-btn" onClick={cancel} disabled={deleting}>
-            取消
-          </button>
-          <button className="admin-btn" onClick={onConfirm} disabled={deleting}>
-            {primaryText}
-          </button>
+          <Button variant="secondary" label="取消" onClick={cancel} isDisabled={deleting} />
+          <Button
+            variant="secondary"
+            label={primaryText}
+            isLoading={deleting}
+            isDisabled={deleting}
+            onClick={onConfirm}
+          />
         </>
       }
     >

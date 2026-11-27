@@ -22,25 +22,23 @@ function renderSearch(props: SearchProps = {}, initialEntries = ["/list"]) {
   return { ...view, router, input, form, submit };
 }
 
-for (const variant of ["default", "uiverse"] as const) {
-  test(`${variant} search keeps typing local and only submits a trimmed keyword on activation`, async () => {
-    const searches: string[] = [];
-    const { input, submit, router } = renderSearch({
-      variant, value: "旧关键词", onSearch: (q) => searches.push(q),
-    });
-
-    fireEvent.change(input, { target: { value: "  新关键词  " } });
-    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 600)); });
-    assert.deepEqual(searches, []);
-    assert.equal(router.state.location.search, "");
-
-    input.focus();
-    fireEvent.click(submit);
-    assert.deepEqual(searches, ["新关键词"]);
-    assert.equal(input.value, "新关键词");
-    assert.notEqual(document.activeElement, input);
+test("search keeps typing local and only submits a trimmed keyword on activation", async () => {
+  const searches: string[] = [];
+  const { input, submit, router } = renderSearch({
+    value: "旧关键词", onSearch: (q) => searches.push(q),
   });
-}
+
+  fireEvent.change(input, { target: { value: "  新关键词  " } });
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 600)); });
+  assert.deepEqual(searches, []);
+  assert.equal(router.state.location.search, "");
+
+  input.focus();
+  fireEvent.click(submit);
+  assert.deepEqual(searches, ["新关键词"]);
+  assert.equal(input.value, "新关键词");
+  assert.notEqual(document.activeElement, input);
+});
 
 test("submitting updates the URL once, resets pagination and tags, and supports history restoration", async () => {
   const { input, submit, router } = renderSearch({ navigationPath: "/" }, [
@@ -64,14 +62,14 @@ test("submitting updates the URL once, resets pagination and tags, and supports 
 });
 
 test("clear only edits the draft, restores input focus, and waits for submission to remove the query", () => {
-  const { input, submit, router, getByRole } = renderSearch({ variant: "uiverse" }, [
+  const { input, submit, router, getByRole } = renderSearch({}, [
     "/list?q=关键词&tag=旅行&sort=latest",
   ]);
   const clear = getByRole("button", { name: "清空搜索" }) as HTMLButtonElement;
   fireEvent.click(clear);
   assert.equal(input.value, "");
   assert.equal(document.activeElement, input);
-  assert.equal(clear.disabled, true);
+  assert.equal(clear.disabled || clear.getAttribute("aria-disabled") === "true", true);
   assert.equal(new URLSearchParams(router.state.location.search).get("q"), "关键词");
 
   fireEvent.click(submit);
@@ -105,12 +103,12 @@ test("IME confirmation Enter never submits, including Safari's legacy key code",
 
 test("loading blocks duplicate submissions while allowing a different keyword", () => {
   const searches: string[] = [];
-  const { input, form, submit, getByRole } = renderSearch({
+  const { input, form, submit, getAllByRole } = renderSearch({
     value: "当前关键词", loading: true, onSearch: (q) => searches.push(q),
   });
   assert.equal(form.dataset.loading, "true");
   assert.equal(form.dataset.searching, undefined);
-  assert.match(getByRole("status").textContent ?? "", /正在加载搜索结果/);
+  assert.match(getAllByRole("status").map((node) => node.textContent ?? "").join(" "), /正在加载搜索结果/);
   assert.equal(submit.getAttribute("aria-disabled"), "true");
   fireEvent.click(submit);
   assert.deepEqual(searches, []);
@@ -123,7 +121,7 @@ test("loading blocks duplicate submissions while allowing a different keyword", 
 
 test("the progress line only follows submissions and resets after completion or a cache hit", () => {
   const onSearch = () => {};
-  const props = { variant: "uiverse" as const, value: "当前关键词", onSearch, loading: false };
+  const props = { value: "当前关键词", onSearch, loading: false };
   const wrapper = (next: SearchProps) => createElement(MemoryRouter, null, createElement(SearchPanel, next));
   const view = render(wrapper(props));
   const input = view.getByRole("textbox") as HTMLInputElement;
@@ -152,7 +150,7 @@ test("the progress line only follows submissions and resets after completion or 
 
 test("loading updates preserve edits and external committed values restore the input", () => {
   const onSearch = () => {};
-  const props = { variant: "uiverse" as const, value: "当前关键词", onSearch };
+  const props = { value: "当前关键词", onSearch };
   const wrapper = (next: SearchProps) => createElement(MemoryRouter, null, createElement(SearchPanel, next));
   const view = render(wrapper(props));
   const input = view.getByRole("textbox") as HTMLInputElement;

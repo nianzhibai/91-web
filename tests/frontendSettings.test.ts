@@ -51,6 +51,9 @@ test("every frontend is listed once with its source and the active one is marked
   assert.equal(view.queryByRole("button", { name: /启用|检查更新/ }), null);
 });
 
+const isButtonDisabled = (el: Element) =>
+  el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true";
+
 test("switching to a builtin frontend takes one click and no download", async t => {
   const calls = mockAPI(t);
   const view = await renderSection();
@@ -58,7 +61,7 @@ test("switching to a builtin frontend takes one click and no download", async t 
   assert.equal(view.queryByRole("dialog"), null);
   assert.deepEqual(writes(calls), [["/admin/api/frontend/activate", '{"id":"91-web@1.0.0"}']]);
   // The page stays busy while the browser opens the selected frontend.
-  assert.equal(view.getByRole("button", { name: "使用 community" }).hasAttribute("disabled"), true);
+  assert.equal(isButtonDisabled(view.getByRole("button", { name: "使用 community" })), true);
 });
 
 test("switching to a third-party frontend is confirmed and failures keep the current one", async t => {
@@ -75,7 +78,7 @@ test("switching to a third-party frontend is confirmed and failures keep the cur
   assert.deepEqual(writes(calls), [["/admin/api/frontend/activate", '{"id":"community@0.3.0"}']]);
   assert.equal(view.queryByRole("dialog"), null);
   assert.match(view.getByRole("alert").textContent || "", /frontend requires API/);
-  assert.equal(view.getByRole("button", { name: "使用 community" }).hasAttribute("disabled"), false);
+  assert.equal(isButtonDisabled(view.getByRole("button", { name: "使用 community" })), false);
 });
 
 test("a GitHub repository is installed once after confirmation", async t => {
@@ -84,10 +87,10 @@ test("a GitHub repository is installed once after confirmation", async t => {
   const view = await renderSection();
   const input = view.getByLabelText("添加前端") as HTMLInputElement;
   const install = view.getByRole("button", { name: "安装" });
-  assert.equal(install.hasAttribute("disabled"), true);
+  assert.equal(isButtonDisabled(install), true);
   fireEvent.change(input, { target: { value: "owner/web" } });
   assert.equal(input.getAttribute("aria-invalid"), "true");
-  assert.equal(install.hasAttribute("disabled"), true);
+  assert.equal(isButtonDisabled(install), true);
 
   fireEvent.change(input, { target: { value: "https://github.com/owner/web" } });
   // Enter adds the repository instead of submitting the surrounding settings form.

@@ -5,13 +5,16 @@ import {
 } from "react";
 import {
   CheckCircle2,
-  ChevronDown,
-  Link2,
   LoaderCircle,
   Play,
   Plus,
   Upload,
 } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Selector } from "@astryxdesign/core/Selector";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import * as api from "./api";
 import { editorFormChanged, editorFormFromCrawler, editorFormWithImportedScript, type CrawlerEditorForm } from "./crawlerEditor";
 import { Modal } from "./Modal";
@@ -238,15 +241,15 @@ export function CrawlersPage() {
         </div>
       </div>
 
-      <button
+      <Button
         data-admin-floating-actions
-        type="button"
-        className="admin-btn admin-create-fab"
+        variant="primary"
+        elevation="med"
+        className="admin-create-fab"
+        icon={<Plus size={16} aria-hidden="true" />}
+        label="添加爬虫"
         onClick={() => setEditorTarget(null)}
-      >
-        <Plus size="1em" aria-hidden="true" />
-        添加爬虫
-      </button>
+      />
 
       {editorTarget !== undefined && (
         <CrawlerEditorModal
@@ -321,21 +324,42 @@ function CrawlerRow({
           </span>
         </button>
         <div className="admin-crawler-row__actions">
-          <button className="admin-btn" type="button" onClick={onTogglePaused} disabled={!!pendingAction}>
-            {pendingAction === "pause" ? "处理中..." : crawler.paused ? "恢复使用" : "暂停使用"}
-          </button>
-          <button className="admin-btn" type="button" onClick={onRun}>
-            {pendingAction === "run" ? "触发中..." : "立即抓取"}
-          </button>
-          <button className="admin-btn" type="button" onClick={onUpload}>
-            {pendingAction === "upload" ? "触发中..." : "触发上传"}
-          </button>
-          <button className="admin-btn" type="button" onClick={onEdit} disabled={!!pendingAction}>
-            编辑
-          </button>
-          <button className="admin-btn is-danger" type="button" onClick={onDelete} disabled={!!pendingAction}>
-            删除
-          </button>
+          <Button
+            variant="secondary"
+            size="sm"
+            label={pendingAction === "pause" ? "处理中..." : crawler.paused ? "恢复使用" : "暂停使用"}
+            isLoading={pendingAction === "pause"}
+            isDisabled={!!pendingAction}
+            onClick={onTogglePaused}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            label={pendingAction === "run" ? "触发中..." : "立即抓取"}
+            isLoading={pendingAction === "run"}
+            onClick={onRun}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            label={pendingAction === "upload" ? "触发中..." : "触发上传"}
+            isLoading={pendingAction === "upload"}
+            onClick={onUpload}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            label="编辑"
+            isDisabled={!!pendingAction}
+            onClick={onEdit}
+          />
+          <Button
+            variant="destructive"
+            size="sm"
+            label="删除"
+            isDisabled={!!pendingAction}
+            onClick={onDelete}
+          />
         </div>
       </div>
       {expanded && (
@@ -370,9 +394,14 @@ function CrawlerDetail({
     <div className="admin-crawler-detail">
       {busy && (
         <div className="admin-crawler-detail__actions">
-          <button className="admin-btn" type="button" onClick={onStop} disabled={actionPending}>
-            {stopping ? "暂停中..." : "暂停"}
-          </button>
+          <Button
+            variant="secondary"
+            size="sm"
+            label={stopping ? "暂停中..." : "暂停"}
+            isLoading={stopping}
+            isDisabled={actionPending}
+            onClick={onStop}
+          />
         </div>
       )}
       <div className="admin-crawler-detail__grid">
@@ -653,16 +682,19 @@ function CrawlerEditorModal({
     <Modal
       open={open}
       title={isEdit ? "编辑爬虫" : "添加爬虫"}
+      size="xl"
       onClose={requestClose}
       className="admin-modal--crawler"
       footer={
         <>
-          <button type="button" className="admin-btn" onClick={requestClose} disabled={busy}>
-            取消
-          </button>
-          <button type="button" className="admin-btn is-primary" onClick={save} disabled={busy || !form.scriptPath || !!feedError}>
-            {saving ? "保存中..." : "确认"}
-          </button>
+          <Button variant="secondary" label="取消" onClick={requestClose} isDisabled={busy} />
+          <Button
+            variant="primary"
+            label={saving ? "保存中..." : "确认"}
+            isLoading={saving}
+            isDisabled={busy || !form.scriptPath || !!feedError}
+            onClick={save}
+          />
         </>
       }
     >
@@ -702,31 +734,30 @@ function CrawlerEditorModal({
                 {form.scriptSourceUrl && <p className="admin-crawler-script-source" title={form.scriptSourceUrl}>{form.scriptSourceUrl}</p>}
                 <div className="admin-crawler-current-script__actions">
                   {replacingScript ? (
-                    <button type="button" className="admin-btn" onClick={cancelReplace} disabled={busy}>取消替换</button>
+                    <Button variant="secondary" size="sm" label="取消替换" onClick={cancelReplace} isDisabled={busy} />
                   ) : (
                     <>
-                      <button
-                        type="button"
-                        className="admin-btn"
-                        disabled={busy}
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        label="替换脚本文件"
+                        isDisabled={busy}
                         onClick={() => {
                           setScriptURL(form.scriptSourceUrl);
                           setImportMode(form.scriptSourceUrl ? "url" : "file");
                           setReplacingScript(true);
                         }}
-                      >
-                        替换脚本文件
-                      </button>
+                      />
                       {form.scriptSourceUrl && (
-                        <button
-                          type="button"
-                          className="admin-btn"
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          label={importing ? "更新中..." : "从原链接更新"}
+                          isLoading={importing}
+                          isDisabled={busy}
+                          tooltip={`从 ${form.scriptSourceUrl} 重新拉取脚本`}
                           onClick={updateFromSource}
-                          disabled={busy}
-                          title={`从 ${form.scriptSourceUrl} 重新拉取脚本`}
-                        >
-                          {importing ? "更新中..." : "从原链接更新"}
-                        </button>
+                        />
                       )}
                     </>
                   )}
@@ -736,13 +767,17 @@ function CrawlerEditorModal({
 
             {showImportArea && (
               <div className="admin-crawler-import-box">
-                <div className="admin-crawler-import-methods" role="group" aria-label="脚本导入方式">
-                  <button type="button" aria-pressed={importMode === "file"} disabled={busy} onClick={() => setImportMode("file")}>
-                    <Upload size={14} aria-hidden="true" />本地文件
-                  </button>
-                  <button type="button" aria-pressed={importMode === "url"} disabled={busy} onClick={() => setImportMode("url")}>
-                    <Link2 size={14} aria-hidden="true" />脚本链接
-                  </button>
+                <div className="admin-crawler-import-methods">
+                  <SegmentedControl
+                    label="脚本导入方式"
+                    size="sm"
+                    value={importMode}
+                    isDisabled={busy}
+                    onChange={(next) => setImportMode(next as "file" | "url")}
+                  >
+                    <SegmentedControlItem value="file" label="本地文件" />
+                    <SegmentedControlItem value="url" label="脚本链接" />
+                  </SegmentedControl>
                 </div>
                 {importMode === "file" ? (
                   <div
@@ -774,26 +809,30 @@ function CrawlerEditorModal({
                   </div>
                 ) : (
                   <div className="admin-crawler-link-import">
-                    <label htmlFor="crawler-script-url">脚本链接</label>
-                    <input
+                    <TextInput
                       id="crawler-script-url"
                       type="url"
-                      className="admin-input"
+                      label="脚本链接"
                       value={scriptURL}
                       placeholder="https://example.com/crawler.py"
-                      onChange={(e) => setScriptURL(e.target.value)}
+                      isDisabled={busy}
+                      width="100%"
+                      onChange={setScriptURL}
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault();
                           importURL();
                         }
                       }}
-                      disabled={busy}
                     />
-                    <button className="admin-btn" type="button" onClick={importURL} disabled={busy || !scriptURL.trim()}>
-                      {importing && <LoaderCircle size={14} className="admin-spin" aria-hidden="true" />}
-                      {importing ? "导入中..." : "导入脚本"}
-                    </button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      label={importing ? "导入中..." : "导入脚本"}
+                      isLoading={importing}
+                      isDisabled={busy || !scriptURL.trim()}
+                      onClick={importURL}
+                    />
                   </div>
                 )}
               </div>
@@ -808,45 +847,40 @@ function CrawlerEditorModal({
             <div className="admin-crawler-params">
               <div className="admin-crawler-params__main">
                 <div className="admin-form__row">
-                  <label htmlFor="crawler-feed">抓取栏目</label>
-                  <div className="admin-form-select-wrap">
-                    <select
-                      id="crawler-feed"
-                      className="admin-form-select"
-                      value={form.selectedFeedId}
-                      disabled={busy || !form.scriptPath || form.feeds.length === 0}
-                      aria-invalid={!!feedError}
-                      aria-describedby={feedError ? "crawler-feed-error" : undefined}
-                      onChange={(e) => {
-                        set("selectedFeedId", e.target.value);
-                        setTestResult(null);
-                      }}
-                    >
-                      {!selectedFeed && <option value={form.selectedFeedId} disabled>
-                        {!form.scriptPath ? "导入脚本后选择" : form.selectedFeedId ? `原栏目 ${form.selectedFeedId} 已不可用` : "请选择栏目"}
-                      </option>}
-                      {form.feeds.map(feed => <option key={feed.id} value={feed.id}>{feed.label}</option>)}
-                    </select>
-                    <ChevronDown size={15} className="admin-form-select__icon" aria-hidden="true" />
-                  </div>
+                  <Selector
+                    id="crawler-feed"
+                    label="抓取栏目"
+                    value={selectedFeed ? form.selectedFeedId : undefined}
+                    placeholder={
+                      !form.scriptPath
+                        ? "导入脚本后选择"
+                        : form.selectedFeedId
+                          ? `原栏目 ${form.selectedFeedId} 已不可用`
+                          : "请选择栏目"
+                    }
+                    options={form.feeds.map((feed) => ({ value: feed.id, label: feed.label }))}
+                    isDisabled={busy || !form.scriptPath || form.feeds.length === 0}
+                    status={feedError ? { type: "error", message: feedError } : undefined}
+                    width="100%"
+                    onChange={(next) => {
+                      set("selectedFeedId", next);
+                      setTestResult(null);
+                    }}
+                  />
                 </div>
                 <div className="admin-form__row">
-                  <label htmlFor="crawler-target">每次新增视频数</label>
-                  <div className="admin-crawler-number-input">
-                    <input
-                      id="crawler-target"
-                      type="number"
-                      min={1}
-                      value={form.targetNew}
-                      disabled={busy}
-                      onChange={(e) => set("targetNew", e.target.value)}
-                      placeholder="10"
-                    />
-                    <span aria-hidden="true">条</span>
-                  </div>
+                  <TextInput
+                    id="crawler-target"
+                    label="每次新增视频数（条）"
+                    inputMode="numeric"
+                    value={form.targetNew}
+                    isDisabled={busy}
+                    placeholder="10"
+                    width="100%"
+                    onChange={(next) => set("targetNew", next)}
+                  />
                 </div>
               </div>
-              {feedError && <p id="crawler-feed-error" className="admin-crawler-field-error" role="alert">{feedError}</p>}
               <div className="admin-crawler-destination">
                 <CrawlerUploadTargetField
                   value={form.uploadDriveId}
@@ -857,26 +891,28 @@ function CrawlerEditorModal({
               </div>
               <div className="admin-crawler-network">
                 <div className="admin-form__row">
-                  <label htmlFor="crawler-proxy">抓取代理</label>
-                  <input
+                  <TextInput
                     id="crawler-proxy"
+                    label="抓取代理"
                     placeholder="支持 HTTP/HTTPS 和 SOCKS5/SOCKS5H"
-                    disabled={busy}
+                    isDisabled={busy}
                     value={form.proxy}
-                    onChange={(e) => {
-                      set("proxy", e.target.value);
+                    width="100%"
+                    onChange={(next) => {
+                      set("proxy", next);
                       setTestResult(null);
                     }}
                   />
                 </div>
                 <div className="admin-form__row">
-                  <label htmlFor="crawler-upload-proxy">上传代理</label>
-                  <input
+                  <TextInput
                     id="crawler-upload-proxy"
+                    label="上传代理"
                     placeholder="支持 HTTP/HTTPS 和 SOCKS5/SOCKS5H"
-                    disabled={busy}
+                    isDisabled={busy}
                     value={form.uploadProxy}
-                    onChange={(e) => set("uploadProxy", e.target.value)}
+                    width="100%"
+                    onChange={(next) => set("uploadProxy", next)}
                   />
                 </div>
               </div>
@@ -888,9 +924,14 @@ function CrawlerEditorModal({
           <header className="admin-crawler-panel__head admin-crawler-test-panel__bar">
             <span className="admin-crawler-section-number" aria-hidden="true">03</span>
             <h3 id="crawler-test-heading">测试脚本</h3>
-            <button className="admin-btn" type="button" onClick={test} disabled={!form.scriptPath || busy || !!feedError}>
-              {testing ? "测试中..." : testResult ? "重新测试" : "运行测试"}
-            </button>
+            <Button
+              variant="secondary"
+              size="sm"
+              label={testing ? "测试中..." : testResult ? "重新测试" : "运行测试"}
+              isLoading={testing}
+              isDisabled={!form.scriptPath || busy || !!feedError}
+              onClick={test}
+            />
           </header>
           {testResult && <CrawlerTestResult result={testResult} />}
         </section>
@@ -918,7 +959,7 @@ function CrawlerTestResult({ result }: { result: api.CrawlerDryRunResult }) {
   return (
     <div className={`admin-crawler-test-result ${result.ok ? "is-ok" : "is-error"}`} aria-live="polite">
       <div className="admin-crawler-test-result__head">
-        <span className={`admin-status is-${result.ok ? "ok" : "error"}`}>{crawlerTestSummary(result)}</span>
+        <Badge variant={result.ok ? "success" : "error"} label={crawlerTestSummary(result)} />
         <span>{result.feedLabel || result.feedId}</span>
         <span>已解析 {result.items.length} 条样本</span>
         {result.durationMs > 0 && <span>{Math.round(result.durationMs / 1000)} 秒</span>}

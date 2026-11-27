@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Activity, ChevronDown } from "lucide-react";
+import { Activity } from "lucide-react";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import { Selector } from "@astryxdesign/core/Selector";
 import { useToast } from "@/components/ToastContext";
 import * as api from "../api";
 import { DriveGenerationActions } from "./DriveGenerationActions";
@@ -20,18 +22,27 @@ export function StatusTag({
   hasCred: boolean;
 }) {
   if (!hasCred) {
-    return <span className="admin-status is-pending">未配置凭证</span>;
+    return <Badge variant="warning" label="未配置凭证" />;
   }
   if (status === "ok") {
-    return <span className="admin-status is-ok">已连接</span>;
+    return <Badge variant="success" label="已连接" />;
   }
-  if (status === "error")
+  if (status === "error") {
     return (
-      <span className="admin-status is-error" title={error}>
-        错误
+      <span title={error}>
+        <Badge variant="error" label="错误" />
       </span>
     );
-  return <span className="admin-status">{status || "未连接"}</span>;
+  }
+  return <Badge variant="neutral" label={status || "未连接"} />;
+}
+
+function generationBadgeVariant(stateClass: string): BadgeVariant {
+  if (stateClass === "ok") return "success";
+  if (stateClass === "error") return "error";
+  if (stateClass === "generating") return "info";
+  if (stateClass === "pending") return "warning";
+  return "neutral";
 }
 
 export function DriveCardMetrics({ d }: { d: api.AdminDrive }) {
@@ -116,22 +127,22 @@ export function DriveGenerationPanel({
           title="同时生成资源的视频数；默认按来源类型（云盘 1，本地来源只受全局名额限制），立即生效"
         >
           <span className="admin-drive-parallelism__label" aria-hidden="true">生成并发</span>
-          <div className="admin-form-select-wrap admin-drive-parallelism__select-wrap">
-            <select
-              className="admin-form-select admin-drive-parallelism__select"
-              aria-label="单盘生成并发"
+          <div className="admin-drive-parallelism__select-wrap">
+            <Selector
+              label="单盘生成并发"
+              isLabelHidden
+              size="sm"
               value={String(parallelism)}
-              disabled={savingParallelism}
-              onChange={(event) => void handleParallelismChange(Number(event.target.value))}
-            >
-              <option value="0">默认</option>
-              {DRIVE_PARALLELISM_OPTIONS.map((value) => (
-                <option key={value} value={value}>
-                  {value}
-                </option>
-              ))}
-            </select>
-            <ChevronDown size={14} className="admin-form-select__icon" aria-hidden="true" />
+              isDisabled={savingParallelism}
+              options={[
+                { value: "0", label: "默认" },
+                ...DRIVE_PARALLELISM_OPTIONS.map((value) => ({
+                  value: String(value),
+                  label: String(value),
+                })),
+              ]}
+              onChange={(next) => void handleParallelismChange(Number(next))}
+            />
           </div>
         </div>
       </header>
@@ -206,11 +217,11 @@ function DriveGenCol({
     <div className="admin-gen-col">
       <div className="admin-gen-col__head">
         <span className="admin-gen-col__label">{label}</span>
-        <span
-          className={`admin-status admin-generation-state is-${generationStateClass(state)}`}
-          title={title || undefined}
-        >
-          {stateLabel}
+        <span title={title || undefined}>
+          <Badge
+            variant={generationBadgeVariant(generationStateClass(state))}
+            label={stateLabel}
+          />
         </span>
       </div>
       {detail && <div className="admin-gen-col__detail">{detail}</div>}

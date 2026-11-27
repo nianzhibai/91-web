@@ -80,6 +80,6 @@ test("admin tag empty states distinguish an empty catalog from no results", () =
 test("admin tags hide bulk delete when the catalog is empty", () => {
   assert.match(
     tagsPageSource,
-    /\{stats\.total > 0 && \(\s*<button[\s\S]*?admin-tags-toolbar-actions__toggle[\s\S]*?>\s*批量删除\s*<\/button>\s*\)\}/
+    /\{stats\.total > 0 && \(\s*<Button[\s\S]*?admin-tags-toolbar-actions__toggle[\s\S]*?label="批量删除"[\s\S]*?\/>\s*\)\}/
   );
 });

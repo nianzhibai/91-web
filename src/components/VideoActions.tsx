@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Share2, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { useToast } from "./ToastContext";
 import type { VideoDetail } from "@/types";
 import { setVideoVisitReaction } from "@/data/videos";
@@ -209,48 +211,56 @@ export function VideoActions({
         aria-label="点赞和点踩"
         aria-busy={reactionPending}
       >
-        <button
-          type="button"
+        <ToggleButton
+          size="sm"
           className={`vd-actions__pill vd-actions__like${
             reaction === "like" ? " is-active" : ""
           }`}
-          onClick={() => handleReaction("like")}
-          disabled={reactionPending}
-          aria-pressed={reaction === "like"}
-          aria-label={reaction === "like" ? "取消点赞" : "点赞"}
+          label={reaction === "like" ? "取消点赞" : "点赞"}
+          isPressed={reaction === "like"}
+          isDisabled={reactionPending}
+          icon={<ThumbsUp size={16} fill="currentColor" aria-hidden="true" />}
+          onPressedChange={() => void handleReaction("like")}
         >
-          <ThumbsUp size={18} fill="currentColor" />
           <span className="vd-actions__count">{formatCount(likes)}</span>
-        </button>
-        <button
-          type="button"
+        </ToggleButton>
+        <ToggleButton
+          size="sm"
           className={`vd-actions__pill vd-actions__dislike${
             reaction === "dislike" ? " is-active" : ""
           }`}
-          onClick={() => handleReaction("dislike")}
-          disabled={reactionPending}
-          aria-pressed={reaction === "dislike"}
-          aria-label={reaction === "dislike" ? "取消点踩" : "点踩"}
+          label={reaction === "dislike" ? "取消点踩" : "点踩"}
+          isPressed={reaction === "dislike"}
+          isDisabled={reactionPending}
+          icon={<ThumbsDown size={16} fill="currentColor" aria-hidden="true" />}
+          onPressedChange={() => void handleReaction("dislike")}
         >
-          <ThumbsDown size={18} fill="currentColor" />
           <span className="vd-actions__count">{formatCount(dislikes)}</span>
-        </button>
+        </ToggleButton>
       </div>
 
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         className={`vd-actions__btn vd-actions__share${
           shareState === "copied" ? " is-success" : ""
         }`}
         onClick={handleShare}
-        disabled={shareState === "creating"}
-        aria-label={
+        isLoading={shareState === "creating"}
+        isDisabled={shareState === "creating"}
+        icon={
+          shareState === "copied" ? (
+            <Check size={16} aria-hidden="true" />
+          ) : (
+            <Share2 size={16} aria-hidden="true" />
+          )
+        }
+        label={
           pendingShareURL.current
             ? "复制已生成的一次性分享链接"
             : "生成并复制一次性分享链接"
         }
       >
-        {shareState === "copied" ? <Check size={16} /> : <Share2 size={16} />}
         <span>
           {shareState === "creating"
             ? "生成中"
@@ -264,19 +274,21 @@ export function VideoActions({
                     : "分享失败，重试"
                   : "分享"}
         </span>
-      </button>
+      </Button>
 
       {canDelete && (
-        <button
-          type="button"
+        <Button
+          variant="destructive"
+          size="sm"
           className="vd-actions__btn vd-actions__delete"
           onClick={onDeleteVideo}
-          disabled={deleteSaving}
-          aria-label="删除这个视频"
+          isLoading={Boolean(deleteSaving)}
+          isDisabled={Boolean(deleteSaving)}
+          icon={<Trash2 size={16} aria-hidden="true" />}
+          label="删除这个视频"
         >
-          <Trash2 size={16} />
           <span>{deleteSaving ? "删除中" : "删除"}</span>
-        </button>
+        </Button>
       )}
     </div>
   );

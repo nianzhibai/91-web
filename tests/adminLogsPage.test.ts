@@ -140,11 +140,11 @@ test("admin log viewer is reachable from the authenticated admin layout", () => 
   );
   assert.match(
     adminCss,
-    /\.admin-btn\.admin-log-filter-toggle\s*\{[^}]*display:\s*none[^}]*min-height:\s*40px/s
+    /\.admin-log-filter-toggle\s*\{[^}]*display:\s*none[^}]*min-height:\s*40px/s
   );
   assert.match(
     adminCss,
-    /@media \(max-width: 768px\)[\s\S]*?\.admin-btn\.admin-log-filter-toggle\s*\{[^}]*display:\s*inline-flex[^}]*\}[\s\S]*?\.admin-log-filter-panel\s*\{[^}]*display:\s*none[^}]*\}[\s\S]*?\.admin-log-filter-panel\.is-expanded\s*\{[^}]*display:\s*flex/s
+    /@media \(max-width: 768px\)[\s\S]*?\.admin-log-filter-toggle\s*\{[^}]*display:\s*inline-flex[^}]*\}[\s\S]*?\.admin-log-filter-panel\s*\{[^}]*display:\s*none[^}]*\}[\s\S]*?\.admin-log-filter-panel\.is-expanded\s*\{[^}]*display:\s*flex/s
   );
   assert.match(
     adminCss,
@@ -178,7 +178,7 @@ test("admin log viewer is reachable from the authenticated admin layout", () => 
   );
   assert.match(logsPageSource, /data-log-entry-id=\{entry\.id\}/);
   assert.match(logsPageSource, /if \(shell\) shell\.inert = true/);
-  assert.match(logsPageSource, /!document\.querySelector\("\.admin-modal-backdrop"\)/);
+  assert.match(logsPageSource, /!document\.querySelector\("\.admin-modal, dialog\[open\]"\)/);
   assert.match(logsPageSource, /role=\{fullscreenActive \? "dialog" : undefined\}/);
   assert.match(logsPageSource, /parseHTTPAccessLog\(entry\.message\)/);
   assert.match(
@@ -316,11 +316,11 @@ test("historical queries and exports use the server filters and complete retaine
 test("mobile fullscreen logs keep only the exit fullscreen action", () => {
   assert.match(
     logsPageSource,
-    /className="admin-btn admin-log-fullscreen-toggle"[\s\S]*?fullscreenActive \? "退出全屏" : "全屏查看"/
+    /className="admin-log-fullscreen-toggle"[\s\S]*?label=\{fullscreenActive \? "退出全屏" : "全屏查看"\}/
   );
   assert.match(
     adminCss,
-    /@media \(max-width: 768px\)[\s\S]*?\.admin-log-card\.is-fullscreen \.admin-log-toggles,\s*\.admin-log-card\.is-fullscreen\s+\.admin-log-actions\s+> \.admin-btn:not\(\.admin-log-fullscreen-toggle\),\s*\.admin-log-card\.is-fullscreen \.admin-log-jump-latest\s*\{[^}]*display:\s*none;/s
+    /@media \(max-width: 768px\)[\s\S]*?\.admin-log-card\.is-fullscreen \.admin-log-toggles,[\s\S]*?\.admin-log-card\.is-fullscreen\s+\.admin-log-actions\s+> button:not\(\.admin-log-fullscreen-toggle\),[\s\S]*?\.admin-log-card\.is-fullscreen \.admin-log-jump-latest\s*\{[^}]*display:\s*none;/s
   );
   assert.match(
     adminCss,

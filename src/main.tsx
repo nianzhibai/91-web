@@ -2,12 +2,18 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import App from "./App";
+import { SiteThemeProvider } from "@/theme/SiteThemeProvider";
 import { ToastProvider } from "@/components/ToastContext";
 import { AuthProvider } from "./admin/AuthContext";
 import { syncThemeFromServer } from "./lib/theme";
 import { initializeListingScrollRestore } from "./lib/listingScrollRestore";
 import { initializeControlFocus } from "./lib/controlFocus";
 import { observeNavigationHistory } from "./lib/navigationHistory";
+
+// Astryx stylesheet cascade: reset → base components → site-91 theme.
+import "@astryxdesign/core/reset.css";
+import "@astryxdesign/core/astryx.css";
+import "@/theme/siteTheme.css";
 
 import "./styles/tokens.css";
 import "./styles/base.css";
@@ -30,11 +36,13 @@ const router = createBrowserRouter([
   {
     path: "*",
     element: (
-      <ToastProvider>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </ToastProvider>
+      <SiteThemeProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </ToastProvider>
+      </SiteThemeProvider>
     ),
   },
 ]);

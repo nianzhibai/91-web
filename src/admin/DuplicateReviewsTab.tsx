@@ -1,6 +1,8 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Link } from "react-router";
 import { ExternalLink, Image, RefreshCw } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Button } from "@astryxdesign/core/Button";
 import * as api from "./api";
 import { useToast } from "@/components/ToastContext";
 import { ConfirmModal } from "./ConfirmModal";
@@ -162,9 +164,13 @@ export function DuplicateReviewsTab({
         <div className="admin-error-state">
           <strong>加载失败</strong>
           <span>{loadError}</span>
-          <button type="button" className="admin-btn" onClick={resource.refresh}>
-            <RefreshCw size={13} /> 重试
-          </button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RefreshCw size={13} aria-hidden="true" />}
+            label="重试"
+            onClick={resource.refresh}
+          />
         </div>
       ) : items.length === 0 ? (
         <AdminEmptyVisual
@@ -188,9 +194,10 @@ export function DuplicateReviewsTab({
                 <article key={key} className="admin-review-card">
                   <header className="admin-review-card__head">
                     <div className="admin-review-card__evidence">
-                      <span className={`admin-review-verdict is-${evidence.verdict}`}>
-                        {verdictLabel(evidence.verdict)}
-                      </span>
+                      <Badge
+                        variant={evidence.verdict === "strong" ? "error" : evidence.verdict === "probable" ? "warning" : "neutral"}
+                        label={verdictLabel(evidence.verdict)}
+                      />
                       <span>
                         窗口 {evidence.matchedWindows}/{evidence.windows}
                       </span>
@@ -199,7 +206,7 @@ export function DuplicateReviewsTab({
                       </span>
                       <span>距离中位数 {evidence.medianDistance}</span>
                       {evidence.static && (
-                        <span className="admin-review-static-pill">静态画面</span>
+                        <Badge variant="neutral" label="静态画面" />
                       )}
                     </div>
                     {review.firstSeenAt && (
@@ -225,14 +232,14 @@ export function DuplicateReviewsTab({
                   </div>
 
                   <footer className="admin-review-card__footer">
-                    <button
-                      type="button"
-                      className="admin-btn"
-                      disabled={busy}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      isDisabled={busy}
+                      isLoading={dismissingKey === key}
+                      label={dismissingKey === key ? "处理中..." : "不是重复"}
                       onClick={() => void handleDismiss(review)}
-                    >
-                      {dismissingKey === key ? "处理中..." : "不是重复"}
-                    </button>
+                    />
                   </footer>
                 </article>
               );
@@ -325,14 +332,13 @@ function ReviewVideoSide({
         </div>
       </div>
       <div className="admin-review-side__actions">
-        <button
-          type="button"
-          className="admin-btn is-primary"
-          disabled={disabled}
+        <Button
+          variant="primary"
+          size="sm"
+          isDisabled={disabled}
+          label="保留此视频并合并另一项"
           onClick={onKeep}
-        >
-          保留此视频并合并另一项
-        </button>
+        />
       </div>
     </div>
   );

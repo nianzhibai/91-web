@@ -12,11 +12,17 @@ import {
   Check,
   Clock3,
   Film,
-  Loader2,
   Monitor,
   RefreshCw,
   SlidersHorizontal,
 } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Switch } from "@astryxdesign/core/Switch";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { TimeInput, type ISOTimeString } from "@astryxdesign/core/TimeInput";
 import { TelegramIcon } from "@/components/icons/TelegramIcon";
 import { useSearchParams } from "react-router";
 import { TelegramSettingsSection } from "./settings/TelegramSettingsSection";
@@ -163,29 +169,28 @@ function SettingsNavigation({ activeSection, setActiveSection }: {
     <nav
       ref={sectionNavRef}
       className="admin-config-section-nav"
-      role="tablist"
       aria-label="配置分组"
     >
-      {SECTION_META.map((section) => {
-        const Icon = section.icon;
-        return (
-          <button
-            key={section.id}
-            id={`${section.id}-tab`}
-            type="button"
-            role="tab"
-            aria-selected={activeSection === section.id}
-            aria-controls={section.id}
-            className={activeSection === section.id ? "is-active" : ""}
-            onClick={() => setActiveSection(section.id)}
-          >
-            <span className="admin-config-section-nav__icon" aria-hidden="true">
-              <Icon size={15} />
-            </span>
-            <span className="admin-config-section-nav__label">{section.title}</span>
-          </button>
-        );
-      })}
+      <TabList
+        value={activeSection}
+        onChange={(next) => setActiveSection(next as SectionID)}
+        size="sm"
+        role="tablist"
+        aria-label="配置分组"
+      >
+        {SECTION_META.map((section) => {
+          const Icon = section.icon;
+          return (
+            <Tab
+              key={section.id}
+              value={section.id}
+              panelId={section.id}
+              icon={<Icon size={15} />}
+              label={section.title}
+            />
+          );
+        })}
+      </TabList>
     </nav>
   );
 }
@@ -519,9 +524,7 @@ export function SettingsPage() {
             <SlidersHorizontal size={26} aria-hidden="true" />
             <strong>配置加载失败</strong>
             <span>{loadError || "暂时无法读取 config.yaml"}</span>
-            <button type="button" className="admin-btn is-primary" onClick={() => void load()}>
-              重新加载
-            </button>
+            <Button variant="primary" label="重新加载" onClick={() => void load()} />
           </div>
         </div>
       </>
@@ -537,29 +540,17 @@ export function SettingsPage() {
       >
         <header className="admin-config-header">
           <ConfigPageMeta statusClass={statusClass} statusText={statusText} />
-          <div
-            className="admin-config-mode-switch"
-            role="group"
-            aria-label="配置编辑模式"
-          >
-            <button
-              type="button"
-              aria-pressed={activeTab === "visual"}
-              className={activeTab === "visual" ? "is-active" : ""}
-              disabled={loading || saving}
-              onClick={() => handleTabChange("visual")}
+          <div className="admin-config-mode-switch">
+            <SegmentedControl
+              label="配置编辑模式"
+              size="sm"
+              value={activeTab}
+              isDisabled={loading || saving}
+              onChange={(next) => handleTabChange(next as EditorTab)}
             >
-              可视化编辑
-            </button>
-            <button
-              type="button"
-              aria-pressed={activeTab === "source"}
-              className={activeTab === "source" ? "is-active" : ""}
-              disabled={loading || saving}
-              onClick={() => handleTabChange("source")}
-            >
-              源码编辑
-            </button>
+              <SegmentedControlItem value="visual" label="可视化编辑" />
+              <SegmentedControlItem value="source" label="源码编辑" />
+            </SegmentedControl>
           </div>
         </header>
 
@@ -582,42 +573,18 @@ export function SettingsPage() {
                       layout="inline"
                     >
                       <div className="admin-config-control admin-config-control--picker">
-                        <div
-                          className={`admin-config-picker-field admin-config-picker-field--time${
-                            !timeValid ? " is-invalid" : ""
-                          }${scheduleControlsDisabled ? " is-disabled" : ""}`}
-                        >
-                          <span
-                            className="admin-config-picker-field__value admin-config-picker-field__value--time"
-                            aria-hidden="true"
-                          >
-                            {draft.nightlyStartTime || "--:--"}
-                          </span>
-                          <input
-                            id="nightly-start-time"
-                            type="time"
-                            step={60}
-                            value={draft.nightlyStartTime}
-                            disabled={scheduleControlsDisabled}
-                            aria-invalid={!timeValid}
-                            aria-describedby={!timeValid ? "nightly-start-time-hint" : undefined}
-                            onClick={(event) => {
-                              try {
-                                event.currentTarget.showPicker();
-                              } catch {
-                                // The input's native click behavior remains the fallback.
-                              }
-                            }}
-                            onChange={(event) =>
-                              updateVisualField("nightlyStartTime", event.target.value)
-                            }
-                          />
-                        </div>
-                        {!timeValid && (
-                          <span id="nightly-start-time-hint" className="is-error">
-                            请选择有效时间
-                          </span>
-                        )}
+                        <TimeInput
+                          id="nightly-start-time"
+                          label="启动时间"
+                          isLabelHidden
+                          size="sm"
+                          width={112}
+                          hourFormat="24h"
+                          value={(draft.nightlyStartTime || undefined) as ISOTimeString | undefined}
+                          isDisabled={scheduleControlsDisabled}
+                          status={!timeValid ? { type: "error", message: "请选择有效时间" } : undefined}
+                          onChange={(next) => updateVisualField("nightlyStartTime", next ?? "")}
+                        />
                       </div>
                     </SettingsRow>
                     <SettingsRow
@@ -626,41 +593,31 @@ export function SettingsPage() {
                       layout="inline"
                     >
                       <div className="admin-config-control admin-config-control--picker">
-                        <div
-                          className={`admin-config-picker-field admin-config-picker-field--timezone${
-                            !timezoneValid ? " is-invalid" : ""
-                          }${scheduleControlsDisabled ? " is-disabled" : ""}`}
-                        >
-                          <span className="admin-config-picker-field__value" aria-hidden="true">
-                            {draft.nightlyTimezone || "--"}
-                          </span>
-                          <select
-                            id="nightly-timezone"
-                            value={draft.nightlyTimezone}
-                            disabled={scheduleControlsDisabled}
-                            aria-invalid={!timezoneValid}
-                            aria-describedby={!timezoneValid ? "nightly-timezone-hint" : undefined}
-                            onChange={(event) =>
-                              updateVisualField("nightlyTimezone", event.target.value)
-                            }
-                          >
-                            {!timezoneIsBuiltIn && (
-                              <option value={draft.nightlyTimezone}>
-                                {draft.nightlyTimezone || "无效时区"}
-                              </option>
-                            )}
-                            {NIGHTLY_TIMEZONE_OPTIONS.map((timezone) => (
-                              <option key={timezone} value={timezone}>
-                                {timezone}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        {!timezoneValid && (
-                          <span id="nightly-timezone-hint" className="is-error">
-                            请输入有效的 IANA 时区名
-                          </span>
-                        )}
+                        <Selector
+                          id="nightly-timezone"
+                          label="时区配置"
+                          isLabelHidden
+                          size="sm"
+                          hasSearch
+                          value={draft.nightlyTimezone}
+                          isDisabled={scheduleControlsDisabled}
+                          status={!timezoneValid ? { type: "error", message: "请输入有效的 IANA 时区名" } : undefined}
+                          options={[
+                            ...(!timezoneIsBuiltIn
+                              ? [
+                                  {
+                                    value: draft.nightlyTimezone,
+                                    label: draft.nightlyTimezone || "无效时区",
+                                  },
+                                ]
+                              : []),
+                            ...NIGHTLY_TIMEZONE_OPTIONS.map((timezone) => ({
+                              value: timezone,
+                              label: timezone,
+                            })),
+                          ]}
+                          onChange={(next) => updateVisualField("nightlyTimezone", next)}
+                        />
                       </div>
                     </SettingsRow>
                   </div>
@@ -670,20 +627,13 @@ export function SettingsPage() {
                     layout="inline"
                   >
                     <div className="admin-config-control admin-config-control--switch">
-                      <button
-                        id="nightly-enabled-toggle"
-                        type="button"
-                        className={`toggle-switch ${!draft.nightlyDisabled ? "is-on" : ""}`}
-                        role="switch"
-                        aria-checked={!draft.nightlyDisabled}
-                        aria-labelledby="nightly-enabled-label"
-                        disabled={controlsDisabled}
-                        onClick={() =>
-                          updateVisualField("nightlyDisabled", !draft.nightlyDisabled)
-                        }
-                      >
-                        <span className="toggle-switch__dot" />
-                      </button>
+                      <Switch
+                        label="定时任务"
+                        isLabelHidden
+                        value={!draft.nightlyDisabled}
+                        isDisabled={controlsDisabled}
+                        onChange={(enabled) => updateVisualField("nightlyDisabled", !enabled)}
+                      />
                     </div>
                   </SettingsRow>
                 </SettingsSection>
@@ -702,30 +652,22 @@ export function SettingsPage() {
                     layout="inline"
                   >
                     <div className="admin-config-control admin-config-control--picker">
-                      <div
-                        className={`admin-config-picker-field admin-config-picker-field--concurrency${
-                          controlsDisabled ? " is-disabled" : ""
-                        }`}
-                      >
-                        <span className="admin-config-picker-field__value" aria-hidden="true">
-                          {draft.generationConcurrency}
-                        </span>
-                        <select
-                          id="generationConcurrency"
-                          value={draft.generationConcurrency}
-                          disabled={controlsDisabled}
-                          aria-invalid={!generationConcurrencyValid}
-                          onChange={(event) =>
-                            updateVisualField("generationConcurrency", Number(event.target.value))
-                          }
-                        >
-                          {GENERATION_CONCURRENCY_OPTIONS.map((concurrency) => (
-                            <option key={concurrency} value={concurrency}>
-                              {concurrency}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                      <Selector
+                        id="generationConcurrency"
+                        label="生成并发"
+                        isLabelHidden
+                        size="sm"
+                        value={String(draft.generationConcurrency)}
+                        isDisabled={controlsDisabled}
+                        status={!generationConcurrencyValid ? { type: "error" } : undefined}
+                        options={GENERATION_CONCURRENCY_OPTIONS.map((concurrency) => ({
+                          value: String(concurrency),
+                          label: String(concurrency),
+                        }))}
+                        onChange={(next) =>
+                          updateVisualField("generationConcurrency", Number(next))
+                        }
+                      />
                     </div>
                   </SettingsRow>
                   <SettingsRow
@@ -734,20 +676,13 @@ export function SettingsPage() {
                     layout="inline"
                   >
                     <div className="admin-config-control admin-config-control--switch">
-                      <button
-                        id="preview-enabled-toggle"
-                        type="button"
-                        className={`toggle-switch ${draft.previewEnabled ? "is-on" : ""}`}
-                        role="switch"
-                        aria-checked={draft.previewEnabled}
-                        aria-labelledby="preview-enabled-label"
-                        disabled={controlsDisabled}
-                        onClick={() =>
-                          updateVisualField("previewEnabled", !draft.previewEnabled)
-                        }
-                      >
-                        <span className="toggle-switch__dot" />
-                      </button>
+                      <Switch
+                        label="预览视频"
+                        isLabelHidden
+                        value={draft.previewEnabled}
+                        isDisabled={controlsDisabled}
+                        onChange={(enabled) => updateVisualField("previewEnabled", enabled)}
+                      />
                     </div>
                   </SettingsRow>
                   <GPUAccelerationSettings
@@ -783,20 +718,23 @@ export function SettingsPage() {
           aria-live="polite"
         >
           <span className={`admin-config-actions__status ${statusClass}`}>{statusText}</span>
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
+            size="sm"
             className="admin-config-actions__button"
             onClick={resetDraft}
-            disabled={controlsDisabled || !dirty}
-            title="还原更改"
-            aria-label="还原更改"
-          >
-            <RefreshCw size={16} aria-hidden="true" />
-          </button>
-          <button
+            isDisabled={controlsDisabled || !dirty}
+            tooltip="还原更改"
+            label="还原更改"
+            icon={<RefreshCw size={16} aria-hidden="true" />}
+          />
+          <IconButton
             type="submit"
+            variant={dirty ? "primary" : "ghost"}
+            size="sm"
             className="admin-config-actions__button"
-            disabled={
+            isLoading={saving}
+            isDisabled={
               controlsDisabled ||
               !dirty ||
               !timeValid ||
@@ -805,16 +743,10 @@ export function SettingsPage() {
               Boolean(sourceError)
             }
             form={activeTab === "source" ? "config-source-form" : "config-visual-form"}
-            title="预览并保存配置"
-            aria-label="预览并保存配置"
-          >
-            {saving ? (
-              <Loader2 size={16} className="admin-spin" aria-hidden="true" />
-            ) : (
-              <Check size={16} aria-hidden="true" />
-            )}
-            {dirty && <span className="admin-config-actions__dirty-dot" aria-hidden="true" />}
-          </button>
+            tooltip="预览并保存配置"
+            label="预览并保存配置"
+            icon={<Check size={16} aria-hidden="true" />}
+          />
         </div>
       </div>
 

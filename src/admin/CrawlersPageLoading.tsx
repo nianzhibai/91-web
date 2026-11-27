@@ -1,4 +1,6 @@
 import { Plus } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { useAdminFloatingActionSpace } from "./useAdminFloatingActionSpace";
 
 const CRAWLER_LIST_SKELETON_COUNT = 3;
@@ -13,10 +15,12 @@ export function CrawlerListSkeleton() {
     >
       <span className="sr-only">正在加载爬虫列表</span>
       {Array.from({ length: CRAWLER_LIST_SKELETON_COUNT }, (_, index) => (
-        <div
+        <Skeleton
           key={index}
-          className="admin-crawler-card-skeleton admin-card-skeleton-surface"
-          aria-hidden="true"
+          className="admin-crawler-card-skeleton"
+          height={72}
+          radius={3}
+          index={index}
         />
       ))}
     </div>
@@ -37,15 +41,15 @@ export function CrawlersPageLoading() {
         </div>
       </div>
 
-      <button
+      <Button
         data-admin-floating-actions
-        type="button"
-        className="admin-btn admin-create-fab"
-        disabled
-      >
-        <Plus size="1em" aria-hidden="true" />
-        添加爬虫
-      </button>
+        variant="primary"
+        elevation="med"
+        className="admin-create-fab"
+        icon={<Plus size={16} aria-hidden="true" />}
+        label="添加爬虫"
+        isDisabled
+      />
     </section>
   );
 }

@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { Film, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import * as api from "./api";
 import { useToast } from "@/components/ToastContext";
 import { ConfirmModal } from "./ConfirmModal";
@@ -239,52 +242,40 @@ export function TagsPage() {
           <div className="admin-tags-toolbar">
             {stats.total > 0 && (
               <aside className="admin-tags-filter-panel" aria-label="标签分类">
-                <div className="admin-tags-filter-tabs">
-                  <button
-                    type="button"
-                    className={`admin-tags-filter-tab ${filterSource === "all" ? "is-active" : ""}`}
-                    onClick={() => setFilterSource("all")}
-                    aria-label="全部"
-                  >
-                    <span className="admin-tags-filter-tab__text">全部</span>
-                  </button>
-                  {TAG_SOURCE_FILTERS.filter((source) => (stats.sourceCounts[source] ?? 0) > 0).map((source) => {
-                    const label = sourceLabel(source);
-                    return (
-                      <button
-                        key={source}
-                        type="button"
-                        className={`admin-tags-filter-tab ${filterSource === source ? "is-active" : ""}`}
-                        onClick={() => setFilterSource(source)}
-                        aria-label={label}
-                      >
-                        <span className="admin-tags-filter-tab__text">{label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <TabList
+                  value={filterSource}
+                  onChange={setFilterSource}
+                  size="sm"
+                  role="tablist"
+                  aria-label="标签分类"
+                >
+                  <Tab value="all" label="全部" />
+                  {TAG_SOURCE_FILTERS.filter((source) => (stats.sourceCounts[source] ?? 0) > 0).map((source) => (
+                    <Tab key={source} value={source} label={sourceLabel(source)} />
+                  ))}
+                </TabList>
               </aside>
             )}
 
             {!selectMode && (
               <div className="admin-tags-toolbar-actions" data-admin-floating-actions>
-                <button
-                  type="button"
-                  className="admin-btn admin-tags-toolbar-actions__create"
+                <Button
+                  variant="primary"
+                  elevation="med"
+                  className="admin-tags-toolbar-actions__create"
+                  icon={<Plus size={15} aria-hidden="true" />}
+                  label="新增标签"
                   onClick={openCreateModal}
-                >
-                  <Plus size="1em" aria-hidden="true" />
-                  新增标签
-                </button>
+                />
                 {stats.total > 0 && (
-                  <button
-                    type="button"
-                    className="admin-btn admin-tags-toolbar-actions__toggle"
+                  <Button
+                    variant="secondary"
+                    elevation="med"
+                    className="admin-tags-toolbar-actions__toggle"
+                    icon={<Trash2 size={15} aria-hidden="true" />}
+                    label="批量删除"
                     onClick={toggleSelectMode}
-                  >
-                    <Trash2 size="1em" aria-hidden="true" />
-                    批量删除
-                  </button>
+                  />
                 )}
               </div>
             )}
@@ -309,9 +300,13 @@ export function TagsPage() {
                   <div className="admin-error-state">
                     <strong>标签加载失败</strong>
                     <span>{loadError}</span>
-                    <button type="button" className="admin-btn" onClick={() => void tagsResource.refresh()}>
-                      <RefreshCw size={13} /> 重试
-                    </button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={<RefreshCw size={13} aria-hidden="true" />}
+                      label="重试"
+                      onClick={() => void tagsResource.refresh()}
+                    />
                   </div>
                 ) : (
                   <>
@@ -339,31 +334,32 @@ export function TagsPage() {
                             </span>
                             <div className="admin-tag-card__footer-actions">
                               {!selectMode && (
-                                <button
-                                  type="button"
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
                                   className="admin-tag-card__delete"
+                                  label={deletingId === tag.id ? "删除中" : "删除"}
+                                  isLoading={deletingId === tag.id}
+                                  isDisabled={deletingId === tag.id}
+                                  aria-label={`删除标签 ${tag.label}`}
                                   onClick={(event) => {
                                     event.stopPropagation();
                                     handleDelete(tag);
                                   }}
-                                  disabled={deletingId === tag.id}
-                                  aria-label={`删除标签 ${tag.label}`}
-                                >
-                                  <span>{deletingId === tag.id ? "删除中" : "删除"}</span>
-                                </button>
+                                />
                               )}
                               {!selectMode && (
-                                <button
-                                  type="button"
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
                                   className="admin-tag-card__edit"
+                                  label="编辑"
+                                  aria-label={`编辑标签 ${tag.label}`}
                                   onClick={(event) => {
                                     event.stopPropagation();
                                     setEditingTag(tag);
                                   }}
-                                  aria-label={`编辑标签 ${tag.label}`}
-                                >
-                                  <span>编辑</span>
-                                </button>
+                                />
                               )}
                             </div>
                           </div>
@@ -422,65 +418,65 @@ export function TagsPage() {
         >
           <div className="admin-tags-bulk-actions">
             <span className="admin-tags-bulk-actions__count">已选择 {selected.size} 项</span>
-            <button
-              type="button"
-              className="admin-btn admin-tags-bulk-actions__btn admin-tags-bulk-actions__select-page"
+            <Button
+              variant="secondary"
+              size="sm"
+              className="admin-tags-bulk-actions__btn admin-tags-bulk-actions__select-page"
+              label="全选本页"
               onClick={selectPageTags}
-              disabled={deletablePageTags.length === 0 || allSelected}
-            >
-              全选本页
-            </button>
-            <button
-              type="button"
-              className="admin-btn admin-tags-bulk-actions__btn"
+              isDisabled={deletablePageTags.length === 0 || allSelected}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              className="admin-tags-bulk-actions__btn"
+              label="取消选中"
               onClick={() => setSelected(new Set())}
-              disabled={selected.size === 0}
-            >
-              取消选中
-            </button>
-            <button
-              type="button"
-              className="admin-btn admin-tags-bulk-actions__btn"
+              isDisabled={selected.size === 0}
+            />
+            <Button
+              variant="destructive"
+              size="sm"
+              className="admin-tags-bulk-actions__btn"
+              label={bulkDeleting ? "删除中..." : "删除选中"}
+              isLoading={bulkDeleting}
               onClick={handleBulkDelete}
-              disabled={selected.size === 0 || bulkDeleting}
-            >
-              {bulkDeleting ? "删除中..." : "删除选中"}
-            </button>
-            <button
-              type="button"
-              className="admin-btn admin-tags-bulk-actions__btn"
+              isDisabled={selected.size === 0 || bulkDeleting}
+            />
+            <Button
+              variant="ghost"
+              size="sm"
+              className="admin-tags-bulk-actions__btn"
+              label="退出批量"
               onClick={toggleSelectMode}
-            >
-              退出批量
-            </button>
+            />
           </div>
         </div>
       )}
       <Modal
         open={createModalOpen}
         title="新增标签"
+        size="sm"
         className="admin-modal--tag-rules admin-modal--tag-dialog admin-modal--tag-create"
         onClose={() => {
           if (!saving) setCreateModalOpen(false);
         }}
         footer={
           <>
-            <button
-              type="button"
-              className="admin-btn"
+            <Button
+              variant="secondary"
+              label="取消"
               onClick={() => setCreateModalOpen(false)}
-              disabled={saving}
-            >
-              取消
-            </button>
-            <button
+              isDisabled={saving}
+            />
+            <Button
               type="submit"
               form="admin-create-tag-form"
-              className="admin-btn is-primary"
-              disabled={saving || !label.trim() || createLabelExists}
-            >
-              {saving ? "添加中..." : "确认"}
-            </button>
+              variant="primary"
+              label={saving ? "添加中..." : "确认"}
+              isLoading={saving}
+              isDisabled={saving || !label.trim() || createLabelExists}
+            />
           </>
         }
       >
@@ -493,21 +489,15 @@ export function TagsPage() {
           }}
         >
           <div className="admin-form__row admin-tag-create-row">
-            <input
-              id="admin-tag-label"
-              aria-label="输入标签名"
-              aria-describedby={createLabelExists ? "admin-tag-create-warning" : undefined}
+            <TextInput
+              label="输入标签名"
+              isLabelHidden
               value={label}
-              onChange={(e) => setLabel(e.target.value)}
+              onChange={setLabel}
               placeholder="输入标签名"
+              width="100%"
+              status={createLabelExists ? { type: "warning", message: "当前标签已存在" } : undefined}
             />
-            <span
-              className={`admin-tag-create-warning${createLabelExists ? " is-visible" : ""}`}
-              id="admin-tag-create-warning"
-              aria-hidden={!createLabelExists}
-            >
-              当前标签已存在
-            </span>
           </div>
         </form>
       </Modal>
@@ -533,6 +523,7 @@ export function TagsPage() {
         hideIcon
         centerMessage
         modalClassName="admin-modal--delete-confirm admin-modal--tag-dialog admin-modal--tag-delete-confirm"
+        size="xs"
         loading={deletingId !== null || bulkDeleting}
         restoreFocus={false}
         onCancel={() => setDeleteConfirm(null)}
@@ -579,6 +570,7 @@ function EditTagModal({
     <Modal
       open
       title={tag.label}
+      size="sm"
       className="admin-modal--tag-rules admin-modal--tag-dialog"
       onClose={onClose}
       restoreFocus={false}
@@ -668,7 +660,6 @@ function RulePillEditor({
   listLabel,
   emptyText,
   duplicateText,
-  warningId,
   removeLabelPrefix,
   splitTerms,
   allowEmpty = false,
@@ -715,14 +706,14 @@ function RulePillEditor({
           terms.map((term) => (
             <span key={term} className="admin-tag-rule-keyword-pill">
               <span>{term}</span>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
+                label="移除"
                 onClick={() => removeTerm(term)}
-                disabled={disabled || !canRemoveTerm}
+                isDisabled={disabled || !canRemoveTerm}
                 aria-label={`${removeLabelPrefix} ${term}`}
-              >
-                移除
-              </button>
+              />
             </span>
           ))
         ) : (
@@ -730,34 +721,31 @@ function RulePillEditor({
         )}
       </div>
       <div className="admin-tag-rule-keyword-input-row">
-        <input
+        <TextInput
           id={inputId}
+          size="sm"
+          label={inputLabel}
+          isLabelHidden
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={setInput}
           onKeyDown={(e) => {
             if (e.key !== "Enter") return;
             e.preventDefault();
             addInputTerm();
           }}
-          disabled={disabled}
-          aria-describedby={showDuplicateWarning ? warningId : undefined}
-          aria-label={inputLabel}
+          isDisabled={disabled}
           placeholder={inputLabel}
+          status={showDuplicateWarning ? { type: "warning", message: duplicateText } : undefined}
+          width="100%"
         />
-        <button
-          type="button"
-          className="admin-btn"
+        <Button
+          variant="secondary"
+          size="sm"
+          label="添加"
           onClick={addInputTerm}
-          disabled={disabled || !pendingTerm || pendingExists}
-        >
-          添加
-        </button>
+          isDisabled={disabled || !pendingTerm || pendingExists}
+        />
       </div>
-      {showDuplicateWarning && (
-        <span className="admin-tag-rule-keyword-warning" id={warningId}>
-          {duplicateText}
-        </span>
-      )}
     </div>
   );
 }

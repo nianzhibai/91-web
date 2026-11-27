@@ -48,22 +48,23 @@ test("GPU switch verifies hardware before editing the draft and ignores an older
     onError: (message: string) => errors.push(message),
   };
   await act(async () => { renderer = render(createElement(GPUAccelerationSettings, props)); });
-  const toggle = () => renderer!.container.querySelector<HTMLButtonElement>("#generation-gpu-toggle")!;
+  const toggle = () => renderer!.getByRole("switch", { name: "硬件加速" }) as HTMLInputElement;
   const detail = () => renderer!.container.querySelector<HTMLElement>("#generation-gpu-detail")!;
-  assert.equal(toggle().getAttribute("aria-checked"), "false");
+  const isSwitchDisabled = (el: HTMLInputElement) =>
+    el.disabled || el.getAttribute("aria-disabled") === "true";
+  assert.equal(toggle().checked, false);
   await act(async () => fireEvent.click(toggle()));
   assert.equal(requests[1].url, "/admin/api/generation/gpu/probe");
-  assert.equal(toggle().disabled, true);
+  assert.equal(isSwitchDisabled(toggle()), true);
   assert.deepEqual(detail().textContent, "检测中");
-  assert.equal(toggle().getAttribute("aria-describedby"), "generation-gpu-detail");
   assert.deepEqual(changes, []);
   await act(async () => requests[1].resolve(Response.json({
     enabled: false, checked: true, available: false, reason: "缺少 GPU 设备", fallbackCount: 0,
   })));
   assert.deepEqual(changes, []);
   assert.deepEqual(errors, ["未检测到可用的加速硬件"]);
-  assert.equal(toggle().getAttribute("aria-checked"), "false");
-  assert.equal(toggle().disabled, false);
+  assert.equal(toggle().checked, false);
+  assert.equal(isSwitchDisabled(toggle()), false);
   assert.equal(detail().textContent, "");
   assert.equal(renderer!.container.querySelectorAll('[role="alert"]').length, 0);
   assert.ok(!renderer!.container.textContent!.includes("缺少 GPU 设备"));
@@ -87,7 +88,6 @@ test("GPU switch verifies hardware before editing the draft and ignores an older
   await act(async () => renderer!.rerender(createElement(GPUAccelerationSettings, props)));
   assert.equal(detail().textContent, "");
   assert.equal(detail().getAttribute("title"), null);
-  assert.equal(toggle().getAttribute("aria-describedby"), null);
   // A new parent callback is used when a slow probe finishes.
   const latestChanges: boolean[] = [];
   await act(async () => fireEvent.click(toggle()));
@@ -111,8 +111,8 @@ test("GPU switch verifies hardware before editing the draft and ignores an older
   await act(async () => fireEvent.click(toggle()));
   await act(async () => requests[4].reject(new Error("GPU 检测服务不可用")));
   assert.deepEqual(errors, ["未检测到可用的加速硬件", "GPU 检测服务不可用"]);
-  assert.equal(toggle().getAttribute("aria-checked"), "false");
-  assert.equal(toggle().disabled, false);
+  assert.equal(toggle().checked, false);
+  assert.equal(isSwitchDisabled(toggle()), false);
   assert.equal(renderer!.container.querySelectorAll('[role="alert"]').length, 0);
   await act(async () => refresh());
   await act(async () => requests[5].reject(new Error("读取 GPU 状态失败")));
@@ -151,7 +151,6 @@ test("GPU header restores compact model names from cached status", async (t) => 
     })));
     assert.equal(detail.textContent, "");
     assert.equal(detail.getAttribute("title"), null);
-    assert.equal(renderer.container.querySelector("#generation-gpu-toggle")!.getAttribute("aria-describedby"), null);
     await act(async () => renderer.unmount());
   }
 });

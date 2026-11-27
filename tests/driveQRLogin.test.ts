@@ -43,7 +43,7 @@ function harness(t: TestContext) {
   });
   let renderer: ReturnType<typeof render> | undefined;
   t.after(async () => { await act(async () => renderer?.unmount()); });
-  const beginStart = () => { fireEvent.click(renderer!.container.querySelector("button.admin-btn")!); };
+  const beginStart = () => { fireEvent.click(renderer!.container.querySelector("button")!); };
   return {
     starts, cancels, polls, fetch, beginStart,
     get root() { return renderer!.container; },

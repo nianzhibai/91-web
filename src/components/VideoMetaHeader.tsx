@@ -1,4 +1,5 @@
 import { CalendarDays, Clock3, Eye } from "lucide-react";
+import { Heading } from "@astryxdesign/core/Heading";
 import type { VideoDetail } from "@/types";
 import { formatCount, formatVideoDuration } from "@/lib/format";
 
@@ -48,9 +49,9 @@ export function VideoMetaHeader({ video }: Props) {
         </ul>
       </div>
 
-      <h1 className="vd-header__title" title={video.title}>
+      <Heading level={1} className="vd-header__title">
         {video.title}
-      </h1>
+      </Heading>
     </header>
   );
 }

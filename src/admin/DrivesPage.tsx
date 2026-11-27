@@ -6,11 +6,14 @@ import {
   ChevronRight,
   FolderTree,
   HardDrive,
-  Loader2,
   Plus,
   RefreshCw,
   Search,
 } from "lucide-react";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Heading } from "@astryxdesign/core/Heading";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import * as api from "./api";
 import { AdminPageActions } from "./AdminPageActions";
 import { useToast } from "@/components/ToastContext";
@@ -381,17 +384,14 @@ export function DrivesPage() {
         onClose={requestCloseDriveModal}
         footer={form.id || createDriveTypeSelected ? (
           <>
-            <button type="button" className="admin-btn" onClick={requestCloseDriveModal}>
-              取消
-            </button>
-            <button
-              type="button"
-              className="admin-btn is-primary"
+            <Button variant="secondary" label="取消" onClick={requestCloseDriveModal} />
+            <Button
+              variant="primary"
+              label={saving ? "保存中..." : editingExistingDrive ? "保存更改" : "保存"}
+              isLoading={saving}
+              isDisabled={saving}
               onClick={handleSave}
-              disabled={saving}
-            >
-              {saving ? "保存中..." : editingExistingDrive ? "保存更改" : "保存"}
-            </button>
+            />
           </>
         ) : undefined}
       >
@@ -450,21 +450,24 @@ export function DrivesPage() {
     return (
       <section className="admin-page admin-drives-page">
         <header className="admin-drive-detail__header-bar">
-          <button
-            type="button"
+          <IconButton
+            variant="ghost"
+            size="sm"
             className="admin-drive-detail__back-btn"
             onClick={() => closeDriveDetail({ replace: true })}
-            title="返回网盘列表"
-          >
-            <ArrowLeft size={16} />
-          </button>
+            label="返回网盘列表"
+            tooltip="返回网盘列表"
+            icon={<ArrowLeft size={16} aria-hidden="true" />}
+          />
           <div className="admin-drive-detail__title-wrap">
-            <h1 className="admin-drive-detail__title">{d.name || d.id}</h1>
+            <Heading level={1} className="admin-drive-detail__title">{d.name || d.id}</Heading>
           </div>
         </header>
 
         {detail.connection === "reconnecting" && (
-          <div className="admin-detail-error" role="status">连接中断，正在重连；当前显示上次更新的数据。</div>
+          <div className="admin-detail-error" role="status">
+            <Banner status="warning" title="连接中断，正在重连；当前显示上次更新的数据。" />
+          </div>
         )}
         <ResourceErrorBanners failures={[
           { label: "网盘信息更新失败", error: detail.resources.config.error, retry: () => detail.refresh(["config"]) },
@@ -492,54 +495,53 @@ export function DrivesPage() {
                 )}
               </div>
               {d.lastError && (
-                <div className="admin-detail-error">{d.lastError}</div>
+                <div className="admin-detail-error">
+                  <Banner status="error" title={d.lastError} />
+                </div>
               )}
 
               <div className="admin-detail-actions">
                 <div className="admin-task-controls" aria-label="当前网盘任务控制">
-                  <button
-                    type="button"
-                    className="admin-btn"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => handleRescan(d)}
                     aria-disabled={maintenanceBusy || isDriveBusy(d) || !!scanningDriveIds[d.id]}
-                    title={
+                    tooltip={
                       maintenanceBusy
                         ? maintenanceBusyText(maintenanceStatus) || MAINTENANCE_BUSY_MESSAGE
                         : isDriveBusy(d) || scanningDriveIds[d.id]
-                        ? DRIVE_BUSY_MESSAGE
-                        : undefined
+                          ? DRIVE_BUSY_MESSAGE
+                          : undefined
                     }
-                  >
-                    {scanningDriveIds[d.id] ? "触发中..." : "开始扫盘"}
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-btn"
+                    label={scanningDriveIds[d.id] ? "触发中..." : "开始扫盘"}
+                  />
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => handleStopDriveTasks(d)}
-                    disabled={!!stoppingDriveId}
-                    title="停止此网盘当前的扫描、封面、预览视频和视频指纹生成任务。"
-                  >
-                    {stoppingDriveId === d.id ? "停止中..." : "停止任务"}
-                  </button>
+                    isDisabled={!!stoppingDriveId}
+                    isLoading={stoppingDriveId === d.id}
+                    tooltip="停止此网盘当前的扫描、封面、预览视频和视频指纹生成任务。"
+                    label={stoppingDriveId === d.id ? "停止中..." : "停止任务"}
+                  />
                 </div>
-                <button
-                  type="button"
-                  className="admin-btn admin-detail-actions__credentials"
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="admin-detail-actions__credentials"
                   onClick={() => openEdit(d)}
-                  disabled={!!editingCredentialsId}
-                >
-                  {editingCredentialsId === d.id ? (
-                    <>
-                      <Loader2 size={14} className="admin-spin" />
-                      加载中
-                    </>
-                  ) : (
-                    "编辑凭证"
-                  )}
-                </button>
-                <button type="button" className="admin-btn admin-detail-actions__danger" onClick={() => setDeleteTarget(d)}>
-                  删除网盘
-                </button>
+                  isDisabled={!!editingCredentialsId}
+                  isLoading={editingCredentialsId === d.id}
+                  label={editingCredentialsId === d.id ? "加载中" : "编辑凭证"}
+                />
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="admin-detail-actions__danger"
+                  onClick={() => setDeleteTarget(d)}
+                  label="删除网盘"
+                />
               </div>
             </div>
           </div>
@@ -621,26 +623,26 @@ export function DrivesPage() {
       <AdminPageActions>
         <div className="admin-page__actions admin-drive-list-actions">
           <div className="admin-task-controls" aria-label="所有网盘任务控制">
-            <button
-              type="button"
-              className="admin-btn"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={handleScanAll}
-              disabled={scanningAll}
-              title={maintenanceBusyText(maintenanceStatus) || "扫描已配置的存储、处理新视频并执行视频去重"}
-            >
-              <Search size="1em" aria-hidden="true" />
-              {scanAllButtonText(maintenanceStatus, scanningAll)}
-            </button>
-            <button
-              type="button"
-              className="admin-btn"
+              isDisabled={scanningAll}
+              isLoading={scanningAll}
+              tooltip={maintenanceBusyText(maintenanceStatus) || "扫描已配置的存储、处理新视频并执行视频去重"}
+              icon={<Search size={14} aria-hidden="true" />}
+              label={scanAllButtonText(maintenanceStatus, scanningAll)}
+            />
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={handleStopAllTasks}
-              disabled={stoppingAll}
-              title="停止所有存储当前的扫描、封面、预览视频和视频指纹生成任务"
-            >
-              <Ban size="1em" aria-hidden="true" />
-              {stoppingAll ? "停止中..." : "停止所有任务"}
-            </button>
+              isDisabled={stoppingAll}
+              isLoading={stoppingAll}
+              tooltip="停止所有存储当前的扫描、封面、预览视频和视频指纹生成任务"
+              icon={<Ban size={14} aria-hidden="true" />}
+              label={stoppingAll ? "停止中..." : "停止所有任务"}
+            />
           </div>
         </div>
       </AdminPageActions>
@@ -658,9 +660,13 @@ export function DrivesPage() {
         <div className="admin-error-state">
           <strong>网盘数据加载失败</strong>
           <span>{loadError}</span>
-          <button type="button" className="admin-btn" onClick={refresh}>
-            <RefreshCw size={13} /> 重试
-          </button>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<RefreshCw size={13} aria-hidden="true" />}
+            label="重试"
+            onClick={refresh}
+          />
         </div>
       ) : list.length > 0 ? (
         <div className="admin-drives-grid">
@@ -716,15 +722,15 @@ export function DrivesPage() {
         />
       )}
 
-      <button
+      <Button
         data-admin-floating-actions
-        type="button"
-        className="admin-btn admin-create-fab"
+        variant="primary"
+        elevation="med"
+        className="admin-create-fab"
+        icon={<Plus size={16} aria-hidden="true" />}
+        label="添加网盘"
         onClick={openCreate}
-      >
-        <Plus size="1em" aria-hidden="true" />
-        添加网盘
-      </button>
+      />
 
       {driveDialogs}
     </section>

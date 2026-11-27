@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { MemoryRouter } from "react-router";
-import { act, render, screen } from "./helpers/dom";
+import { act, fireEvent, render, screen } from "./helpers/dom";
 import { BackupPage } from "../src/admin/BackupPage";
 import { AuthProvider } from "../src/admin/AuthContext";
 import { ToastProvider } from "../src/components/ToastContext";
@@ -50,7 +50,17 @@ for (const scenario of ["writable", "read-only"] as const) {
       ));
     });
     try {
-      assert.match(screen.getByRole("button", { name: "从本地上传" }).title, /backup\.zip/);
+      const uploadButton = screen.getByRole("button", { name: "从本地上传" });
+      await act(async () => {
+        fireEvent.keyDown(document, { key: "Tab" });
+        fireEvent.focus(uploadButton);
+      });
+      const describedBy = uploadButton.getAttribute("aria-describedby") ?? "";
+      const tooltipText = describedBy
+        .split(/\s+/)
+        .map((id) => document.getElementById(id)?.textContent ?? "")
+        .join(" ");
+      assert.match(tooltipText || screen.queryByRole("tooltip")?.textContent || "", /backup\.zip/);
       assert.ok(requests.includes("/admin/api/backup-uploads/upload-1"));
       assert.equal(write.mock.callCount(), 0);
       assert.deepEqual(JSON.parse(storage.getItem(resumeKey)!), hint);

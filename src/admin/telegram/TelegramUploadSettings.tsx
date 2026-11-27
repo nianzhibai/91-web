@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CloudUpload, Loader2 } from "lucide-react";
+import { CloudUpload } from "lucide-react";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Selector } from "@astryxdesign/core/Selector";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import * as api from "../api";
 import { useAdminRouteActive } from "../AdminRouteCache";
 import { useToast } from "@/components/ToastContext";
@@ -105,109 +109,112 @@ export function TelegramUploadSettings() {
           <CloudUpload size={16} aria-hidden="true" />网盘转存
         </h3>
         {dirty && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             className="tg-cancel-changes"
-            disabled={disabled}
+            isDisabled={disabled}
+            label="取消更改"
             onClick={() => setDraft(loaded)}
-          >
-            取消更改
-          </button>
+          />
         )}
-        <button
+        <Button
           type="submit"
           form="tg-upload-form"
-          className="admin-btn"
-          disabled={disabled || !dirty}
-        >
-          {(loading || saving) && <Loader2 size={14} className="tg-spin" />}
-          {loading ? "正在加载…" : saving ? "正在保存…" : "保存"}
-        </button>
+          variant="primary"
+          size="sm"
+          isLoading={loading || saving}
+          isDisabled={disabled || !dirty}
+          label={loading ? "正在加载…" : saving ? "正在保存…" : "保存"}
+        />
       </div>
       {error && (
         <div className="tg-actions">
-          <p className="tg-error" role="alert">
-            {error}
-          </p>
-          <button
-            type="button"
-            className="admin-btn"
-            disabled={loading || saving}
-            onClick={() => setRefresh((n) => n + 1)}
-          >
-            重新加载
-          </button>
+          <Banner
+            status="error"
+            title={error}
+            endContent={
+              <Button
+                variant="secondary"
+                size="sm"
+                isDisabled={loading || saving}
+                label="重新加载"
+                onClick={() => setRefresh((n) => n + 1)}
+              />
+            }
+          />
         </div>
       )}
       <form id="tg-upload-form" onSubmit={(event) => void save(event)}>
         <fieldset disabled={disabled}>
           <div className="tg-fields">
-            <label>
-              目标网盘
-              <select
-                value={draft?.telegramUploadDriveId ?? ""}
-                onChange={(event) =>
-                  setDraft(
-                    (current) =>
-                      current && {
-                        ...current,
-                        telegramUploadDriveId: event.target.value,
+            <Selector
+              label="目标网盘"
+              value={draft?.telegramUploadDriveId ?? ""}
+              isDisabled={disabled}
+              width="100%"
+              options={[
+                { value: "", label: "仅保存在本地" },
+                ...(draft?.telegramUploadDriveId &&
+                !targets.some((drive) => drive.id === draft.telegramUploadDriveId)
+                  ? [
+                      {
+                        value: draft.telegramUploadDriveId,
+                        label: `当前目标不可用（${draft.telegramUploadDriveId}）`,
                       },
-                  )
-                }
-              >
-                <option value="">仅保存在本地</option>
-                {draft?.telegramUploadDriveId &&
-                  !targets.some(
-                    (drive) => drive.id === draft.telegramUploadDriveId,
-                  ) && (
-                    <option value={draft.telegramUploadDriveId}>
-                      当前目标不可用（{draft.telegramUploadDriveId}）
-                    </option>
-                  )}
-                {targets.map((drive) => (
-                  <option key={drive.id} value={drive.id}>
-                    {drive.name || drive.id}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              网盘目录
-              <input
-                value={draft?.telegramUploadDirectory ?? ""}
-                disabled={!draft?.telegramUploadDriveId}
-                onChange={(event) =>
-                  setDraft(
-                    (current) =>
-                      current && {
-                        ...current,
-                        telegramUploadDirectory: event.target.value,
-                      },
-                  )
-                }
-                placeholder="Telegram"
-              />
-            </label>
-            <label className="tg-field-wide">
-              上传代理
-              <input
+                    ]
+                  : []),
+                ...targets.map((drive) => ({
+                  value: drive.id,
+                  label: drive.name || drive.id,
+                })),
+              ]}
+              onChange={(next) =>
+                setDraft(
+                  (current) =>
+                    current && {
+                      ...current,
+                      telegramUploadDriveId: next,
+                    },
+                )
+              }
+            />
+            <TextInput
+              label="网盘目录"
+              value={draft?.telegramUploadDirectory ?? ""}
+              isDisabled={disabled || !draft?.telegramUploadDriveId}
+              width="100%"
+              onChange={(next) =>
+                setDraft(
+                  (current) =>
+                    current && {
+                      ...current,
+                      telegramUploadDirectory: next,
+                    },
+                )
+              }
+              placeholder="Telegram"
+            />
+            <div className="tg-field-wide">
+              <TextInput
+                label="上传代理"
                 value={draft?.telegramUploadProxy ?? ""}
-                disabled={!draft?.telegramUploadDriveId}
-                onChange={(event) =>
+                isDisabled={disabled || !draft?.telegramUploadDriveId}
+                width="100%"
+                onChange={(next) =>
                   setDraft(
                     (current) =>
                       current && {
                         ...current,
-                        telegramUploadProxy: event.target.value,
+                        telegramUploadProxy: next,
                       },
                   )
                 }
                 placeholder="支持 HTTP/HTTPS 和 SOCKS5/SOCKS5H"
                 autoComplete="off"
-                spellCheck={false}
+                hasSpellCheck={false}
               />
-            </label>
+            </div>
           </div>
         </fieldset>
       </form>

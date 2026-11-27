@@ -6,6 +6,7 @@ import {
   useState,
 } from "react";
 import { Link, useSearchParams } from "react-router";
+import { Button } from "@astryxdesign/core/Button";
 import { fetchTags, readCachedTags, type TagItem } from "@/data/videos";
 import { withListingNavigation } from "@/lib/listingSearchParams";
 
@@ -84,13 +85,13 @@ export const TagCloud = memo(function TagCloud({
       {failed ? (
         <div className="tag-cloud__error" role="status">
           <span>标签加载失败</span>
-          <button
-            type="button"
+          <Button
+            label="重新加载"
+            variant="ghost"
+            size="sm"
             className="tag-cloud__retry"
             onClick={() => setRetryVersion((current) => current + 1)}
-          >
-            重新加载
-          </button>
+          />
         </div>
       ) : (
         visibleTags.map(renderTag)

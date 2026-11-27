@@ -19,9 +19,10 @@ const videoDetailSource = readFileSync(
   "utf8"
 );
 
-test("modal surfaces share a reference-counted document scroll lock", () => {
+test("modal surfaces avoid double-locking document scroll while keeping scoped page scroll locks", () => {
   assert.match(adminModalSource, /const visible = open && routeActive/);
-  assert.match(adminModalSource, /useDocumentScrollLock\(visible\)/);
+  assert.match(adminModalSource, /<Dialog/);
+  assert.doesNotMatch(adminModalSource, /useDocumentScrollLock/);
   assert.match(videoInfoSource, /useDocumentScrollLock\(editingTags\)/);
   assert.match(videoDetailSource, /useDocumentScrollLock\(deleteOpen && isAdmin\)/);
   assert.match(scrollLockSource, /let activeScrollLocks = 0/);

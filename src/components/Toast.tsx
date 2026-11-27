@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { copyTextToClipboard } from "../lib/clipboard";
 
 export type ToastKind = "info" | "success" | "error";
@@ -86,15 +87,15 @@ export function Toast({
           {copyResult && (copyResult.copied ? "已复制" : "复制失败，请手动复制")}
         </span>
       </div>
-      <button
-        type="button"
+      <IconButton
+        label="关闭提示"
+        icon={<X size={16} aria-hidden="true" />}
+        variant="ghost"
+        size="sm"
         className="toast__close"
-        aria-label="关闭提示"
-        disabled={isLeaving}
+        isDisabled={isLeaving}
         onClick={dismiss}
-      >
-        <X size={16} aria-hidden="true" />
-      </button>
+      />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate } from "react-router";
+import { Navigate } from "react-router";
 import {
   CheckCircle2,
   CircleAlert,
@@ -10,6 +10,10 @@ import {
   History,
   Radio,
 } from "lucide-react";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
+import { Banner } from "@astryxdesign/core/Banner";
+import { Button } from "@astryxdesign/core/Button";
+import { Selector } from "@astryxdesign/core/Selector";
 import * as api from "./api";
 import { AdminPagination } from "./AdminPagination";
 import { useAdminRouteActive } from "./AdminRouteCache";
@@ -43,6 +47,13 @@ const dateLabel = (value?: string) =>
     ? "尚无记录"
     : new Date(value).toLocaleString();
 
+function telegramJobBadgeVariant(state: string): BadgeVariant {
+  if (state === "completed") return "success";
+  if (state === "failed") return "error";
+  if (activeImportStates.has(state)) return "info";
+  return "neutral";
+}
+
 export function TelegramPage() {
   const active = useAdminRouteActive();
   const { enabled, error } = useTelegramAvailability();
@@ -55,10 +66,18 @@ export function TelegramPage() {
     if (!error) return null;
     return (
       <div className="admin-page telegram-page">
-        <p className="tg-error" role="alert">
-          {error}
-        </p>
-        <Link to="/admin/settings?section=telegram">前往 Telegram 配置</Link>
+        <Banner
+          status="error"
+          title={error}
+          endContent={
+            <Button
+              href="/admin/settings?section=telegram"
+              variant="secondary"
+              size="sm"
+              label="前往 Telegram 配置"
+            />
+          }
+        />
       </div>
     );
   }
@@ -126,8 +145,13 @@ function TelegramWorkspace() {
     <div className="admin-page telegram-page">
       {[statusResource, jobsResource].map((resource, index) => resource.error && (
         <div className="tg-actions" key={index}>
-          <p className="tg-error" role="alert">{resource.error}</p>
-          <button type="button" className="admin-btn" onClick={() => void resource.refresh()}>重试</button>
+          <Banner
+            status="error"
+            title={resource.error}
+            endContent={
+              <Button variant="secondary" size="sm" label="重试" onClick={() => void resource.refresh()} />
+            }
+          />
         </div>
       ))}
       <div className="tg-overview">
@@ -136,20 +160,19 @@ function TelegramWorkspace() {
             <h3 id="tg-connection">
               <Radio size={16} aria-hidden="true" />连接状态
             </h3>
-            <button
-              type="button"
-              className="admin-btn"
-              disabled={!!busy || !connection?.enabled}
+            <Button
+              variant="secondary"
+              size="sm"
+              isLoading={busy === "test"}
+              isDisabled={!!busy || !connection?.enabled}
+              label="测试连接"
               onClick={() =>
                 void run("test", async () => {
                   const result = await api.testTelegram();
                   show(`已连接 @${result.username}`, "success");
                 })
               }
-            >
-              {busy === "test" && <Loader2 size={14} className="tg-spin" />}
-              测试连接
-            </button>
+            />
           </div>
           <p
             role="status"
@@ -189,18 +212,19 @@ function TelegramWorkspace() {
           )}
           {connection?.state === "needs_reconnect" && (
             <div className="tg-actions tg-panel-footer">
-              <button
-                className="admin-btn"
-                disabled={!!busy}
+              <Button
+                variant="secondary"
+                size="sm"
+                isDisabled={!!busy}
+                isLoading={busy === "resume"}
+                label="恢复接收"
                 onClick={() =>
                   void run("resume", async () => {
                     await api.resumeTelegram();
                     show("已恢复接收", "success");
                   })
                 }
-              >
-                恢复接收
-              </button>
+              />
             </div>
           )}
         </section>
@@ -211,25 +235,22 @@ function TelegramWorkspace() {
           <h3 id="tg-jobs">
             <History size={16} aria-hidden="true" />最近导入
           </h3>
-          <select
-            aria-label="任务状态"
+          <Selector
+            label="任务状态"
+            isLabelHidden
+            size="sm"
             value={filter}
-            onChange={(e) => {
-              setFilter(e.target.value);
+            options={[
+              { value: "", label: "全部状态" },
+              { value: "active", label: "处理中" },
+              { value: "completed", label: "已保存" },
+              { value: "failed", label: "失败" },
+            ]}
+            onChange={(next) => {
+              setFilter(next);
               setPage(1);
             }}
-          >
-            <option value="">全部状态</option>
-            {Object.entries({
-              active: "处理中",
-              completed: "已保存",
-              failed: "失败",
-            }).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          />
         </div>
         {loading ? (
           <p className="tg-empty" role="status">
@@ -259,41 +280,48 @@ function TelegramWorkspace() {
                 </div>
                 {job.error && <p className="tg-error">{job.error}</p>}
               </div>
-              <span className={`tg-job-status tg-job-status--${job.state}`}>
-                {importStageLabel(job)}
-              </span>
+              <Badge
+                variant={telegramJobBadgeVariant(job.state)}
+                label={importStageLabel(job)}
+              />
               {(job.videoHref || job.canCancel || job.canRetry) && (
                 <div className="tg-actions tg-job-actions">
                   {job.videoHref && (
-                    <Link className="admin-btn" to={job.videoHref}>
-                      打开视频<ArrowUpRight size={14} aria-hidden="true" />
-                    </Link>
+                    <Button
+                      href={job.videoHref}
+                      variant="secondary"
+                      size="sm"
+                      label="打开视频"
+                      icon={<ArrowUpRight size={14} aria-hidden="true" />}
+                    />
                   )}
                   {job.canCancel && (
-                    <button
-                      className="admin-btn"
-                      disabled={!!busy}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      label="取消"
+                      isDisabled={!!busy}
+                      isLoading={busy === job.id}
                       onClick={() =>
                         void run(job.id, async () => {
                           await api.cancelImport(job.id);
                         }, "jobs")
                       }
-                    >
-                      取消
-                    </button>
+                    />
                   )}
                   {job.canRetry && (
-                    <button
-                      className="admin-btn"
-                      disabled={!!busy}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      label="重试"
+                      isDisabled={!!busy}
+                      isLoading={busy === job.id}
                       onClick={() =>
                         void run(job.id, async () => {
                           await api.retryImport(job.id);
                         }, "jobs")
                       }
-                    >
-                      重试
-                    </button>
+                    />
                   )}
                 </div>
               )}

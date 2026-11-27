@@ -62,10 +62,8 @@ test("restore acknowledgement stays bounded and survives the planned restart gap
   assert.match(page, /RESTORE_CONFIRMATION_GRACE_MS/);
 });
 
-test("restore confirmation input uses the shared theme-aware field palette", () => {
-  assert.match(page, /className="admin-input"/);
-  assert.match(css, /\.admin-form__row textarea,\s*\.admin-input \{[\s\S]*?background: var\(--bg-sunken\)/);
-  assert.match(css, /\.admin-input:focus \{[\s\S]*?border-color: var\(--border-accent\);[\s\S]*?box-shadow: var\(--ring\)/);
+test("restore confirmation input uses Astryx TextInput", () => {
+  assert.match(page, /<TextInput[\s\S]*?label="输入“确认恢复”"[\s\S]*?value=\{restoreText\}/);
 });
 
 test("backup creation uses credential-neutral backup wording", () => {
@@ -75,7 +73,7 @@ test("backup creation uses credential-neutral backup wording", () => {
   );
   assert.match(
     page,
-    /data-admin-floating-actions\s+type="button"\s+className="admin-btn admin-create-fab"\s+onClick=\{handleCreate\}[\s\S]*?<Plus size="1em" aria-hidden="true" \/>[\s\S]*?创建备份/
+    /data-admin-floating-actions[\s\S]*?className="admin-create-fab"[\s\S]*?<Plus size=\{16\} aria-hidden="true" \/>[\s\S]*?label="创建备份"[\s\S]*?onClick=\{handleCreate\}/
   );
   assert.match(page, /useAdminFloatingActionSpace<HTMLDivElement>\(\)/);
   assert.doesNotMatch(page, /<h2>备份列表<\/h2>/);
@@ -180,13 +178,14 @@ test("backup archives accept only the current protocol", () => {
 });
 
 test("backup creation dialog uses flat chrome without structural divider lines", () => {
+  assert.doesNotMatch(css, /\.admin-modal\.admin-modal--backup-create\s*\{/);
   assert.match(
     css,
-    /\.admin-modal\.admin-modal--backup-create\s*\{[^}]*width:\s*min\(520px,\s*100%\);[^}]*border:\s*0;[^}]*box-shadow:\s*none;/s
+    /\.admin-modal--backup-create \.admin-modal__header,\s*\.admin-modal--backup-create \.admin-modal__footer\s*\{[^}]*border:\s*0;/s
   );
-  assert.match(
+  assert.doesNotMatch(
     css,
-    /\.admin-modal--backup-create \.admin-modal__header,\s*\.admin-modal--backup-create \.admin-modal__footer\s*\{[^}]*border:\s*0;[^}]*background:\s*var\(--bg-surface\);/s
+    /\.admin-modal--backup-create \.admin-modal__header,\s*\.admin-modal--backup-create \.admin-modal__footer\s*\{[^}]*background\s*:/s
   );
   assert.match(css, /\.backup-selection-option\s*\{[^}]*border:\s*0;/s);
   assert.doesNotMatch(
@@ -240,7 +239,7 @@ test("backup loading keeps the fixed page shell and leaves backend data blank", 
     page,
     /\{data\?\.backups\.length \? \([\s\S]*?className="backup-list"[\s\S]*?\) : data \? \([\s\S]*?className="backup-empty"[\s\S]*?\) : null\}/
   );
-  assert.match(page, /disabled=\{!data \|\| creating \|\| taskActive\(current\)/);
+  assert.match(page, /isDisabled=\{!data \|\| creating \|\| taskActive\(current\)/);
   assert.match(
     css,
     /\.backup-stat strong\s*\{[^}]*min-height:\s*1\.2em;[^}]*line-height:\s*1\.2;/s
@@ -273,7 +272,7 @@ test("server transfer uses parallel range streaming with scoped tokens and no au
   assert.match(page, /从服务器接收/);
   assert.match(page, /发送到其它服务器/);
   assert.doesNotMatch(page, /<Send size=\{14\} \/>\s*发送/);
-  assert.match(page, /onClick=\{handleSendBackup\}\s*>\s*确认\s*<\/button>/);
+  assert.match(page, /label="确认"[\s\S]*?onClick=\{handleSendBackup\}/);
   assert.doesNotMatch(page, /onClick=\{handleSendBackup\}\s*>\s*<(?:Send|Loader2)/);
   assert.doesNotMatch(page, /开始发送/);
   assert.doesNotMatch(page, /支持 HTTP 的 IP\+端口地址和 HTTPS 地址/);
@@ -282,7 +281,7 @@ test("server transfer uses parallel range streaming with scoped tokens and no au
   assert.match(page, /http:\/\/192\.168\.1\.10:9191 或 https:\/\/target\.example\.com/);
   assert.match(
     page,
-    /HTTP 会明文传输接收码和完整备份包，请确认两台服务器之间的网络链路可信\s*<\/span>/
+    /title="HTTP 会明文传输接收码和完整备份包，请确认两台服务器之间的网络链路可信"/
   );
   assert.match(page, /<h2>服务器接收<\/h2>/);
   assert.match(
@@ -310,10 +309,10 @@ test("server transfer uses parallel range streaming with scoped tokens and no au
 test("backup upload card keeps one server and one local entry action", () => {
   assert.match(
     page,
-    /className="backup-upload-entry-actions"[\s\S]*?onClick=\{handleCreateReceiveToken\}[\s\S]*?从服务器接收[\s\S]*?onClick=\{handleLocalUploadEntry\}[\s\S]*?从本地上传/
+    /className="backup-upload-entry-actions"[\s\S]*?label="从服务器接收"[\s\S]*?onClick=\{handleCreateReceiveToken\}[\s\S]*?label="从本地上传"[\s\S]*?onClick=\{handleLocalUploadEntry\}/
   );
   assert.match(page, /ref=\{localFileInput\}[\s\S]{0,120}?type="file"[\s\S]{0,180}?hidden/);
-  assert.match(page, /<FileIcon size=\{14\} \/>\s*从本地上传/);
+  assert.match(page, /icon=\{<FileIcon size=\{14\} \/>\}[\s\S]*?label="从本地上传"/);
   assert.match(fileIcon, /viewBox="0 0 384 512"/);
   assert.match(fileIcon, /M64 0C28\.7 0 0 28\.7 0 64L0 448/);
   assert.doesNotMatch(page, /16 MiB 分片上传，支持暂停与断点续传/);
@@ -324,11 +323,11 @@ test("backup upload card keeps one server and one local entry action", () => {
   );
   assert.match(
     css,
-    /\.backup-upload-entry-actions \.admin-btn\s*\{[^}]*width:\s*100%;[^}]*min-height:\s*40px;/s
+    /\.backup-upload-entry-actions > button\s*\{[^}]*width:\s*100%;[^}]*min-height:\s*40px;/s
   );
   assert.match(
     css,
-    /\.backup-upload-actions \.admin-btn\s*\{[^}]*flex:\s*0 0 auto;[^}]*min-height:\s*40px;[^}]*padding-inline:\s*14px;/s
+    /\.backup-upload-actions > button\s*\{[^}]*flex:\s*0 0 auto;[^}]*min-height:\s*40px;/s
   );
   assert.doesNotMatch(css, /\.backup-file-picker|\.backup-upload-controls|\.backup-upload-submit/);
   assert.match(
@@ -349,7 +348,7 @@ test("backup long operations render phase-driven task checklists", () => {
   assert.doesNotMatch(page, /每个文件只读取一次/);
   assert.doesNotMatch(page, /生成可回滚的切换清单/);
   assert.match(css, /\.backup-operation-steps/);
-  assert.match(css, /backup-progress-indeterminate/);
+  assert.match(page, /<ProgressBar[\s\S]*?isIndeterminate=\{percent === null\}/);
   assert.match(css, /backup-marker-breathe/);
   assert.match(css, /backup-check-pop/);
   assert.match(css, /prefers-reduced-motion/);
@@ -364,10 +363,8 @@ test("active backup task progress uses neutral status colors", () => {
     css,
     /\.backup-task__percent\s*\{[^}]*color:\s*var\(--text-muted\);/s
   );
-  assert.match(
-    css,
-    /\.backup-task \.backup-progress > span\s*\{[^}]*background:\s*var\(--text-muted\);/s
-  );
+  assert.doesNotMatch(page, /className="backup-progress"/);
+  assert.doesNotMatch(css, /\.backup-progress\b/);
 });
 
 test("active backup task keeps metrics, percentage, and cancellation above the progress bar", () => {
@@ -377,7 +374,7 @@ test("active backup task keeps metrics, percentage, and cancellation above the p
   );
   assert.match(
     activeTask,
-    /className="backup-task__progress-row"[\s\S]*?className="backup-task__meta"[\s\S]*?className="backup-task__percent"[\s\S]*?onClick=\{\(\) => setCancelBackupOpen\(true\)\}[\s\S]*?className="backup-progress"/
+    /className="backup-task__progress-row"[\s\S]*?className="backup-task__meta"[\s\S]*?className="backup-task__percent"[\s\S]*?onClick=\{\(\) => setCancelBackupOpen\(true\)\}[\s\S]*?<ProgressBar/
   );
   assert.match(
     css,
@@ -389,20 +386,13 @@ test("active backup task keeps metrics, percentage, and cancellation above the p
   );
 });
 
-test("active backup cancellation uses the transparent ordinary button style", () => {
+test("active backup cancellation uses the ghost ordinary button style", () => {
   assert.match(
     page,
-    /taskActive\(current\) && current\.cancellable[\s\S]*?className="admin-btn is-transparent"[\s\S]*?onClick=\{\(\) => setCancelBackupOpen\(true\)\}/
+    /taskActive\(current\) && current\.cancellable[\s\S]*?variant="ghost"[\s\S]*?label="取消"[\s\S]*?onClick=\{\(\) => setCancelBackupOpen\(true\)\}/
   );
   assert.doesNotMatch(page, /className="admin-btn is-stop" onClick=\{handleCancelBackup\}/);
-  assert.match(
-    css,
-    /\.admin-btn\.is-transparent\s*\{[^}]*background:\s*transparent;/s
-  );
-  assert.match(
-    css,
-    /@media \(hover:\s*hover\) and \(pointer:\s*fine\)\s*\{\s*\.admin-btn\.is-transparent:hover:not\(:disabled\)\s*\{[^}]*background:\s*transparent;/s
-  );
+  assert.doesNotMatch(css, /\.admin-btn\b/);
 });
 
 test("backup layout collapses safely on narrow screens", () => {
@@ -410,8 +400,10 @@ test("backup layout collapses safely on narrow screens", () => {
   assert.match(css, /@media \(max-width: 600px\)[\s\S]*?\.backup-upload-entry-actions/);
   assert.match(css, /@media \(max-width: 840px\)[\s\S]*?\.backup-record__line\s*\{[^}]*grid-template-columns:\s*1fr;/s);
   assert.match(css, /@media \(max-width: 600px\)[\s\S]*?\.backup-record__detail-scopes\s*\{[^}]*grid-template-columns:\s*1fr;/s);
-  assert.match(css, /\.backup-record__actions \.admin-btn[\s\S]*?flex: 1 1 110px/);
-  assert.match(css, /\.admin-modal\.admin-modal--backup-restore[\s\S]*?width: min\(620px, 100%\)/);
+  assert.match(css, /\.backup-record__actions > button[\s\S]*?flex: 1 1 110px/);
+  assert.match(page, /size="lg"\s*className="admin-modal--backup-restore"/);
+  assert.match(page, /size="lg"\s*className="admin-modal--backup-transfer"/);
+  assert.doesNotMatch(css, /\.admin-modal\.admin-modal--backup-(?:restore|transfer)\s*\{/);
 });
 
 test("restore polling reports a missing durable restore only after its grace window", () => {

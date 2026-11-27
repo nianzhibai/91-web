@@ -1,5 +1,9 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Selector } from "@astryxdesign/core/Selector";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { DriveQRLogin, supportsDriveQRLogin } from "./DriveQRLogin";
 import {
   FormState,
@@ -173,30 +177,31 @@ export function DriveForm({
             </a>
           </div>
           {!isEdit && (
-            <button
-              type="button"
-              className="admin-btn admin-drive-change-type"
+            <Button
+              variant="secondary"
+              size="sm"
+              className="admin-drive-change-type"
+              label="更换"
               onClick={() => {
                 setChangingType(true);
                 setStep("type");
                 onTypeSelected?.(false);
               }}
-            >
-              更换
-            </button>
+            />
           )}
         </div>
       )}
 
       <div className="admin-form__section">
         <div className="admin-form__row">
-          <label htmlFor={nameId}>名称</label>
-          <input
+          <TextInput
             id={nameId}
             ref={nameInputRef}
+            label="名称"
             placeholder="为这个网盘设置一个名称"
             value={form.name}
-            onChange={(e) => set("name", e.target.value)}
+            width="100%"
+            onChange={(next) => set("name", next)}
           />
         </div>
       </div>
@@ -219,51 +224,39 @@ export function DriveForm({
               )}
               <div className="admin-form__row">
                 {f.type === "select" ? (
-                  <>
-                    <label htmlFor={`${idPrefix}-credential-${f.key}`}>
-                      {f.label}
-                    </label>
-                    <div className="admin-form-select-wrap">
-                      <select
-                        id={`${idPrefix}-credential-${f.key}`}
-                        className="admin-form-select"
-                        value={form.creds[f.key] ?? f.defaultValue ?? ""}
-                        onChange={(e) => setCred(f.key, e.target.value)}
-                      >
-                        {(f.options ?? []).map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown size={15} className="admin-form-select__icon" aria-hidden="true" />
-                    </div>
-                  </>
+                  <Selector
+                    id={`${idPrefix}-credential-${f.key}`}
+                    label={f.label}
+                    value={form.creds[f.key] ?? f.defaultValue ?? ""}
+                    options={(f.options ?? []).map((option) => ({
+                      value: option.value,
+                      label: option.label,
+                    }))}
+                    width="100%"
+                    onChange={(next) => setCred(f.key, next)}
+                  />
+                ) : f.multiline ? (
+                  <TextArea
+                    id={`${idPrefix}-credential-${f.key}`}
+                    label={f.label}
+                    placeholder={f.placeholder}
+                    hasSpellCheck={false}
+                    value={form.creds[f.key] ?? ""}
+                    isRequired={f.required && !isEdit}
+                    width="100%"
+                    onChange={(next) => setCred(f.key, next)}
+                  />
                 ) : (
-                  <>
-                    <label htmlFor={`${idPrefix}-credential-${f.key}`}>
-                      {f.label}
-                    </label>
-                    {f.multiline ? (
-                      <textarea
-                        id={`${idPrefix}-credential-${f.key}`}
-                        placeholder={f.placeholder}
-                        spellCheck={false}
-                        value={form.creds[f.key] ?? ""}
-                        onChange={(e) => setCred(f.key, e.target.value)}
-                        required={f.required && !isEdit}
-                      />
-                    ) : (
-                      <input
-                        id={`${idPrefix}-credential-${f.key}`}
-                        type="text"
-                        placeholder={f.placeholder}
-                        value={form.creds[f.key] ?? ""}
-                        onChange={(e) => setCred(f.key, e.target.value)}
-                        required={f.required && !isEdit}
-                      />
-                    )}
-                  </>
+                  <TextInput
+                    id={`${idPrefix}-credential-${f.key}`}
+                    type="text"
+                    label={f.label}
+                    placeholder={f.placeholder}
+                    value={form.creds[f.key] ?? ""}
+                    isRequired={f.required && !isEdit}
+                    width="100%"
+                    onChange={(next) => setCred(f.key, next)}
+                  />
                 )}
               </div>
             </Fragment>
@@ -274,12 +267,13 @@ export function DriveForm({
       {usesRootDirectoryID(form.kind) && (
         <div className="admin-form__section admin-drive-root-section">
           <div className="admin-form__row">
-            <label htmlFor={rootId}>{rootDirectoryLabel(form.kind)}</label>
-            <input
+            <TextInput
               id={rootId}
+              label={rootDirectoryLabel(form.kind)}
               placeholder={rootIdPlaceholder(form.kind)}
               value={form.rootId}
-              onChange={(e) => set("rootId", e.target.value)}
+              width="100%"
+              onChange={(next) => set("rootId", next)}
             />
           </div>
         </div>

@@ -103,33 +103,25 @@ test("normal videos keep source navigation separate from composable advanced fil
   assert.match(videosPageSource, /<legend>入库时间<\/legend>/);
   assert.match(videosPageSource, /<legend>视频时长\(分钟\)<\/legend>/);
   assert.doesNotMatch(videosPageSource, /admin-video-upload-source-options|uploadSource/);
-  assert.equal(Array.from(advancedFilterSource.matchAll(/admin-video-advanced-range__placeholder/g)).length, 2);
-  assert.equal(Array.from(advancedFilterSource.matchAll(/年\/月\/日/g)).length, 2);
-  assert.match(videosPageSource, />\s*应用\s*<\/button>/);
+  assert.equal(Array.from(advancedFilterSource.matchAll(/placeholder="年\/月\/日"/g)).length, 2);
+  assert.match(videosPageSource, /label="应用"/);
   assert.doesNotMatch(videosPageSource, /应用筛选/);
   assert.doesNotMatch(advancedFilterSource, /<span>(开始|结束|最短|最长)<\/span>/);
   assert.doesNotMatch(advancedFilterSource, /入库日期包含开始和结束当天|视频时长按分钟计算/);
   assert.doesNotMatch(adminCss, /\.admin-video-advanced-filters__hint/);
   for (const label of ["入库开始日期", "入库截止日期", "视频最短时长（分钟）", "视频最长时长（分钟）"]) {
-    assert.match(advancedFilterSource, new RegExp(`aria-label="${label}"`));
+    assert.match(advancedFilterSource, new RegExp(`label="${label}"`));
   }
-  assert.match(videosPageSource, /type="number"[\s\S]*?value=\{value\.durationMinMinutes\}/);
-  assert.match(videosPageSource, /type="number"[\s\S]*?value=\{value\.durationMaxMinutes\}/);
-  assert.equal(Array.from(videosPageSource.matchAll(/type="date"/g)).length, 2);
+  assert.match(videosPageSource, /inputMode="numeric"[\s\S]*?value=\{value\.durationMinMinutes\}/);
+  assert.match(videosPageSource, /inputMode="numeric"[\s\S]*?value=\{value\.durationMaxMinutes\}/);
+  assert.equal(Array.from(videosPageSource.matchAll(/<DateInput/g)).length, 2);
   assert.match(
     advancedFilterSource,
-    /value=\{value\.createdFrom\}[\s\S]*?max=\{earlierDateInputValue\(value\.createdTo, today\)\}/
+    /value=\{\(value\.createdFrom \|\| undefined\) as ISODateString \| undefined\}[\s\S]*?max=\{earlierDateInputValue\(value\.createdTo, today\) as ISODateString\}/
   );
-  assert.match(advancedFilterSource, /value=\{value\.createdTo\}[\s\S]*?max=\{today\}/);
+  assert.match(advancedFilterSource, /value=\{\(value\.createdTo \|\| undefined\) as ISODateString \| undefined\}[\s\S]*?max=\{today as ISODateString\}/);
   assert.match(videosPageSource, /function localDateInputValue\(date: Date\): string/);
   assert.match(videosPageSource, /show\("入库时间不能超过当天", "error"\)/);
-  assert.equal(
-    Array.from(
-      videosPageSource.matchAll(/onClick=\{\(event\) => openNativeDatePicker\(event\.currentTarget\)\}/g)
-    ).length,
-    2
-  );
-  assert.match(videosPageSource, /function openNativeDatePicker\(input: HTMLInputElement\)[\s\S]*?input\.showPicker\(\)/);
   assert.doesNotMatch(videosPageSource, /视频时间|publishedFrom|publishedTo/);
   assert.match(videosPageSource, /useAdminResource\(api\.listDrives/);
   assert.match(videosPageSource, /useAdminResource\(api\.listCrawlers/);
@@ -148,7 +140,7 @@ test("normal videos keep source navigation separate from composable advanced fil
     assert.match(apiSource, new RegExp(`if \\(params\\.${key}\\) qs\\.set\\("${key}", params\\.${key}\\)`));
   }
   assert.doesNotMatch(apiSource, /publishedFrom|publishedTo/);
-  assert.match(adminCss, /\.admin-modal\.admin-modal--video-filters\s*\{[^}]*width\s*:\s*min\(700px,\s*100%\)/s);
+  assert.match(videosPageSource, /title="筛选"\s*size="lg"[\s\S]{0,120}?className="admin-modal--video-filters"/);
   assert.match(adminCss, /\.admin-video-advanced-filters__grid\s*\{[^}]*grid-template-columns\s*:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s);
   assert.match(adminCss, /\.admin-modal--video-filters \.admin-video-advanced-range__inputs\s*\{[^}]*width:\s*min\(100%,\s*294px\);[^}]*margin-inline:\s*auto/s);
   assert.match(adminCss, /@media \(max-width: 520px\)[\s\S]*?\.admin-video-advanced-range__inputs\s*\{[^}]*margin-top:\s*8px/s);
@@ -156,7 +148,7 @@ test("normal videos keep source navigation separate from composable advanced fil
   assert.match(adminCss, /@media \(max-width: 520px\)[\s\S]*?\.admin-video-advanced-range__inputs\.is-duration-range\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) auto minmax\(0,\s*1fr\)/s);
   assert.match(adminCss, /@media \(max-width: 520px\)[\s\S]*?\.admin-video-advanced-range input\[type="date"\],[\s\S]*?height:\s*40px;[^}]*border:\s*0;/s);
   assert.match(adminCss, /\.admin-modal--video-filters \.admin-modal__footer\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*auto repeat\(2,\s*minmax\(0,\s*1fr\)\)/s);
-  assert.match(videosPageSource, /className="admin-btn admin-video-advanced-clear"/);
+  assert.match(videosPageSource, /className="admin-video-advanced-clear"/);
 });
 
 test("admin video searches reuse the submitted home search component and loading state", () => {
@@ -166,7 +158,7 @@ test("admin video searches reuse the submitted home search component and loading
   );
 
   assert.match(videosPageSource, /import \{ SearchPanel \} from "@\/components\/SearchPanel";/);
-  assert.match(searchBoxSource, /<SearchPanel[\s\S]*?className="admin-videos-filter__search search-panel--transparent"[\s\S]*?value=\{keyword\}[\s\S]*?onSearch=\{onSearch\}[\s\S]*?variant="uiverse"/);
+  assert.match(searchBoxSource, /<SearchPanel[\s\S]*?className="admin-videos-filter__search search-panel--transparent"[\s\S]*?value=\{keyword\}[\s\S]*?onSearch=\{onSearch\}/);
   assert.match(searchBoxSource, /placeholder=""/);
   assert.match(searchBoxSource, /loading=\{loading\}/);
   assert.doesNotMatch(videosPageSource, /搜索标题 \/ 作者|搜索文件名/);
@@ -206,7 +198,7 @@ test("blacklist navigation switches immediately while its initial list stays bla
 
   assert.match(openBlacklistSource, /setSearchParams\([\s\S]*?next\.set\("tab", "blacklist"\);/);
   assert.doesNotMatch(openBlacklistSource, /await|api\.listBlacklist|blacklistOpening/);
-  assert.match(videosPageSource, /onClick=\{onOpenBlacklist\}/);
+  assert.match(videosPageSource, /onPressedChange=\{onOpenBlacklist\}/);
   assert.match(videosPageSource, /activeView === "blacklist"[\s\S]*?<BlacklistTab/);
   assert.match(blacklistSource, /api\.listBlacklist\(\{ page, size: pageSize, keyword: searchKeyword \}, signal\)/);
   assert.match(blacklistSource, /\{showInitialLoading \? null : loadError \? \(/);
@@ -308,7 +300,7 @@ test("current videos keep their skeleton while blacklist initial loading stays i
   assert.match(videosPageSource, /const CURRENT_VIDEO_SKELETON_CARD_COUNT = 6;/);
   assert.match(
     videosPageSource,
-    /function VideoCardGridLoadingState\(\)[\s\S]*?className="admin-video-card-grid admin-video-card-grid--skeleton admin-skeleton-deferred"[\s\S]*?role="status"[\s\S]*?aria-busy="true"[\s\S]*?Array\.from\(\{ length: CURRENT_VIDEO_SKELETON_CARD_COUNT \}[\s\S]*?className="admin-video-card-skeleton admin-card-skeleton-surface"/
+    /function VideoCardGridLoadingState\(\)[\s\S]*?className="admin-video-card-grid admin-video-card-grid--skeleton admin-skeleton-deferred"[\s\S]*?role="status"[\s\S]*?aria-busy="true"[\s\S]*?Array\.from\(\{ length: CURRENT_VIDEO_SKELETON_CARD_COUNT \}[\s\S]*?<Skeleton[\s\S]*?className="admin-video-card-skeleton"/
   );
   assert.match(
     adminCss,
@@ -373,7 +365,7 @@ test("admin videos track preview regeneration after it is accepted", () => {
   assert.match(videosPageSource, /trackRegeneratingPreview\(\[v\]\)/);
   assert.doesNotMatch(videosPageSource, /data-label="预览视频"[\s\S]*?<PreviewStatus/);
   assert.match(videosPageSource, /onRegenPreview=\{\(\) => handleRegen\(editingVideo\)\}/);
-  assert.match(videosPageSource, /className="admin-btn admin-video-preview-button"/);
+  assert.match(videosPageSource, /className="admin-video-preview-button"/);
   assert.match(videosPageSource, /void videos\.invalidate\(\)/);
 });
 
@@ -386,5 +378,5 @@ test("admin videos keep generating status after page refresh", () => {
   assert.match(videosPageSource, /function isPreviewGenerating\(v: api\.AdminVideo\)/);
   assert.match(videosPageSource, /return !!regenPreviewById\[v\.id\] \|\| v\.previewStatus === REGEN_PREVIEW_STATUS;/);
   assert.match(videosPageSource, /previewGenerating=\{isPreviewGenerating\(editingVideo\)\}/);
-  assert.match(videosPageSource, /disabled=\{saving \|\| previewBusy\}/);
+  assert.match(videosPageSource, /isDisabled=\{saving \|\| previewBusy\}/);
 });
