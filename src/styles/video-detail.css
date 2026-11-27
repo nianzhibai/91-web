@@ -2,7 +2,7 @@
  * Video Detail Page
  * ---------------------------------------------------------
  * 整体视觉
- *   - 主区从上到下：播放器 → 信息卡 → 标签卡 → 推荐
+ *   - 主区从上到下：播放器 → 信息区 → 标签区 → 推荐
  *   - 右侧（>=1024px）固定 380px 推荐栏；移动端折到底部
  *
  * 主要 BEM 块（前缀 vd-）
@@ -16,7 +16,7 @@
  *   .vd-header       meta 信息 + 标题
  *   .vd-meta         meta 胶囊列表
  *   .vd-actions      操作工具条
- *   .vd-info         标签卡
+ *   .vd-info         标签区（与信息区同为平铺，细线分隔）
  *   .vd-rail         推荐栏
  *   .vd-skeleton     loading 占位
  *   .vd-empty        404 占位
@@ -431,14 +431,12 @@
 }
 
 /* ---------- Info card (tags) ---------- */
+/* Sits flat on the page like the summary and actions above it; a hairline,
+ * not a filled card, separates it from the actions. */
 .vd-info {
   display: flex;
   flex-direction: column;
-  background: var(--bg-hover);
-  border: 0;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  transition: background var(--transition-fast);
+  border-top: 1px solid var(--border-subtle);
 }
 
 .vd-info__section-head {
@@ -465,9 +463,9 @@
   color: currentColor;
 }
 
-/* Tags block */
+/* Tags block: side padding matches `.vd-summary` so text edges align. */
 .vd-info__tags {
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-4) 2px 0;
 }
 
 .vd-info__tags-list {
@@ -1113,7 +1111,7 @@
   }
 
   .vd-info__tags {
-    padding: var(--space-3) var(--space-4);
+    padding: var(--space-3) 0 0;
   }
 }
 
@@ -1195,10 +1193,6 @@
     padding: 0;
     justify-content: center;
     flex: 0 0 auto;
-  }
-
-  .vd-info__tags {
-    padding: var(--space-3);
   }
 
   /* 推荐栏：横向紧凑列表。 */
