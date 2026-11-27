@@ -1,7 +1,7 @@
-import { CalendarDays, Clock3, Eye } from "lucide-react";
+import { CalendarDays, Eye } from "lucide-react";
 import { Heading } from "@astryxdesign/core/Heading";
 import type { VideoDetail } from "@/types";
-import { formatCount, formatVideoDuration } from "@/lib/format";
+import { formatCount } from "@/lib/format";
 
 type Props = {
   video: VideoDetail;
@@ -11,13 +11,11 @@ type Props = {
  * 详情页标题块。
  *
  * 视觉：
- * - meta：一组小胶囊（来源、时长、观看数、发布时间）
- *   每个胶囊有自己的语义色彩，避免传统 "·" 分隔列表的列表感。
- * - 标题：大、粗、最高两行，位于 meta 下方
+ * - 标题：通过 CSS `order: -1` 置于上方，最多两行（移动端三行）
+ * - meta：来源语义色胶囊，随后是发布时间和观看数纯文本
  */
 export function VideoMetaHeader({ video }: Props) {
   const source = (video.sourceLabel ?? "").trim();
-  const duration = formatVideoDuration((video.duration ?? "").trim());
   const published = (video.publishedAt ?? "").trim();
   const sourceKind = sourceKindFromLabel(source);
 
@@ -30,22 +28,16 @@ export function VideoMetaHeader({ video }: Props) {
               {source}
             </li>
           )}
-          {duration && (
-            <li className="vd-meta__chip vd-meta__chip--plain">
-              <Clock3 size={14} aria-hidden="true" />
-              {duration}
-            </li>
-          )}
-          <li className="vd-meta__chip vd-meta__chip--plain">
-            <Eye size={14} aria-hidden="true" />
-            <strong>{formatCount(video.views)}</strong> 次观看
-          </li>
           {published && (
             <li className="vd-meta__chip vd-meta__chip--plain">
               <CalendarDays size={14} aria-hidden="true" />
               {published}
             </li>
           )}
+          <li className="vd-meta__chip vd-meta__chip--plain">
+            <Eye size={14} aria-hidden="true" />
+            <strong>{formatCount(video.views)}</strong> 次观看
+          </li>
         </ul>
       </div>
 

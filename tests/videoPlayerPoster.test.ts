@@ -317,6 +317,15 @@ test("detail loading skeleton keeps metadata bars uniform and concise", () => {
   );
 });
 
+test("detail metadata shows source, then date, then views, without duration", () => {
+  const metaSource = readFileSync(new URL("../src/components/VideoMetaHeader.tsx", import.meta.url), "utf8");
+  assert.match(
+    metaSource,
+    /data-tone=\{sourceKind \|\| "neutral"\}[\s\S]*?<CalendarDays size=\{14\} aria-hidden="true" \/>[\s\S]*?<Eye size=\{14\} aria-hidden="true" \/>/
+  );
+  assert.doesNotMatch(metaSource, /Clock3|formatVideoDuration|video\.duration/);
+});
+
 test("detail loading title bar reserves one line of the shared responsive title", () => {
   const titleRules = [
     ...detailCss.matchAll(/\.vd-skeleton__title\s*\{([^}]*)\}/g),
