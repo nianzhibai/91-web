@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType, type MouseEvent } from "react";
 import { NavLink, useLocation } from "react-router";
 import {
-  House,
   LogOut,
   X,
 } from "lucide-react";
@@ -50,8 +49,21 @@ function AdminIcon({ size = 16 }: { size?: number }) {
   );
 }
 
+// Font Awesome Pro 7.3.1 by Fonticons, Inc. — commercial license: https://fontawesome.com/license
 function HomeIcon({ size = 16 }: { size?: number }) {
-  return <House size={size} strokeWidth={2.2} aria-hidden="true" />;
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 640 640"
+      width={size}
+      height={size}
+      fill="currentColor"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M224 576L128 576C92.7 576 64 547.3 64 512L64 256C64 235.9 73.5 216.9 89.6 204.8L320 32L550.4 204.8C566.5 216.9 576 235.9 576 256L576 512C576 547.3 547.3 576 512 576L224 576zM320 352C284.7 352 256 380.7 256 416L256 512L384 512L384 416C384 380.7 355.3 352 320 352z" />
+    </svg>
+  );
 }
 
 // Font Awesome Pro 7.3.1 by Fonticons, Inc. — commercial license: https://fontawesome.com/license
