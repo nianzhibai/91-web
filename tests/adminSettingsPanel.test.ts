@@ -115,7 +115,7 @@ test("media generation uses one column on mobile and three columns on desktop", 
   );
   assert.match(
     adminCss,
-    /@media \(min-width: 769px\)[\s\S]*?#config-preview \.admin-config-section__body\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\);/s
+    /@media \(min-width: 1024px\)[\s\S]*?#config-preview \.admin-config-section__body\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\);/s
   );
   assert.match(
     adminCss,
@@ -159,18 +159,20 @@ test("nightly schedule enable switch inverts the disabled flag in the shared YAM
   assert.match(apiSource, /configLiveSettings: \{[^}]*nightlyDisabled: boolean/);
 });
 
-test("nightly time and timezone share a responsive two-column row", () => {
+test("nightly time and timezone stack on phones and share a row on desktop", () => {
   assert.match(
     pageSource,
     /<div className="admin-config-schedule-row">\s*<SettingsRow\s+label="启动时间"[\s\S]*?<\/SettingsRow>\s*<SettingsRow\s+label="时区配置"[\s\S]*?<\/SettingsRow>\s*<\/div>/
   );
+  // A 1fr/2fr phone split left the time card narrower than Astryx TimeInput's
+  // 120px minimum, so each field gets its own full-width row instead.
   assert.match(
     adminCss,
-    /\.admin-config-schedule-row\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 2fr\);/s
+    /\.admin-config-schedule-row\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/s
   );
-  assert.match(
+  assert.doesNotMatch(
     adminCss,
-    /@media \(max-width: 768px\)[\s\S]*?\.admin-config-schedule-row > \.admin-config-row\s*\{[^}]*flex-direction:\s*column;/s
+    /\.admin-config-schedule-row > \.admin-config-row\s*\{[^}]*flex-direction:\s*column;/s
   );
   assert.match(
     adminCss,
@@ -181,15 +183,15 @@ test("nightly time and timezone share a responsive two-column row", () => {
 test("desktop schedule keeps three-column widths with its switch on the second row", () => {
   assert.match(
     adminCss,
-    /@media \(min-width: 769px\)\s*\{\s*\.admin-config-schedule-row\s*\{[^}]*grid-column:\s*span 2;[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/s
+    /@media \(min-width: 1024px\)\s*\{\s*\.admin-config-schedule-row\s*\{[^}]*grid-column:\s*span 2;[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\);/s
   );
   assert.match(
     adminCss,
-    /@media \(min-width: 769px\)[\s\S]*?#config-automation \.admin-config-section__body,\s*#config-preview \.admin-config-section__body\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\);/s
+    /@media \(min-width: 1024px\)[\s\S]*?#config-automation \.admin-config-section__body,\s*#config-preview \.admin-config-section__body\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\);/s
   );
   assert.match(
     adminCss,
-    /@media \(min-width: 769px\)[\s\S]*?#config-automation \.admin-config-section__body > \.admin-config-row\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*2;/s
+    /@media \(min-width: 1024px\)[\s\S]*?#config-automation \.admin-config-section__body > \.admin-config-row\s*\{[^}]*grid-column:\s*1;[^}]*grid-row:\s*2;/s
   );
 });
 

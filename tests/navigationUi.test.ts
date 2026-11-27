@@ -84,7 +84,21 @@ test("short video navigation uses the supplied Font Awesome icon", () => {
   assert.match(mainNavSource, /viewBox="0 0 448 512"/);
   assert.match(mainNavSource, /fill="currentColor"/);
   assert.match(mainNavSource, /M448\.5 209\.9c-44 \.1-87-13\.6-122\.8-39\.2/);
-  assert.match(mainNavSource, /\{ to: "\/shorts", label: "短视频", icon: ShortVideoIcon \}/);
+  assert.match(mainNavSource, /const shortsNavItem = \{ to: "\/shorts", label: "短视频", icon: ShortVideoIcon \};/);
+});
+
+test("short videos open from the header on wide screens and the menu on narrow ones", () => {
+  assert.match(mainNavSource, /primary: \[homeNavItem, videoNavItem\]/);
+  assert.match(mainNavSource, /const menuItems = \[home, shortsNavItem, \.\.\.pages, \.\.\.admin\];/);
+  assert.match(
+    mainNavSource,
+    /<div className="main-nav__actions">\s*<NavLink \{\.\.\.linkProps\(shortsNavItem\.to\)\} className="main-nav__action">/
+  );
+  assert.doesNotMatch(mainNavSource, /href="\/upload"/);
+  assert.match(
+    navigationCss,
+    /@media \(max-width: 991px\) \{[\s\S]*?\.main-nav__search-hint,\s*\.main-nav__actions \{\s*display:\s*none;/
+  );
 });
 
 test("public and admin video navigation share the supplied Font Awesome icon", () => {
@@ -95,7 +109,7 @@ test("public and admin video navigation share the supplied Font Awesome icon", (
   assert.match(videoIconSource, /export function VideoIcon/);
   assert.match(videoIconSource, /viewBox="0 0 576 512"/);
   assert.match(videoIconSource, /M549\.7 124\.1C543\.5 100\.4 524\.9 81\.8 501\.4 75\.5/);
-  assert.match(mainNavSource, /\{ to: "\/list", label: "视频", icon: VideoIcon \}/);
+  assert.match(mainNavSource, /const videoNavItem = \{ to: "\/list", label: "视频", icon: VideoIcon \};/);
   assert.match(adminLayoutSource, /\{ to: "\/admin\/videos", Icon: VideoIcon \}/);
 });
 

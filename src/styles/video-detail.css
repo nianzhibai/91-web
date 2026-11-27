@@ -551,6 +551,8 @@
    * off-screen size exact: current-item positioning reads offsets while
    * content-visibility is still skipping distant collection rows. */
   --vd-rail-collection-row-height: 99.25px;
+  /* Rows bleed their hover/current background past the column edge. */
+  --vd-rail-row-bleed: var(--space-2);
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -616,6 +618,10 @@
 
 .vd-rail__collection-list {
   position: relative;
+  /* Rows here cannot bleed on their own: content-visibility clips each item's
+   * paint to its box. The list bleeds instead, so hover backgrounds keep their
+   * padding and rounded corners. */
+  margin-inline: calc(var(--vd-rail-row-bleed) * -1);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -633,6 +639,10 @@
   contain-intrinsic-block-size: var(--vd-rail-collection-row-height);
 }
 
+.vd-rail__collection-item .vd-rail__link {
+  margin-inline: 0;
+}
+
 .vd-rail__collection-loading {
   overflow: hidden;
 }
@@ -643,8 +653,8 @@
   grid-template-columns: 148px minmax(0, 1fr);
   align-items: start;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-2);
-  margin-inline: calc(var(--space-2) * -1);
+  padding: var(--space-2) var(--vd-rail-row-bleed);
+  margin-inline: calc(var(--vd-rail-row-bleed) * -1);
 }
 
 .vd-rail__loading-thumb {
@@ -703,10 +713,6 @@
   .vd-rail__link:hover {
     background: var(--bg-hover);
   }
-}
-
-.vd-rail__link[aria-current="page"] {
-  background: var(--bg-hover);
 }
 
 .vd-rail__link:focus-visible {
@@ -784,10 +790,6 @@
   overflow: hidden;
   word-break: break-word;
   transition: color var(--transition-fast);
-}
-
-.vd-rail__link[aria-current="page"] .vd-rail__title {
-  color: var(--accent-strong);
 }
 
 .vd-rail__meta {
@@ -1008,18 +1010,13 @@
     padding-bottom: var(--space-7);
   }
 
-  .vd-rail__link,
-  .vd-rail__loading-row {
-    margin-inline: 0;
-    padding-inline: 0;
-  }
-
   .vd-layout {
     gap: var(--space-4);
   }
 
   /* The layout gap owns the transition from info panels to recommendations. */
   .vd-rail {
+    --vd-rail-row-bleed: 0px;
     border-top: 0;
     padding-top: 0;
   }

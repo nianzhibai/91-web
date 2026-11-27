@@ -85,20 +85,19 @@ type NavItem = {
 };
 
 const homeNavItem = { to: "/", label: "首页", icon: HomeIcon };
-
-const navItems = [
-  { to: "/shorts", label: "短视频", icon: ShortVideoIcon },
-  { to: "/list", label: "视频", icon: VideoIcon },
-];
-
+const shortsNavItem = { to: "/shorts", label: "短视频", icon: ShortVideoIcon };
+const videoNavItem = { to: "/list", label: "视频", icon: VideoIcon };
 const uploadNavItem = { to: "/upload", label: "上传", icon: UploadIcon };
 const adminNavItem = { to: "/admin", label: "后台", icon: AdminIcon };
 
-/** 首页、短视频、视频是公共入口；上传和后台只对管理员显示。 */
+/**
+ * 首页、视频是主站页面；上传和后台只对管理员显示。短视频是独立的沉浸页面，
+ * 宽屏放在顶栏右侧，窄屏放进下拉菜单。
+ */
 function useNavItems(): { primary: NavItem[]; admin: NavItem[] } {
   const { isAdmin } = useAuth();
   return {
-    primary: [homeNavItem, ...navItems],
+    primary: [homeNavItem, videoNavItem],
     admin: isAdmin ? [uploadNavItem, adminNavItem] : [],
   };
 }
@@ -144,7 +143,8 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
   const linkProps = useNavLinkProps(() => setOpen(false));
   useNativeBackHandler(open, () => setOpen(false), "menu");
 
-  const items = [...primary, ...admin];
+  const [home, ...pages] = primary;
+  const menuItems = [home, shortsNavItem, ...pages, ...admin];
 
   const handleLogout = async () => {
     try {
@@ -210,20 +210,14 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
         </div>
 
         <div className="main-nav__actions">
-          {isAdmin && (
-            <Button
-              href="/upload"
-              variant="secondary"
-              size="sm"
-              icon={<UploadIcon size={15} />}
-              label="上传"
-              className="main-nav__action"
-            />
-          )}
+          <NavLink {...linkProps(shortsNavItem.to)} className="main-nav__action">
+            <ShortVideoIcon size={14} />
+            {shortsNavItem.label}
+          </NavLink>
         </div>
 
         <ul ref={menuRef} className="main-nav__list" role="menubar">
-          {items.map(({ to, label, icon: Icon }) => (
+          {menuItems.map(({ to, label, icon: Icon }) => (
             <li key={to} role="none">
               <NavLink
                 {...linkProps(to)}

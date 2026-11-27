@@ -745,14 +745,12 @@ function VideoDetailContent({ id }: { id?: string }) {
                   确定删除「{detail.title}」吗？
                 </Text>
 
-                <div className="vd-delete-option">
-                  <CheckboxInput
-                    label="同时删除视频源文件"
-                    value={deleteSource}
-                    isDisabled={deleteSaving}
-                    onChange={setDeleteSource}
-                  />
-                </div>
+                <CheckboxInput
+                  label="同时删除视频源文件"
+                  value={deleteSource}
+                  isDisabled={deleteSaving}
+                  onChange={setDeleteSource}
+                />
 
                 {deleteError && <Banner status="error" title={deleteError} />}
 

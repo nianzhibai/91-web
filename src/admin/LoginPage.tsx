@@ -5,7 +5,6 @@ import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Spinner } from "@astryxdesign/core/Spinner";
-import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import "@/styles/admin-controls.css";
@@ -102,17 +101,14 @@ export function LoginPage() {
   return (
     <div className="admin-login">
       <Card className="admin-login__card" padding={6} elevation="low">
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} aria-label={setupRequired ? undefined : "登录"}>
           <VStack gap={5}>
             <header className="admin-login__head">
               <img className="admin-login__logo" src={brandIconUrl} alt="" />
-              <Heading level={1} className="admin-login__title">
-                {setupRequired ? "创建管理员账号" : "欢迎回来"}
-              </Heading>
               {setupRequired && (
-                <Text as="p" type="supporting" color="secondary" className="admin-login__subtitle">
-                  首次使用，请设置用于管理站点的账号
-                </Text>
+                <Heading level={1} className="admin-login__title">
+                  创建管理员账号
+                </Heading>
               )}
             </header>
             <div className="admin-form">

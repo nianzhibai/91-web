@@ -396,7 +396,7 @@ function VideoSourceNavigation({
           className={`admin-video-source-nav__blacklist${blacklistActive ? " is-active" : ""}`}
           isPressed={blacklistActive}
           icon={<Ban size={14} aria-hidden="true" />}
-          label="黑名单管理"
+          label="黑名单"
           onPressedChange={onOpenBlacklist}
         />
       </div>
@@ -1671,7 +1671,7 @@ function AdvancedVideoFilters({
 
         <fieldset className="admin-video-advanced-range">
           <legend>视频时长(分钟)</legend>
-          <div className="admin-video-advanced-range__inputs is-duration-range">
+          <div className="admin-video-advanced-range__inputs">
             <TextInput
               size="sm"
               label="视频最短时长（分钟）"

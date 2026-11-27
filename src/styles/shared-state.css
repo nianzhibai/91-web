@@ -16,8 +16,6 @@
 @media (prefers-reduced-motion: reduce) {
   :is(
     .admin-spin,
-    .admin-global-action__spin,
-    .theme-card__spin,
     .tg-spin,
     .home-refresh.is-refreshing svg,
     .share-page__spinner,

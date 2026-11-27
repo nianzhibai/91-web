@@ -4,8 +4,8 @@ import { test } from "node:test";
 import { readAdminSDKSource } from "./helpers/sdkSource.ts";
 
 const layoutSource = readFileSync(new URL("../src/admin/AdminLayout.tsx", import.meta.url), "utf8");
-const globalActionsSource = readFileSync(
-  new URL("../src/admin/AdminGlobalActions.tsx", import.meta.url),
+const sidebarFooterSource = readFileSync(
+  new URL("../src/admin/AdminSidebarFooter.tsx", import.meta.url),
   "utf8"
 );
 const appSource = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
@@ -13,16 +13,28 @@ const appSource = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8
 const apiSource = readAdminSDKSource();
 const adminCss = readFileSync(new URL("../src/styles/admin.css", import.meta.url), "utf8");
 
-test("home, theme, update, and logout are layout-level global actions", () => {
-  assert.match(globalActionsSource, /role="toolbar"[\s\S]*?aria-label="后台全局操作"/);
-  assert.match(globalActionsSource, /href="\/"[\s\S]*?label="返回主站"/);
-  assert.match(globalActionsSource, /label="主题外观"/);
-  assert.match(globalActionsSource, /label=\{checkingUpdate \? "正在检查更新" : "检查更新"\}/);
-  assert.match(globalActionsSource, /label=\{loggingOut \? "正在退出" : "退出登录"\}/);
-  assert.match(layoutSource, /<AdminGlobalActions[\s\S]*?checkingUpdate=\{checkingUpdate\}[\s\S]*?loggingOut=\{loggingOut\}/);
-  assert.doesNotMatch(layoutSource, /返回主站|admin-nav__group--home/);
+function ruleBody(selector: string): string {
+  const start = adminCss.indexOf(`${selector} {`);
+  assert.notEqual(start, -1, `missing ${selector}`);
+  return adminCss.slice(start, adminCss.indexOf("}", start));
+}
+
+test("theme, home, update, and logout live in the sidebar footer", () => {
+  assert.match(sidebarFooterSource, /className="admin-sidebar__footer"/);
+  assert.match(
+    sidebarFooterSource,
+    /className="admin-sidebar__actions"[\s\S]*?href="\/"[\s\S]*?label="返回主站"[\s\S]*?label=\{checkingUpdate \? "正在检查更新" : "检查更新"\}[\s\S]*?admin-sidebar__action--danger[\s\S]*?label=\{loggingOut \? "正在退出" : "退出登录"\}/
+  );
+  assert.match(ruleBody(".admin-sidebar__action--danger"), /margin-left\s*:\s*auto/);
+  assert.match(
+    layoutSource,
+    /<\/nav>\s*<AdminSidebarFooter[\s\S]*?checkingUpdate=\{checkingUpdate\}[\s\S]*?loggingOut=\{loggingOut\}[\s\S]*?\/>\s*<\/aside>/
+  );
+  assert.doesNotMatch(layoutSource, /admin-sidebar__brand|管理后台/);
   assert.doesNotMatch(layoutSource, /to="\/admin\/theme"|admin-nav__action|admin-sidebar__mobile-panel/);
-  assert.match(adminCss, /\.admin-global-actions\s*\{[^}]*position:\s*fixed;[^}]*backdrop-filter:\s*blur\(16px\)/s);
+  assert.doesNotMatch(adminCss, /admin-global-action|admin-theme-popover|--admin-global-actions-width/);
+  assert.match(ruleBody(".admin-sidebar__footer"), /flex\s*:\s*0 0 auto/);
+  assert.match(ruleBody(".admin-nav"), /overflow-y\s*:\s*auto/);
 });
 
 test("system navigation orders backup, logs, then settings", () => {
@@ -33,14 +45,11 @@ test("system navigation orders backup, logs, then settings", () => {
 });
 
 test("global theme picker persists the site-wide setting and rolls back failures", () => {
-  assert.match(globalActionsSource, /api\s*\.getSettings\(\)/);
-  assert.match(globalActionsSource, /setActiveTheme\(next\);\s*applyTheme\(next\);/);
-  assert.match(globalActionsSource, /await api\.updateSettings\(\{ theme: next \}\)/);
-  assert.match(globalActionsSource, /catch \(error\) \{\s*setActiveTheme\(previous\);\s*applyTheme\(previous\);/);
-  assert.match(globalActionsSource, /role="menu"[\s\S]*?aria-label="选择全站主题"/);
-  assert.match(globalActionsSource, /"dark"[\s\S]*?"light"/);
-  assert.doesNotMatch(globalActionsSource, /<strong>全站主题<\/strong>/);
-  assert.doesNotMatch(globalActionsSource, /所有访客将使用所选主题/);
+  assert.match(sidebarFooterSource, /api\s*\.getSettings\(\)/);
+  assert.match(sidebarFooterSource, /setActiveTheme\(next\);\s*applyTheme\(next\);/);
+  assert.match(sidebarFooterSource, /await api\.updateSettings\(\{ theme: next \}\)/);
+  assert.match(sidebarFooterSource, /catch \(error\) \{\s*setActiveTheme\(previous\);\s*applyTheme\(previous\);/);
+  assert.match(sidebarFooterSource, /<SegmentedControl\s+label="全站主题"[\s\S]*?value="dark"[\s\S]*?value="light"/);
 });
 
 test("legacy theme page route redirects to the admin landing page", () => {

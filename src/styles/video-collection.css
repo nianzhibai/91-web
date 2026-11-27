@@ -371,10 +371,6 @@
     transition: color var(--transition-fast);
   }
 
-  .vd-collection-item__link[aria-current="page"] .vd-collection-item__title {
-    color: var(--accent-strong);
-  }
-
   .vd-collection-item__meta {
     display: flex;
     flex-wrap: wrap;

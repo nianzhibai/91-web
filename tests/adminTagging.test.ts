@@ -291,7 +291,6 @@ test("admin tag edit dialog edits match rules directly", () => {
   assert.doesNotMatch(adminCss, /\.admin-modal--tag-dialog \.admin-modal__header::after/);
   assert.match(adminCss, /\.admin-modal--tag-dialog \.admin-modal__body\s*\{[^}]*padding\s*:\s*14px 20px 24px/s);
   assert.doesNotMatch(adminCss, /\.admin-tag-rule-keyword-input-row input\s*\{/);
-  assert.match(adminCss, /\.admin-tag-rule-form textarea\s*\{[^}]*min-height\s*:\s*72px/s);
   assert.match(tagsPageSource, /function tagRuleDraft\(tag: api\.AdminTag\): RuleDraft/);
   assert.match(tagsPageSource, /function matchRulesFromDraft\(draft: RuleDraft, isAV: boolean\): api\.TagMatchRules/);
   assert.match(tagsPageSource, /function splitRuleTerms/);

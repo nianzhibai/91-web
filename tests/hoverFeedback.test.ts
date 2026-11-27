@@ -36,7 +36,6 @@ test("hover feedback across public, playback and admin styles requires a hover p
 
 test("selected, expanded, drag and keyboard focus states remain available without hovering", () => {
   for (const selector of [
-    ".admin-global-action.is-active",
     ".admin-mobile-nav-toggle.is-open",
     ".backup-record.is-expanded",
     ".admin-log-toggle.is-on",

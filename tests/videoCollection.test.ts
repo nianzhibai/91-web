@@ -365,6 +365,16 @@ test("desktop collection stays bounded and positions the current video", () => {
     stylesSource,
     /\.vd-rail__collection-list::\-webkit-scrollbar\s*\{[\s\S]*?display:\s*none;/
   );
+  // content-visibility clips each row's paint, so the list (not the row)
+  // bleeds past the column to keep hover backgrounds rounded and padded.
+  assert.match(
+    stylesSource,
+    /\.vd-rail__collection-list\s*\{[^}]*margin-inline:\s*calc\(var\(--vd-rail-row-bleed\) \* -1\);/
+  );
+  assert.match(
+    stylesSource,
+    /\.vd-rail__collection-item \.vd-rail__link\s*\{\s*margin-inline:\s*0;/
+  );
   assert.match(
     stylesSource,
     /\.vd-rail__collection-item\s*\{[\s\S]*?content-visibility:\s*auto;[\s\S]*?contain-intrinsic-block-size:\s*var\(--vd-rail-collection-row-height\);/
@@ -398,10 +408,9 @@ test("desktop collection stays bounded and positions the current video", () => {
     /collectionScrollPositionRef|handleCollectionScroll/
   );
   assert.match(railSource, /aria-current=\{current \? "page" : undefined\}/);
-  assert.match(
-    stylesSource,
-    /\.vd-rail__link\[aria-current="page"\]\s+\.vd-rail__title\s*\{[\s\S]*?color:\s*var\(--accent-strong\);/
-  );
+  // The "当前视频" badge alone marks the current video; the row stays unstyled.
+  assert.match(railSource, /\{current && \(\s*<span className="vd-rail__current">当前视频<\/span>/);
+  assert.doesNotMatch(stylesSource, /\.vd-rail__link\[aria-current="page"\]/);
 });
 
 test("mobile collection uses an accessible scroll-locked bottom sheet", () => {
@@ -552,10 +561,7 @@ test("current collection item uses only a concise thumbnail badge", () => {
     stylesSource,
     /\.vd-collection-item\.is-current|\.vd-collection-item__playing/
   );
-  assert.match(
-    stylesSource,
-    /\.vd-collection-item__link\[aria-current="page"\]\s+\.vd-collection-item__title\s*\{[\s\S]*?color:\s*var\(--accent-strong\);/
-  );
+  assert.doesNotMatch(stylesSource, /\.vd-collection-item__link\[aria-current="page"\]/);
 });
 
 test("collection sheet follows a downward drag and dismisses past a threshold", () => {

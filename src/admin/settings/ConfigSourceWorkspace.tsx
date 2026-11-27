@@ -8,6 +8,7 @@ import {
 import type { ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { ChevronDown, ChevronUp, Search } from "lucide-react";
 import { IconButton } from "@astryxdesign/core/IconButton";
+import { InputGroup, InputGroupText } from "@astryxdesign/core/InputGroup";
 import { TextInput } from "@astryxdesign/core/TextInput";
 
 type Props = {
@@ -104,7 +105,13 @@ export function ConfigSourceWorkspace({ value, error, disabled, onChange }: Prop
   return (
     <div className="admin-config-source">
       <div className="admin-config-source__toolbar">
-        <div className="admin-config-source__search">
+        <InputGroup
+          label="搜索配置内容"
+          isLabelHidden
+          size="sm"
+          isDisabled={disabled}
+          className="admin-config-source__search"
+        >
           <TextInput
             id="config-source-search"
             type="search"
@@ -121,26 +128,23 @@ export function ConfigSourceWorkspace({ value, error, disabled, onChange }: Prop
             }}
             onKeyDown={handleSearchKeyDown}
           />
-          <div className="admin-config-source__search-right">
-            {searchedCurrentQuery && (
-              <span className="admin-config-source__search-count">
-                {searchResult.total > 0
-                  ? `${searchResult.current} / ${searchResult.total}`
-                  : "无结果"}
-              </span>
-            )}
-            <IconButton
-              variant="ghost"
-              size="sm"
-              className="admin-config-source__search-submit"
-              tooltip="搜索"
-              label="搜索配置内容"
-              isDisabled={!query || disabled}
-              onClick={() => performSearch("next")}
-              icon={<Search size={16} aria-hidden="true" />}
-            />
-          </div>
-        </div>
+          {searchedCurrentQuery && (
+            <InputGroupText className="admin-config-source__search-count">
+              {searchResult.total > 0
+                ? `${searchResult.current} / ${searchResult.total}`
+                : "无结果"}
+            </InputGroupText>
+          )}
+          <IconButton
+            variant="secondary"
+            size="sm"
+            tooltip="搜索"
+            label="搜索配置内容"
+            isDisabled={!query || disabled}
+            onClick={() => performSearch("next")}
+            icon={<Search size={16} aria-hidden="true" />}
+          />
+        </InputGroup>
 
         <div className="admin-config-source__search-actions">
           <IconButton

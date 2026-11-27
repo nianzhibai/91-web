@@ -703,14 +703,14 @@ test("crawler management is a separate admin section", () => {
   assert.doesNotMatch(driveFormSource, /scriptcrawler/);
 });
 
-test("system sidebar contains navigation only while global actions live in the layout", () => {
+test("system sidebar navigation stays separate from the footer actions", () => {
   assert.match(
     adminLayoutSource,
     /label: "系统"[\s\S]*?to: "\/admin\/backup"[\s\S]*?to: "\/admin\/logs"[\s\S]*?to: "\/admin\/settings"/
   );
   assert.doesNotMatch(adminLayoutSource, /to="\/admin\/theme"/);
   assert.doesNotMatch(adminLayoutSource, /admin-nav__action|admin-sidebar__mobile-panel/);
-  assert.match(adminLayoutSource, /<AdminGlobalActions[\s\S]*?onCheckUpdate=[\s\S]*?onLogout=/);
+  assert.match(adminLayoutSource, /<AdminSidebarFooter[\s\S]*?onCheckUpdate=[\s\S]*?onLogout=/);
 });
 
 test("admin layout and its stylesheet load as one lazy route chunk", () => {

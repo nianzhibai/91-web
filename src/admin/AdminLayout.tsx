@@ -16,11 +16,10 @@ import {
 import { Button } from "@astryxdesign/core/Button";
 import { Heading } from "@astryxdesign/core/Heading";
 import { IconButton } from "@astryxdesign/core/IconButton";
-import brandIconUrl from "@/assets/brand-icon.png";
 import { VideoIcon } from "@/components/icons/VideoIcon";
 import { TelegramIcon } from "@/components/icons/TelegramIcon";
 import * as api from "./api";
-import { AdminGlobalActions } from "./AdminGlobalActions";
+import { AdminSidebarFooter } from "./AdminSidebarFooter";
 import { AdminPageActionsProvider } from "./AdminPageActions";
 import { AdminRouteCache, getAdminRouteCacheKey } from "./AdminRouteCache";
 import { useAuth } from "./AuthContext";
@@ -380,6 +379,7 @@ function AdminLayoutContent() {
 
   async function handleCheckUpdate() {
     if (checkingUpdate) return;
+    setMobileNavigationOpen(false);
     setCheckingUpdate(true);
     try {
       const result = await api.checkUpdate();
@@ -401,6 +401,7 @@ function AdminLayoutContent() {
 
   async function handleLogout() {
     if (loggingOut) return;
+    setMobileNavigationOpen(false);
     setLoggingOut(true);
     await logout();
     setLoggingOut(false);
@@ -444,15 +445,6 @@ function AdminLayoutContent() {
         className={`admin-sidebar${mobileNavigationOpen ? " is-open" : ""}`}
         aria-label="后台导航"
       >
-        <NavLink to="/" className="admin-sidebar__brand" title="回到首页">
-          <span className="admin-sidebar__brand-mark">
-            <img className="admin-sidebar__brand-img" src={brandIconUrl} alt="" />
-          </span>
-          <span className="admin-sidebar__brand-text">
-            <strong>91</strong>
-            <span>管理后台</span>
-          </span>
-        </NavLink>
         <nav className="admin-nav" onClick={() => setMobileNavigationOpen(false)}>
           {ADMIN_NAV_GROUPS.map((group) => (
             <div key={group.label} className="admin-nav__group">
@@ -476,13 +468,13 @@ function AdminLayoutContent() {
             </div>
           ))}
         </nav>
+        <AdminSidebarFooter
+          checkingUpdate={checkingUpdate}
+          loggingOut={loggingOut}
+          onCheckUpdate={() => void handleCheckUpdate()}
+          onLogout={() => void handleLogout()}
+        />
       </aside>
-      <AdminGlobalActions
-        checkingUpdate={checkingUpdate}
-        loggingOut={loggingOut}
-        onCheckUpdate={() => void handleCheckUpdate()}
-        onLogout={() => void handleLogout()}
-      />
       <main
         ref={mainScrollRef}
         className={`admin-main${isLogsPage ? " admin-main--logs" : ""}${isTelegramPage ? " admin-main--telegram" : ""}`}

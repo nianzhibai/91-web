@@ -9,7 +9,6 @@
  * ========================================================= */
 .admin-shell {
   --admin-sidebar-width: 232px;
-  --admin-global-actions-width: 172px;
   height: 100vh;
   min-height: 100vh;
   overflow: hidden;
@@ -29,13 +28,8 @@
   top: 0;
   height: 100vh;
   min-height: 0;
-  overflow-y: auto;
+  overflow: hidden;
   z-index: var(--z-nav);
-  scrollbar-width: none;
-}
-
-.admin-sidebar::-webkit-scrollbar {
-  display: none;
 }
 
 @media (min-width: 769px) {
@@ -56,70 +50,21 @@ body.admin-mobile-nav-open {
   overscroll-behavior: none;
 }
 
-.admin-sidebar__brand {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: var(--space-5);
-  padding: 6px 10px;
-  border-radius: var(--radius-md);
-  color: var(--text-strong);
-  transition: background var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .admin-sidebar__brand:hover {
-    color: var(--text-strong);
-    background: var(--bg-hover);
-  }
-}
-
-.admin-sidebar__brand-text {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-  line-height: 1.2;
-}
-
-.admin-sidebar__brand-text strong {
-  font-size: var(--font-md);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.01em;
-}
-
-.admin-sidebar__brand-text span {
-  color: var(--text-faint);
-  font-size: var(--font-xs);
-}
-
-.admin-sidebar__brand-mark {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: transparent;
-  box-shadow: 0 0 0 1px var(--border-subtle);
-  overflow: hidden;
-}
-
-.admin-sidebar__brand-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
-}
-
 /* ----- Nav ----- */
 .admin-nav {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 1 auto;
   justify-content: flex-start;
   gap: var(--space-6);
+  min-height: 0;
+  overflow-y: auto;
   padding: 0 0 var(--space-4);
+  scrollbar-width: none;
+}
+
+.admin-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .admin-nav__group {
@@ -208,97 +153,58 @@ body.admin-mobile-nav-open {
   display: none;
 }
 
-/* ----- Layout-level actions ----- */
-.admin-global-actions {
-  position: fixed;
-  top: 13px;
-  right: var(--space-7);
-  z-index: calc(var(--z-nav) + 2);
-  display: inline-flex;
-  align-items: center;
+/* ----- Sidebar footer: page-independent actions ----- */
+.admin-sidebar__footer {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
   gap: 2px;
-  padding: 4px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-pill);
-  background: var(--glass-card);
-  color: var(--text-muted);
-  box-shadow: var(--shadow-md);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
 }
 
-.admin-global-action {
-  appearance: none;
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 50%;
-  background: transparent;
+.admin-sidebar__theme {
+  margin-bottom: var(--space-2);
+}
+
+/* Home and update sit on the left; logout is pushed to the far edge so the
+ * destructive action never sits next to the routine ones. */
+.admin-sidebar__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px;
+}
+
+.admin-sidebar__action--danger {
+  margin-left: auto;
+}
+
+.admin-sidebar__action {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   color: var(--text-muted);
-  text-decoration: none;
-  cursor: pointer;
   transition:
     color var(--transition-fast),
     background var(--transition-fast),
-    border-color var(--transition-fast),
     transform var(--transition-fast);
-    -webkit-tap-highlight-color: transparent;
-}
-
-.admin-global-action.is-active {
-  color: var(--text-strong);
-  background: var(--bg-active);
-  border-color: transparent;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .admin-global-action:hover:not(:disabled) {
+  .admin-sidebar__action:hover:not([aria-disabled="true"]) {
     color: var(--text-strong);
-    background: var(--bg-active);
-    border-color: transparent;
+    background: var(--bg-hover);
   }
 
-  .admin-global-action--danger:hover:not(:disabled) {
+  .admin-sidebar__action--danger:hover:not([aria-disabled="true"]) {
     color: var(--danger);
     background: var(--danger-soft);
-    border-color: color-mix(in srgb, var(--danger) 24%, transparent);
   }
 }
 
-.admin-global-action:active:not(:disabled) {
+.admin-sidebar__action:active:not([aria-disabled="true"]) {
   transform: scale(0.94);
-}
-
-.admin-global-action:disabled {
-  opacity: 0.58;
-  cursor: wait;
-}
-
-.admin-global-action__spin {
-  animation: spin 800ms linear infinite;
-}
-
-.admin-theme-popover {
-  position: absolute;
-  top: calc(100% + 12px);
-  right: 0;
-  width: min(360px, calc(100vw - var(--admin-sidebar-width) - 64px));
-  max-height: calc(100dvh - 92px);
-  overflow-y: auto;
-  padding: var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-xl);
-}
-
-.admin-theme-popover__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-2);
 }
 
 /* =========================================================
@@ -333,9 +239,7 @@ body.admin-mobile-nav-open {
   gap: var(--space-3);
   min-height: 72px;
   margin: 0 calc(var(--space-7) * -1) var(--space-5);
-  /* The global actions are fixed to the viewport; reserve their footprint so
-   * page actions never slide underneath them. */
-  padding: 14px calc(var(--space-7) + var(--admin-global-actions-width)) 14px var(--space-7);
+  padding: 14px var(--space-7);
   border-bottom: 1px solid var(--border-subtle);
   background: var(--glass-nav);
   backdrop-filter: saturate(1.6) blur(18px);
@@ -367,7 +271,7 @@ body.admin-mobile-nav-open {
   min-height: 0;
   flex-direction: column;
 }
-/* Routes without the shared header (drive detail) still clear the global actions. */
+/* Routes without the shared header (drive detail) keep breathing room at the top. */
 @media (min-width: 769px) {
   .admin-main > .admin-page-content:first-child {
     padding-top: 18px;
@@ -1272,8 +1176,7 @@ body.admin-mobile-nav-open {
  * Button extensions (shared primitives live in admin-controls.css)
  * ========================================================= */
 .admin-nav__link:focus-visible,
-.admin-mobile-nav-toggle:focus-visible,
-.admin-global-action:focus-visible {
+.admin-mobile-nav-toggle:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   box-shadow: none;
@@ -1735,57 +1638,17 @@ body.admin-mobile-nav-open {
   gap: 5px;
 }
 
+/* Each tag is an Astryx CheckboxInput; the picker only wraps and scrolls them. */
 .admin-modal--video-edit .admin-video-tag-picker {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px 18px;
   max-height: 152px;
+  overflow-y: auto;
   padding: 0;
   border: 0;
   background: transparent;
-}
-
-.admin-modal--video-edit .admin-video-tag-option {
-  position: relative;
-  display: inline-flex;
-  grid-template-columns: none;
-  min-height: 32px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--bg-elevated);
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .admin-modal--video-edit .admin-video-tag-option:hover {
-    background: color-mix(in srgb, var(--bg-elevated) 90%, var(--accent) 10%);
-    box-shadow: inset 0 0 0 1px var(--border-default);
-  }
-}
-
-.admin-modal--video-edit .admin-video-tag-option:has(input:checked) {
-  background: var(--accent-soft);
-  color: var(--accent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
-}
-
-.admin-modal--video-edit .admin-video-tag-option:focus-within {
-  outline: none;
-  box-shadow: var(--ring);
-}
-
-.admin-modal--video-edit .admin-video-tag-option input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .admin-video-edit-meta {
@@ -2246,41 +2109,9 @@ body.admin-mobile-nav-open {
   line-height: 1.7;
 }
 
+/* The Astryx checkbox owns its own layout; the wrapper only spaces it. */
 .admin-delete-source-option {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
-  gap: var(--space-2);
-  align-items: start;
   margin-top: var(--space-3);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-default);
-  cursor: pointer;
-}
-
-.admin-delete-source-option input {
-  width: 16px;
-  height: 16px;
-  margin: 2px 0 0;
-  accent-color: var(--danger);
-}
-
-.admin-delete-source-option span {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}
-
-.admin-delete-source-option strong {
-  color: var(--text-strong);
-  font-size: var(--font-sm);
-  font-weight: var(--weight-medium);
-}
-
-.admin-delete-source-option:has(input:disabled) {
-  cursor: default;
-  opacity: 0.72;
 }
 
 .admin-delete-preview {
@@ -2442,74 +2273,16 @@ body.admin-mobile-nav-open {
   background: var(--bg-sunken);
 }
 
-.admin-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  color: var(--text-default);
-  font-size: var(--font-xs);
-  cursor: pointer;
-  transition: border-color var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .admin-check:hover {
-    border-color: var(--border-default);
-  }
-}
-
-.admin-check input {
-  width: 14px;
-  height: 14px;
-  accent-color: var(--accent);
-}
-
-.admin-check em {
-  color: var(--text-faint);
-  font-style: normal;
-  font-size: 10px;
-}
-
 .admin-video-tag-option {
   max-width: 100%;
   min-width: 0;
 }
 
-.admin-video-tag-option input {
-  flex: 0 0 auto;
-}
-
-.admin-video-tag-option__label {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  word-break: keep-all;
-}
-
 @media (max-width: 640px) {
-  .admin-video-tag-picker {
+  .admin-modal--video-edit .admin-video-tag-picker {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    align-items: stretch;
-  }
-
-  .admin-video-tag-option {
-    display: grid;
-    grid-template-columns: 18px minmax(0, 1fr) auto;
-    align-items: center;
-    min-height: 44px;
-    padding: 6px 10px;
-    gap: 8px;
-  }
-
-  .admin-video-tag-option__label {
-    line-height: 1.2;
+    gap: 12px;
   }
 }
 
@@ -2613,8 +2386,7 @@ body.admin-mobile-nav-open {
     height: auto;
     min-height: 0;
     align-items: stretch;
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow: hidden;
     padding:
       calc(64px + env(safe-area-inset-top, 0px))
       var(--space-3)
@@ -2623,7 +2395,6 @@ body.admin-mobile-nav-open {
     border-right: 1px solid var(--border-default);
     border-bottom: 0;
     box-shadow: none;
-    scrollbar-width: none;
     transform: translateX(calc(-100% - 24px));
     visibility: hidden;
     pointer-events: none;
@@ -2639,34 +2410,6 @@ body.admin-mobile-nav-open {
     transition-delay: 0s;
   }
 
-  .admin-sidebar::-webkit-scrollbar { display: none; }
-  .admin-sidebar__brand { display: none; }
-
-  .admin-global-actions {
-    top: calc(6px + env(safe-area-inset-top, 0px));
-    right: var(--space-2);
-    gap: 2px;
-    padding: 3px;
-    border-radius: 13px;
-  }
-
-  .admin-global-action {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-  }
-
-  .admin-theme-popover {
-    top: calc(100% + 8px);
-    width: min(300px, calc(100vw - 16px));
-    max-height: calc(100dvh - 62px - env(safe-area-inset-top, 0px));
-    padding: 10px;
-  }
-
-  .admin-theme-popover__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .admin-nav {
     flex: 1 1 auto;
     flex-direction: column;
@@ -2675,9 +2418,10 @@ body.admin-mobile-nav-open {
     align-items: stretch;
     width: 100%;
     max-width: 100%;
-    overflow: visible;
+    overflow-x: hidden;
+    overflow-y: auto;
     margin: 0;
-    padding: 0;
+    padding: 0 0 var(--space-4);
     gap: var(--space-5);
   }
 
@@ -3840,76 +3584,26 @@ body.admin-mobile-nav-open {
   line-height: 1.3;
 }
 
-.admin-video-advanced-range input {
-  box-sizing: border-box;
-  min-width: 0;
-  height: 38px;
-  padding: 8px 10px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  background: var(--bg-sunken);
-  color: var(--text-strong);
-  font: inherit;
-  font-size: var(--font-sm);
-}
-
-.admin-video-advanced-range input[type="date"] {
-  width: 136px;
-}
-
-.admin-video-advanced-range input[type="number"] {
-  width: 104px;
-}
-
-.admin-video-advanced-range input:focus {
-  outline: none;
-  border-color: var(--border-accent);
-  box-shadow: var(--ring);
-}
-
+/* Astryx DateInput / TextInput own their field chrome; this grid only places
+ * the two fields and the separator. */
 .admin-video-advanced-range__inputs {
   display: grid;
-  grid-template-columns: max-content auto max-content;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: start;
   gap: 8px;
   margin-top: var(--space-2);
 }
 
-.admin-video-advanced-range__inputs label {
-  display: grid;
-  min-width: 0;
-  gap: 4px;
-}
-
-.admin-video-advanced-range__placeholder {
-  display: none;
-}
-
-.admin-video-advanced-range__separator {
-  color: var(--text-faint);
-  font-size: 10px;
-  line-height: 1.2;
-}
-
 .admin-video-advanced-range__separator {
   align-self: center;
+  color: var(--text-faint);
+  font-size: var(--font-xs);
+  line-height: 1.2;
 }
 
 @media (min-width: 769px) {
   .admin-modal--video-filters .admin-video-advanced-range {
     grid-column: 1 / -1;
-  }
-
-  .admin-modal--video-filters .admin-video-advanced-range__inputs {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    justify-content: stretch;
-    width: 100%;
-  }
-
-  .admin-modal--video-filters .admin-video-advanced-range input[type="date"],
-  .admin-modal--video-filters .admin-video-advanced-range input[type="number"] {
-    width: 100%;
   }
 }
 
@@ -4841,70 +4535,15 @@ body.admin-mobile-nav-open {
     gap: 0;
   }
 
-  .admin-modal--video-filters .admin-video-advanced-range__inputs {
-    width: min(100%, 294px);
-    margin-inline: auto;
-  }
-
-  .admin-video-advanced-range__inputs {
-    grid-template-columns: max-content auto max-content;
-    justify-content: start;
-    gap: 6px;
-    width: max-content;
-    max-width: 100%;
-    min-height: 0;
-    margin-top: 8px;
-    overflow: visible;
-    border-radius: 0;
-    background: transparent;
-  }
-
+  /* Two Astryx DateInputs (180px minimum each) do not fit side by side on a
+   * phone, so the date range stacks with the separator between the fields. */
   .admin-video-advanced-range__inputs.is-date-range {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
   }
 
-  .admin-video-advanced-range__inputs.is-duration-range {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  }
-
-  .admin-video-advanced-range__inputs label {
-    position: relative;
-  }
-
-  .admin-video-advanced-range input[type="date"],
-  .admin-video-advanced-range input[type="number"] {
-    width: 100%;
-    height: 40px;
-    padding: 7px 11px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: color-mix(in srgb, var(--bg-elevated) 56%, var(--bg-surface));
-    box-shadow: none;
-    text-align: center;
-  }
-
-  .admin-video-advanced-range__placeholder {
-    position: absolute;
-    z-index: 1;
-    left: 11px;
-    top: 50%;
-    display: block;
-    color: var(--text-faint);
-    font-size: var(--font-xs);
-    line-height: 1;
-    pointer-events: none;
-    transform: translateY(-50%);
-  }
-
-  .admin-video-advanced-range input[type="date"].is-empty,
-  .admin-video-advanced-range input[type="date"].is-empty::-webkit-datetime-edit {
-    color: transparent;
-  }
-
-  .admin-video-advanced-range input:focus {
-    border-color: transparent;
-    background: color-mix(in srgb, var(--bg-elevated) 92%, var(--accent) 8%);
-    box-shadow: var(--ring);
+  .admin-video-advanced-range__inputs.is-date-range .admin-video-advanced-range__separator {
+    justify-self: center;
   }
 
   .admin-video-advanced-range__separator {
@@ -5166,9 +4805,11 @@ body.admin-mobile-nav-open {
   background: var(--bg-hover);
 }
 
+/* Phones give each schedule field a full-width row (label left, control
+ * right) like the switch row below: Astryx TimeInput needs at least 120px. */
 .admin-config-schedule-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
 }
@@ -5228,7 +4869,9 @@ body.admin-mobile-nav-open {
   min-width: 0;
 }
 
-@media (min-width: 769px) {
+/* Below 1024px the sidebar leaves each of three columns too narrow for the
+ * pickers, so the fields keep their full-width rows until then. */
+@media (min-width: 1024px) {
   .admin-config-schedule-row {
     grid-column: span 2;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5323,85 +4966,17 @@ body.admin-mobile-nav-open {
   background: var(--bg-surface);
 }
 
+/* Astryx InputGroup joins the field, the match count and the search button,
+ * so nothing is layered over the input text. */
 .admin-config-source__search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-
-.admin-config-source__search > input {
   width: 100%;
   min-width: 0;
-  min-height: 38px;
-  padding: 0 126px 0 12px;
-  border: 1px solid var(--border-default);
-  border-radius: 6px;
-  outline: none;
-  background: var(--bg-sunken);
-  color: var(--text-strong);
-  font-size: 13px;
-  transition:
-    background var(--transition-fast),
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.admin-config-source__search > input::placeholder {
-  color: var(--text-faint);
-}
-
-.admin-config-source__search > input:focus {
-  border-color: var(--text-strong);
-  background: var(--bg-elevated);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--text-strong) 12%, transparent);
-}
-
-.admin-config-source__search-right {
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  transform: translateY(-50%);
 }
 
 .admin-config-source__search-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 48px;
-  min-height: 26px;
-  padding: 0 7px;
-  border: 1px solid var(--border-default);
-  border-radius: 6px;
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
-  pointer-events: none;
+  font-variant-numeric: tabular-nums;
 }
 
-.admin-config-source__search-submit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--text-strong);
-  border-radius: 6px;
-  background: var(--text-strong);
-  color: var(--bg-page);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .admin-config-source__search-submit:hover:not(:disabled) {
-    opacity: 0.86;
-  }
-}
-
-.admin-config-source__search-submit:disabled,
 .admin-config-source__search-actions button:disabled {
   opacity: 0.42;
   cursor: not-allowed;
@@ -5863,14 +5438,6 @@ body.admin-mobile-nav-open {
     gap: 10px;
   }
 
-  .admin-config-schedule-row > .admin-config-row {
-    flex-direction: column;
-    align-items: flex-start;
-    align-content: stretch;
-    justify-content: flex-start;
-    padding: 10px;
-  }
-
   .admin-config-control--picker {
     justify-items: start;
   }
@@ -5950,177 +5517,6 @@ body.admin-mobile-nav-open {
     padding: 0 8px;
     font-size: 10px;
   }
-}
-
-/* =========================================================
- * Theme popover
- *
- * 预览卡内嵌一个迷你“页面骨架”。卡片内部颜色用 data-preview
- * 锁定，不跟随当前主题，确保未选中的主题也能正确预览。
- * ========================================================= */
-
-/* 单张主题卡 */
-.theme-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-default);
-  min-width: 0;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  cursor: pointer;
-  text-align: left;
-  color: inherit;
-  transition: border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .theme-card:hover:not(:disabled) {
-    border-color: var(--border-accent);
-    box-shadow: var(--shadow-md);
-  }
-}
-
-.theme-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.theme-card.is-active {
-  border-color: var(--accent);
-  box-shadow: var(--shadow-selected);
-}
-
-.theme-card:disabled {
-  cursor: not-allowed;
-  opacity: 0.85;
-}
-
-/* 预览区：迷你的"页面" */
-.theme-card__preview {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  padding: 9px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  overflow: hidden;
-  background: var(--bg-page);
-}
-
-/* 预览顶部模拟标题栏 */
-.theme-card__bar {
-  background: var(--accent);
-  width: 36%;
-  height: 4px;
-  border-radius: var(--radius-pill);
-}
-
-/* 模拟视频播放器 */
-.theme-card__player {
-  flex: 1 1 auto;
-  border-radius: 8px;
-  background: var(--bg-sunken);
-  border: 1px solid var(--border-default);
-  box-shadow: var(--shadow-sm);
-  position: relative;
-  overflow: hidden;
-}
-
-.theme-card__player::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  width: 0;
-  height: 0;
-  border-style: solid;
-  border-width: 6px 0 6px 10px;
-  border-color: transparent transparent transparent var(--accent);
-}
-
-/* 模拟标题/作者文字行 */
-.theme-card__lines {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.theme-card__line {
-  background: var(--border-strong);
-  height: 4px;
-  border-radius: var(--radius-pill);
-}
-
-.theme-card__line--lg {
-  background: var(--text-muted);
-  width: 65%;
-}
-
-.theme-card__line--md {
-  width: 40%;
-}
-
-/* 模拟标签胶囊行 */
-.theme-card__chips {
-  display: flex;
-  gap: 4px;
-}
-
-.theme-card__chip {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-default);
-  width: 24px;
-  height: 8px;
-  border-radius: var(--radius-pill);
-}
-
-.theme-card__chip--accent {
-  background: var(--accent-soft);
-  border-color: var(--border-accent);
-}
-
-/* 卡片底部信息区 */
-.theme-card__body {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: 40px;
-  padding: 8px 10px;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.theme-card__title {
-  min-width: 0;
-  color: var(--text-strong);
-  font-size: var(--font-sm);
-  font-weight: var(--weight-bold);
-  line-height: var(--line-tight);
-  letter-spacing: -0.005em;
-}
-
-.theme-card__state {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  color: var(--accent);
-  background: var(--accent-soft);
-  flex: 0 0 auto;
-}
-
-.theme-card:not(.is-active) .theme-card__state {
-  display: none;
-}
-
-.theme-card__spin {
-  animation: spin 800ms linear infinite;
 }
 
 /* ----- Shared card skeleton surface ----- */
@@ -7585,12 +6981,6 @@ body.admin-mobile-nav-open {
   font-size: var(--font-sm);
   font-weight: var(--weight-medium);
   line-height: 1.65;
-}
-
-.admin-tag-rule-form textarea {
-  min-height: 72px;
-  line-height: 1.5;
-  resize: vertical;
 }
 
 .admin-tag-rule-keyword-editor {
@@ -9112,9 +8502,12 @@ body.admin-logs-fullscreen-active {
   border: 0;
   border-radius: var(--radius-sm);
   color: var(--text-default);
-  cursor: pointer;
   font-size: var(--font-sm);
   line-height: 1.4;
+}
+
+.backup-selection-option > * {
+  flex: 1 1 auto;
 }
 
 @media (hover: hover) and (pointer: fine) {

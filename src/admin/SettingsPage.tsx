@@ -578,7 +578,7 @@ export function SettingsPage() {
                           label="启动时间"
                           isLabelHidden
                           size="sm"
-                          width={112}
+                          width={160}
                           hourFormat="24h"
                           value={(draft.nightlyStartTime || undefined) as ISOTimeString | undefined}
                           isDisabled={scheduleControlsDisabled}
@@ -598,6 +598,7 @@ export function SettingsPage() {
                           label="时区配置"
                           isLabelHidden
                           size="sm"
+                          width={160}
                           hasSearch
                           value={draft.nightlyTimezone}
                           isDisabled={scheduleControlsDisabled}

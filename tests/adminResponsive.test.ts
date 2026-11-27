@@ -296,11 +296,6 @@ test("user create action reuses the crawler-style floating button", () => {
 
 test("admin video management separates source navigation from the modal advanced filter", () => {
   const desktopRange = ruleBody(adminCss, ".admin-modal--video-filters .admin-video-advanced-range");
-  const desktopRangeInputs = ruleBody(adminCss, ".admin-modal--video-filters .admin-video-advanced-range__inputs");
-  const desktopRangeControls = ruleBodyByContains(
-    adminCss,
-    '.admin-modal--video-filters .admin-video-advanced-range input[type="date"]'
-  );
   const currentFilter = ruleBodyByContains(adminCss, ".admin-videos-filter--current");
   const videoGrid = ruleBody(adminCss, ".admin-video-card-grid");
   const currentActions = ruleBody(adminCss, ".admin-videos-filter__current-actions");
@@ -332,7 +327,7 @@ test("admin video management separates source navigation from the modal advanced
   assert.match(videosPageSource, /label: "本地存储"/);
   assert.match(videosPageSource, /`drive:\$\{drive\.id\}`/);
   assert.match(videosPageSource, /`crawler:\$\{crawler\.id\}`/);
-  assert.match(videosPageSource, /label="黑名单管理"/);
+  assert.match(videosPageSource, /label="黑名单"/);
   assert.doesNotMatch(videosPageSource, /function VideoSourcePicker|<span>来源<\/span>/);
   assert.doesNotMatch(videosPageSource, /className="admin-video-upload-source-options"/);
   assert.doesNotMatch(videosPageSource, /<optgroup|<option value="">全部来源/);
@@ -361,10 +356,6 @@ test("admin video management separates source navigation from the modal advanced
   assert.doesNotMatch(adminCss, /\.admin-video-source-tab__icon\.is-(?:crawler|upload)/);
   assert.doesNotMatch(adminCss, /admin-video-source-picker/);
   assert.match(desktopRange, /grid-column\s*:\s*1\s*\/\s*-1/);
-  assert.match(desktopRangeInputs, /grid-template-columns\s*:\s*minmax\(0,\s*1fr\) auto minmax\(0,\s*1fr\)/);
-  assert.match(desktopRangeInputs, /justify-content\s*:\s*stretch/);
-  assert.match(desktopRangeInputs, /width\s*:\s*100%/);
-  assert.match(desktopRangeControls, /width\s*:\s*100%/);
   assert.doesNotMatch(adminCss, /admin-video-tab__count/);
 });
 
@@ -469,7 +460,7 @@ test("admin sidebar lists full-width icon links from the top", () => {
   assert.match(navLink, /max-width\s*:\s*100%/);
   assert.match(activeMarker, /content\s*:\s*none/);
   assert.match(activeMarker, /display\s*:\s*none/);
-  assert.match(adminLayoutSource, /className="admin-sidebar__brand"/);
+  assert.doesNotMatch(adminLayoutSource, /admin-sidebar__brand/);
 });
 
 test("admin sidebar groups links under labels without item separators", () => {
@@ -696,7 +687,9 @@ test("current video delete dialogs share the confirmation layout", () => {
   assert.match(videosPageSource, /title="删除视频"[\s\S]*?confirmText="确认"/);
   assert.match(videosPageSource, /title="批量删除视频"[\s\S]*?confirmText="确认"/);
   assert.doesNotMatch(videosPageSource, /confirmText="删除视频"|confirmText="批量删除"/);
-  assert.match(deleteSourceOption, /padding\s*:\s*0/);
+  assert.match(deleteSourceOption, /margin-top\s*:\s*var\(--space-3\)/);
+  assert.doesNotMatch(deleteSourceOption, /grid-template-columns/);
+  assert.doesNotMatch(adminCss, /\.admin-delete-source-option (?:input|span|strong)\b/);
 });
 
 test("blacklist cancel action uses ordinary button styling", () => {
@@ -1429,8 +1422,6 @@ test("mobile admin navigation uses a CPA-style sliding drawer", () => {
   const openSidebar = ruleBody(css, ".admin-sidebar.is-open");
   const mobileNav = ruleBody(css, ".admin-nav");
   const mobileNavLink = ruleBody(css, ".admin-nav__link");
-  const globalActions = ruleBody(css, ".admin-global-actions");
-  const themePopover = ruleBody(css, ".admin-theme-popover");
 
   assert.match(adminLayoutSource, /useState\(false\)[\s\S]*?mobileNavigationOpen/);
   assert.match(adminLayoutSource, /aria-controls="admin-navigation"/);
@@ -1460,14 +1451,10 @@ test("mobile admin navigation uses a CPA-style sliding drawer", () => {
   assert.match(mobileSidebar, /visibility\s*:\s*hidden/);
   assert.match(openSidebar, /transform\s*:\s*translateX\(0\)/);
   assert.match(openSidebar, /visibility\s*:\s*visible/);
-  assert.match(globalActions, /top\s*:\s*calc\(6px\s*\+\s*env\(safe-area-inset-top,\s*0px\)\)/);
-  assert.match(globalActions, /right\s*:\s*var\(--space-2\)/);
-  assert.match(ruleBody(css, ".admin-global-action"), /width\s*:\s*34px/);
-  assert.match(themePopover, /width\s*:\s*min\(300px,\s*calc\(100vw\s*-\s*16px\)\)/);
-  assert.match(ruleBody(css, ".admin-theme-popover__grid"), /grid-template-columns\s*:\s*repeat\(2,/);
+  assert.match(mobileSidebar, /overflow\s*:\s*hidden/);
   assert.match(mobileNav, /flex-direction\s*:\s*column/);
   assert.match(mobileNav, /align-items\s*:\s*stretch/);
-  assert.match(mobileNav, /overflow\s*:\s*visible/);
+  assert.match(mobileNav, /overflow-y\s*:\s*auto/);
   assert.match(mobileNavLink, /align-self\s*:\s*stretch/);
   assert.match(mobileNavLink, /width\s*:\s*100%/);
   assert.match(mobileNavLink, /min-height\s*:\s*40px/);

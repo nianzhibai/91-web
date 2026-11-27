@@ -198,11 +198,10 @@ test("detail delete dialog stays centered on mobile", () => {
   );
 });
 
-test("detail delete source option stays visually flat", () => {
-  assert.match(
-    detailCss,
-    /\.vd-delete-option\s*\{[^}]*padding:\s*0[^}]*border:\s*0[^}]*background:\s*transparent/s
-  );
+test("detail delete source option leaves checkbox layout to Astryx", () => {
+  // Legacy grid/descendant rules for the native checkbox squeezed the Astryx
+  // CheckboxInput label into a one-character column.
+  assert.doesNotMatch(detailCss, /\.vd-delete-option\b/);
 });
 
 test("detail tag editor opens as a page modal", () => {

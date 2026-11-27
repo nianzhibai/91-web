@@ -96,9 +96,7 @@ test("normal videos keep source navigation separate from composable advanced fil
   assert.doesNotMatch(videosPageSource, /function SpiderIcon\(\)/);
   assert.equal(LOCAL_UPLOAD_SOURCE_ID, "local-upload");
   assert.match(videosPageSource, /import \{[^}]*LOCAL_UPLOAD_SOURCE_ID[^}]*\} from "\.\/videoSourceNames";/);
-  assert.match(adminCss, /\.admin-video-advanced-range__inputs\s*\{[^}]*grid-template-columns:\s*max-content auto max-content;[^}]*margin-top:\s*var\(--space-2\);/s);
-  assert.match(adminCss, /input\[type="date"\]\s*\{[^}]*width:\s*136px;/s);
-  assert.match(adminCss, /input\[type="number"\]\s*\{[^}]*width:\s*104px;/s);
+  assert.match(adminCss, /\.admin-video-advanced-range__inputs\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) auto minmax\(0,\s*1fr\);[^}]*margin-top:\s*var\(--space-2\);/s);
   assert.doesNotMatch(adminCss, /admin-video-source-picker|admin-video-advanced-field--source/);
   assert.match(videosPageSource, /<legend>入库时间<\/legend>/);
   assert.match(videosPageSource, /<legend>视频时长\(分钟\)<\/legend>/);
@@ -142,11 +140,11 @@ test("normal videos keep source navigation separate from composable advanced fil
   assert.doesNotMatch(apiSource, /publishedFrom|publishedTo/);
   assert.match(videosPageSource, /title="筛选"\s*size="lg"[\s\S]{0,120}?className="admin-modal--video-filters"/);
   assert.match(adminCss, /\.admin-video-advanced-filters__grid\s*\{[^}]*grid-template-columns\s*:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s);
-  assert.match(adminCss, /\.admin-modal--video-filters \.admin-video-advanced-range__inputs\s*\{[^}]*width:\s*min\(100%,\s*294px\);[^}]*margin-inline:\s*auto/s);
-  assert.match(adminCss, /@media \(max-width: 520px\)[\s\S]*?\.admin-video-advanced-range__inputs\s*\{[^}]*margin-top:\s*8px/s);
-  assert.match(adminCss, /@media \(max-width: 520px\)[\s\S]*?\.admin-video-advanced-range__inputs\.is-date-range\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) auto minmax\(0,\s*1fr\)/s);
-  assert.match(adminCss, /@media \(max-width: 520px\)[\s\S]*?\.admin-video-advanced-range__inputs\.is-duration-range\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\) auto minmax\(0,\s*1fr\)/s);
-  assert.match(adminCss, /@media \(max-width: 520px\)[\s\S]*?\.admin-video-advanced-range input\[type="date"\],[\s\S]*?height:\s*40px;[^}]*border:\s*0;/s);
+  // Astryx DateInput has a 180px minimum, so phones stack the date range.
+  assert.match(adminCss, /@media \(max-width: 520px\)[\s\S]*?\.admin-video-advanced-range__inputs\.is-date-range\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\);/s);
+  // Astryx DateInput / TextInput draw their own field; legacy rules styling the
+  // inner <input> painted a second, offset box inside each field.
+  assert.doesNotMatch(adminCss, /\.admin-video-advanced-range input|admin-video-advanced-range__placeholder/);
   assert.match(adminCss, /\.admin-modal--video-filters \.admin-modal__footer\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*auto repeat\(2,\s*minmax\(0,\s*1fr\)\)/s);
   assert.match(videosPageSource, /className="admin-video-advanced-clear"/);
 });

@@ -101,7 +101,6 @@
  * 兜底：未声明 data-theme 时也走这套
  * ========================================================= */
 :root,
-.theme-card[data-preview="dark"] .theme-card__preview,
 :root[data-theme="dark"] {
   color-scheme: dark;
   --bg-hover: rgba(244, 244, 245, 0.06);
@@ -195,7 +194,6 @@
  * 亮色
  * 纸白表面与锌灰层次，主操作为近黑。
  * ========================================================= */
-.theme-card[data-preview="light"] .theme-card__preview,
 :root[data-theme="light"] {
   color-scheme: light;
   --bg-hover: rgba(9, 9, 11, 0.045);

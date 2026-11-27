@@ -119,10 +119,6 @@
   gap: var(--space-2);
 }
 
-.main-nav__actions:empty {
-  display: none;
-}
-
 .main-nav__action {
   display: inline-flex;
   align-items: center;
@@ -136,6 +132,7 @@
   font-weight: var(--weight-medium);
   transition: background var(--transition-fast), border-color var(--transition-fast),
     color var(--transition-fast);
+  -webkit-tap-highlight-color: transparent;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -144,12 +141,6 @@
     border-color: var(--border-strong);
     color: var(--text-strong);
   }
-}
-
-.main-nav__action.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--text-on-accent);
 }
 
 /* ----- 菜单（仅窄屏展开时显示） ----- */

@@ -35,7 +35,7 @@ test("admin shell follows CPA desktop-content and mobile-document scrolling", ()
   );
   assert.match(
     adminCss,
-    /\.admin-sidebar\s*\{[^}]*height:\s*100vh;[^}]*min-height:\s*0;[^}]*overflow-y:\s*auto;/s
+    /\.admin-sidebar\s*\{[^}]*height:\s*100vh;[^}]*min-height:\s*0;[^}]*overflow:\s*hidden;/s
   );
   assert.match(
     adminCss,
