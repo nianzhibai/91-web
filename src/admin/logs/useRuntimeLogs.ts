@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import * as api from "./api";
+import * as api from "../api";
 
 export const LOG_REFRESH_INTERVAL_MS = 3000;
 export const LOG_FETCH_BATCH_LIMIT = 1000;
@@ -8,6 +8,9 @@ export const LOG_BUFFER_LIMIT = 10000;
 const LOG_MAX_RETRY_DELAY_MS = 30000;
 const LOG_SSE_FLUSH_MS = 80;
 const EMPTY_FILTERS: api.AdminLogFilters = {};
+
+/** Live tail connection: `idle` when paused, hidden, or browsing history. */
+export type LogStreamStatus = "idle" | "connecting" | "live" | "reconnecting";
 
 type ActiveLogRequest = {
   controller: AbortController;
@@ -126,6 +129,7 @@ export function useRuntimeLogs({
   const [loadingOlder, setLoadingOlder] = useState(false);
   const [viewingHistory, setViewingHistory] = useState(false);
   const [streamReady, setStreamReady] = useState(false);
+  const [streamStatus, setStreamStatus] = useState<LogStreamStatus>("idle");
 
   const viewingHistoryRef = useRef(false);
   const snapshotRef = useRef(snapshot);
@@ -315,6 +319,7 @@ export function useRuntimeLogs({
       clearTimers();
       if (cancelled || document.hidden || viewingHistoryRef.current) return;
 
+      setStreamStatus(failures > 0 ? "reconnecting" : "connecting");
       const streamURL = api.logStreamURL({
         ...filters,
         after: lastIDRef.current,
@@ -325,6 +330,7 @@ export function useRuntimeLogs({
       es.onopen = () => {
         if (cancelled) return;
         failures = 0;
+        setStreamStatus("live");
         setError("");
       };
 
@@ -346,6 +352,7 @@ export function useRuntimeLogs({
         if (cancelled) return;
         closeSource();
         failures += 1;
+        setStreamStatus("reconnecting");
         // Probe meta to surface session expiry (401 -> auth redirect) cleanly.
         void api.getLogsMeta().then(
           (nextMeta) => {
@@ -366,6 +373,7 @@ export function useRuntimeLogs({
       if (document.hidden) {
         closeSource();
         clearTimers();
+        setStreamStatus("idle");
       } else {
         failures = 0;
         void loadMeta();
@@ -380,6 +388,7 @@ export function useRuntimeLogs({
       cancelled = true;
       closeSource();
       clearTimers();
+      setStreamStatus("idle");
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [autoRefresh, viewingHistory, streamReady, filters, loadMeta]);
@@ -420,6 +429,7 @@ export function useRuntimeLogs({
     resetAfterClear,
     loadingOlder: !filtersChanged && loadingOlder,
     viewingHistory: !filtersChanged && viewingHistory,
+    streamStatus,
     loadOlder,
   };
 }

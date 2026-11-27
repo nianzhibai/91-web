@@ -1,5 +1,5 @@
 import {
-  type ReactNode,
+  useCallback,
   useDeferredValue,
   useEffect,
   useLayoutEffect,
@@ -7,41 +7,37 @@ import {
   useRef,
   useState,
 } from "react";
-import { createPortal } from "react-dom";
-import {
-  ChevronDown,
-  ChevronUp,
-  Code2,
-  Download,
-  Maximize2,
-  Minimize2,
-  RefreshCw,
-  Search,
-  SlidersHorizontal,
-  Timer,
-  Trash2,
-} from "lucide-react";
-import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
-import { Button } from "@astryxdesign/core/Button";
-import { Switch } from "@astryxdesign/core/Switch";
-import { TextInput } from "@astryxdesign/core/TextInput";
-import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import * as api from "./api";
+import { AdminPageActions } from "./AdminPageActions";
 import { ConfirmModal } from "./ConfirmModal";
 import { useToast } from "@/components/ToastContext";
 import { useNativeBackHandler } from "@/lib/useNativeBack";
-import { useLogScroller } from "./useLogScroller";
-import { useRuntimeLogs } from "./useRuntimeLogs";
+import { copyTextToClipboard } from "../lib/clipboard";
 import {
   useAdminRouteActive,
   useAdminRouteRevalidation,
 } from "./AdminRouteCache";
-import { copyTextToClipboard } from "../lib/clipboard";
+import { LogDetailPanel } from "./logs/LogDetailPanel";
+import {
+  emptyLogFilters,
+  filterRuntimeLogEntries,
+  hasActiveLogFilters,
+  type LogFilters,
+  type LogPivot,
+  toAdminLogFilters,
+  withLogPivot,
+  withLogSource,
+} from "./logs/logFilters";
+import { LogsHeaderActions } from "./logs/LogsHeaderActions";
+import { LogStream } from "./logs/LogStream";
+import { LogsToolbar } from "./logs/LogsToolbar";
+import { useRuntimeLogs } from "./logs/useRuntimeLogs";
 
 const AUTO_REFRESH_STORAGE_KEY = "admin.logs.autoRefresh";
+const FOCUS_MODE_CLASS = "admin-logs-focus";
+const SEARCH_DEBOUNCE_MS = 250;
 const EMPTY_LOG_ENTRIES: api.AdminLogEntry[] = [];
-const contextKeys = ["component", "requestId", "taskId", "driveId", "videoId", "fileId", "stage"] as const;
 
 function initialAutoRefreshPreference() {
   if (typeof window === "undefined") return true;
@@ -53,279 +49,31 @@ function initialAutoRefreshPreference() {
   }
 }
 
-const levelLabels: Record<api.AdminLogLevel, string> = {
-  debug: "DEBUG",
-  info: "INFO",
-  warn: "WARN",
-  error: "ERROR",
-};
-
-const sourceLabels: Record<api.AdminLogSource, string> = {
-  app: "应用",
-  http: "访问",
-};
-
-const sourceOptions: Array<{
-  value: api.AdminLogSource | "";
-  label: string;
-}> = [
-  { value: "", label: "ALL" },
-  { value: "app", label: "应用" },
-  { value: "http", label: "访问" },
-];
-
-const levelOptions: Array<{
-  value: api.AdminLogLevel | "";
-  label: string;
-}> = [
-  { value: "", label: "ALL" },
-  { value: "debug", label: "DEBUG" },
-  { value: "info", label: "INFO" },
-  { value: "warn", label: "WARN" },
-  { value: "error", label: "ERROR" },
-];
-
-const statusOptions = [
-  { value: "", label: "ALL" },
-  { value: "2xx", label: "2xx" },
-  { value: "3xx", label: "3xx" },
-  { value: "4xx", label: "4xx" },
-  { value: "5xx", label: "5xx" },
-] as const;
-
-const methodOptions: Array<{
-  value: api.AdminLogMethod | "";
-  label: string;
-}> = [
-  { value: "", label: "ALL" },
-  { value: "GET", label: "GET" },
-  { value: "POST", label: "POST" },
-  { value: "PUT", label: "PUT" },
-  { value: "PATCH", label: "PATCH" },
-  { value: "DELETE", label: "DELETE" },
-  { value: "OPTIONS", label: "OPTIONS" },
-  { value: "HEAD", label: "HEAD" },
-];
-
-type StructuredHTTPAccessLog = {
-  requestId?: string;
-  method: string;
-  path: string;
-  route?: string;
-  remote: string;
-  status: number;
-  bytes: number;
-  elapsed: string;
-};
-
-function formatTimestamp(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  const pad = (part: number) => String(part).padStart(2, "0");
-  return [
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`,
-    `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`,
-  ].join(" ");
-}
-
-export function formatDurationMs(ms: number) {
-  if (!Number.isFinite(ms) || ms < 0) return "-";
-  if (ms < 1) return `${Math.round(ms * 1000)}µs`;
-  if (ms < 1000) return `${ms.toFixed(ms < 10 ? 2 : 1)}ms`;
-  return `${(ms / 1000).toFixed(2)}s`;
-}
-
-function formatAttrs(attrs?: Record<string, unknown>) {
-  if (!attrs) return "";
-  const keys = Object.keys(attrs).sort();
-  if (keys.length === 0) return "";
-  return keys
-    .map((key) => {
-      const val = attrs[key];
-      const rendered = typeof val === "string" ? (/\s/.test(val) ? JSON.stringify(val) : val) : JSON.stringify(val);
-      return `${key}=${rendered}`;
-    })
-    .join(" ");
-}
-
-function formatRawLine(entry: api.AdminLogEntry) {
-  const parts: string[] = [
-    formatTimestamp(entry.timestamp),
-    `[${levelLabels[entry.level]}]`,
-    `[${entry.source}]`,
-  ];
-  if (entry.http) {
-    parts.push(
-      `${entry.http.method} ${entry.http.path} ${entry.http.status} ${entry.http.bytes}B ${formatDurationMs(entry.http.durationMs)}`
-    );
-    if (entry.http.remote) parts.push(`remote=${entry.http.remote}`);
-  }
-  for (const key of contextKeys) {
-    if (entry[key]) parts.push(`${key}=${JSON.stringify(entry[key])}`);
-  }
-  if (entry.message) parts.push(entry.message);
-  const attrsText = formatAttrs(entry.attrs);
-  if (attrsText) parts.push(attrsText);
-  if (entry.error) parts.push(`error=${entry.error}`);
-  const line = parts.join(" ");
-  return entry.stack ? `${line}\n${entry.stack}` : line;
-}
-
-function formatByteCount(value: number) {
-  const bytes = Math.max(0, Number.isFinite(value) ? value : 0);
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 ** 2) {
-    return `${(bytes / 1024).toFixed(bytes < 10 * 1024 ? 1 : 0)} KB`;
-  }
-  if (bytes < 1024 ** 3) {
-    return `${(bytes / 1024 ** 2).toFixed(bytes < 10 * 1024 ** 2 ? 1 : 0)} MB`;
-  }
-  return `${(bytes / 1024 ** 3).toFixed(bytes < 10 * 1024 ** 3 ? 1 : 0)} GB`;
-}
-
-export function structuredHTTPAccessLog(
-  entry: api.AdminLogEntry
-): StructuredHTTPAccessLog | null {
-  if (entry.source !== "http" || !entry.http) return null;
-  return {
-    requestId: entry.requestId,
-    method: entry.http.method,
-    path: entry.http.path,
-    route: entry.http.route,
-    remote: entry.http.remote || "-",
-    status: entry.http.status,
-    bytes: entry.http.bytes,
-    elapsed: formatDurationMs(entry.http.durationMs),
-  };
-}
-
-export type RuntimeLogViewFilters = {
-  source: api.AdminLogSource | "";
-  level: api.AdminLogLevel | "";
-  component?: string;
-  method: api.AdminLogMethod | "";
-  status?: string;
-  query: string;
-};
-
-function matchesStatusFilter(status: number | undefined, filter: string) {
-  if (!filter) return true;
-  if (status === undefined) return false;
-  if (/^[2-5]xx$/i.test(filter)) {
-    return Math.floor(status / 100) === Number(filter[0]);
-  }
-  return status === Number(filter);
-}
-
-export function filterRuntimeLogEntries(
-  entries: api.AdminLogEntry[],
-  filters: RuntimeLogViewFilters
-) {
-  const query = filters.query.trim().toLowerCase();
-  const component = filters.component?.trim().toLowerCase() ?? "";
-  const statusFilter = filters.status?.trim() ?? "";
-  return entries.filter((entry) => {
-    if (filters.source && entry.source !== filters.source) return false;
-    if (filters.level && entry.level !== filters.level) return false;
-    if (component && (entry.component ?? "").toLowerCase() !== component) return false;
-    if (filters.method && entry.http?.method !== filters.method) return false;
-    if (statusFilter && !matchesStatusFilter(entry.http?.status, statusFilter)) return false;
-    if (!query) return true;
-
-    const searchableText = [
-      entry.timestamp,
-      entry.source,
-      entry.level,
-      entry.http?.method,
-      entry.http?.status,
-      entry.http?.path,
-      entry.http?.route,
-      entry.http?.remote,
-      entry.http?.bytes,
-      entry.requestId,
-      entry.taskId,
-      entry.component,
-      entry.driveId,
-      entry.videoId,
-      entry.fileId,
-      entry.stage,
-      entry.error,
-      entry.stack,
-      entry.message,
-      entry.attrs ? JSON.stringify(entry.attrs) : undefined,
-    ]
-      .filter((value) => value !== undefined)
-      .join(" ")
-      .toLowerCase();
-    return searchableText.includes(query);
-  });
-}
-
-function LogToggle({
-  checked,
-  icon,
-  label,
-  onChange,
-}: {
-  checked: boolean;
-  icon: ReactNode;
-  label: string;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <div className={`admin-log-toggle ${checked ? "is-on" : ""}`}>
-      <Switch
-        label={label}
-        labelIcon={icon}
-        labelPosition="start"
-        size="sm"
-        value={checked}
-        onChange={onChange}
-      />
-    </div>
-  );
-}
-
 export function LogsPage() {
   const { show } = useToast();
   const routeActive = useAdminRouteActive();
-  const [source, setSource] = useState<api.AdminLogSource | "">("");
-  const [level, setLevel] = useState<api.AdminLogLevel | "">("");
-  const [component, setComponent] = useState("");
-  const [status, setStatus] = useState("");
-  const [method, setMethod] = useState<api.AdminLogMethod | "">("");
+
+  const [filters, setFilters] = useState<LogFilters>(emptyLogFilters);
   const [search, setSearch] = useState("");
-  const [downloading, setDownloading] = useState(false);
-  const downloadControllerRef = useRef<AbortController | null>(null);
   const deferredSearch = useDeferredValue(search.trim());
   const [serverSearch, setServerSearch] = useState(deferredSearch);
   useEffect(() => {
-    const timer = window.setTimeout(() => setServerSearch(deferredSearch), 250);
+    const timer = window.setTimeout(() => setServerSearch(deferredSearch), SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(timer);
   }, [deferredSearch]);
-  const [filtersExpanded, setFiltersExpanded] = useState(false);
-  const [showRawLogs, setShowRawLogs] = useState(false);
+
+  const [showRaw, setShowRaw] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(initialAutoRefreshPreference);
-  const [fullscreen, setFullscreen] = useState(false);
-  const fullscreenActive = fullscreen && routeActive;
+  const [focusMode, setFocusMode] = useState(false);
+  const focusActive = focusMode && routeActive;
+  const focusButtonRef = useRef<HTMLButtonElement>(null);
+  const [selected, setSelected] = useState<api.AdminLogEntry | null>(null);
+  const [downloading, setDownloading] = useState(false);
+  const downloadControllerRef = useRef<AbortController | null>(null);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
-  const fullscreenButtonRef = useRef<HTMLButtonElement>(null);
-  const inlineLogViewerSlotRef = useRef<HTMLDivElement>(null);
-  const [logViewerHost] = useState<HTMLDivElement | null>(() => {
-    if (typeof document === "undefined") return null;
-    const host = document.createElement("div");
-    host.className = "admin-log-viewer-host";
-    return host;
-  });
-  const filters = useMemo<api.AdminLogFilters>(() => ({
-    source: source || undefined,
-    level: level || undefined,
-    component: component || undefined,
-    status: status || undefined,
-    method: method || undefined,
-    query: serverSearch,
-  }), [source, level, component, status, method, serverSearch]);
+
+  const apiFilters = useMemo(() => toAdminLogFilters(filters, serverSearch), [filters, serverSearch]);
   const {
     snapshot,
     meta,
@@ -336,80 +84,24 @@ export function LogsPage() {
     resetAfterClear,
     loadingOlder,
     viewingHistory,
+    streamStatus,
     loadOlder,
-  } = useRuntimeLogs({ autoRefresh: autoRefresh && routeActive, filters });
-  const searchPending = search.trim() !== deferredSearch || deferredSearch !== serverSearch;
-  const logsBusy = loading || refreshing || loadingOlder || searchPending;
-  useEffect(() => () => downloadControllerRef.current?.abort(), []);
+  } = useRuntimeLogs({ autoRefresh: autoRefresh && routeActive, filters: apiFilters });
   useAdminRouteRevalidation(() => {
     void reload();
   });
+
+  const searchPending = search.trim() !== deferredSearch || deferredSearch !== serverSearch;
+  const busy = loading || refreshing || loadingOlder || searchPending;
   const bufferedEntries = snapshot?.entries ?? EMPTY_LOG_ENTRIES;
   const matchingEntries = useMemo(
-    () =>
-      filterRuntimeLogEntries(bufferedEntries, {
-        source,
-        level,
-        component,
-        status,
-        method,
-        query: deferredSearch,
-      }),
-    [bufferedEntries, component, deferredSearch, level, method, source, status]
+    () => filterRuntimeLogEntries(bufferedEntries, filters, deferredSearch),
+    [bufferedEntries, filters, deferredSearch]
   );
-  const filterViewKey = `${source}\u0000${level}\u0000${component}\u0000${status}\u0000${method}\u0000${deferredSearch}\u0000${viewingHistory ? snapshot?.entries[0]?.id : "latest"}`;
+  const viewKey = `${JSON.stringify(filters)}\u0000${deferredSearch}\u0000${viewingHistory ? snapshot?.entries[0]?.id : "latest"}`;
+  const hasFilters = hasActiveLogFilters(filters) || Boolean(filters.source || deferredSearch);
 
-  useLayoutEffect(() => {
-    if (!fullscreenActive) return;
-    const html = document.documentElement;
-    const body = document.body;
-    const shell = document.querySelector<HTMLElement>(".admin-shell");
-    const shellWasInert = shell?.inert ?? false;
-    html.classList.add("admin-logs-fullscreen-active");
-    body.classList.add("admin-logs-fullscreen-active");
-    if (shell) shell.inert = true;
-    return () => {
-      html.classList.remove("admin-logs-fullscreen-active");
-      body.classList.remove("admin-logs-fullscreen-active");
-      if (shell) shell.inert = shellWasInert;
-    };
-  }, [fullscreenActive]);
-
-  useLayoutEffect(() => {
-    if (!logViewerHost) return;
-    const target = fullscreenActive ? document.body : inlineLogViewerSlotRef.current;
-    if (target && logViewerHost.parentNode !== target) {
-      target.appendChild(logViewerHost);
-    }
-  }, [fullscreenActive, logViewerHost]);
-
-  useEffect(
-    () => () => {
-      logViewerHost?.remove();
-    },
-    [logViewerHost]
-  );
-
-  const {
-    viewportRef,
-    visibleEntries: entries,
-    hiddenEntryCount,
-    canLoadMore,
-    followTail,
-    handleViewportScroll,
-    enableFollowTail,
-    prepareViewportTransition,
-  } = useLogScroller({
-    entries: matchingEntries,
-    loading,
-    viewKey: filterViewKey,
-    showRawLogs,
-    fullscreen: fullscreenActive,
-  });
-  useNativeBackHandler(fullscreenActive, () => {
-    prepareViewportTransition();
-    setFullscreen(false);
-  }, "fullscreen");
+  useEffect(() => () => downloadControllerRef.current?.abort(), []);
 
   useEffect(() => {
     try {
@@ -419,59 +111,89 @@ export function LogsPage() {
     }
   }, [autoRefresh]);
 
+  // Focus mode collapses the admin sidebar; the stylesheet owns the transition.
+  useLayoutEffect(() => {
+    if (!focusActive) return;
+    document.documentElement.classList.add(FOCUS_MODE_CLASS);
+    return () => document.documentElement.classList.remove(FOCUS_MODE_CLASS);
+  }, [focusActive]);
+
+  const closeDetail = useCallback(() => setSelected(null), []);
+  useNativeBackHandler(selected !== null, closeDetail);
+
+  // Astryx resolves Escape for its menus, selectors, and dialogs on `document`
+  // and marks the press handled; listening on `window` runs after it, so the
+  // page only reacts to presses no overlay claimed.
   useEffect(() => {
-    if (!fullscreenActive) return;
-    const focusFrame = window.requestAnimationFrame(() => {
-      fullscreenButtonRef.current?.focus();
-    });
+    if (!routeActive || (!selected && !focusActive)) return;
     const handleEscape = (event: KeyboardEvent) => {
-      if (
-        event.key === "Escape" &&
-        !document.querySelector(".admin-modal, dialog[open]")
-      ) {
-        prepareViewportTransition();
-        setFullscreen(false);
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (selected) {
+        setSelected(null);
+      } else {
+        setFocusMode(false);
+        focusButtonRef.current?.focus();
       }
     };
-    document.addEventListener("keydown", handleEscape);
-    return () => {
-      window.cancelAnimationFrame(focusFrame);
-      document.removeEventListener("keydown", handleEscape);
-    };
-  }, [fullscreenActive, prepareViewportTransition]);
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [focusActive, routeActive, selected]);
 
-  function toggleFullscreen() {
-    prepareViewportTransition();
-    setFullscreen((value) => !value);
+  const selectEntry = useCallback((entry: api.AdminLogEntry) => {
+    setSelected((current) => (current?.id === entry.id ? null : entry));
+  }, []);
+
+  function followPivot(pivot: LogPivot) {
+    setSearch("");
+    setServerSearch("");
+    setFilters(withLogPivot(pivot));
   }
 
-  async function copyLogLine(entry: api.AdminLogEntry) {
-    const copied = await copyTextToClipboard(formatRawLine(entry));
-    if (copied) {
-      show("日志已复制", "success");
+  function handleShowRawChange(next: boolean) {
+    setShowRaw(next);
+    if (next) setSelected(null);
+  }
+
+  function filterComponent(component: string) {
+    setFilters((current) => ({ ...withLogSource(current, "app"), component }));
+  }
+
+  async function copyText(text: string, successMessage: string) {
+    if (await copyTextToClipboard(text)) {
+      show(successMessage, "success");
       return;
     }
     show("复制失败，请检查浏览器剪贴板权限", "error");
   }
 
-  async function downloadMatchingLogs() {
+  function handleLiveClick() {
+    if (viewingHistory) {
+      void reload();
+      return;
+    }
+    setAutoRefresh((value) => !value);
+  }
+
+  async function exportLogs(format: api.AdminLogExportFormat) {
     if (downloading) return;
     const controller = new AbortController();
     downloadControllerRef.current = controller;
     setDownloading(true);
     try {
-      const blob = await api.downloadLogs(filters, controller.signal);
+      const blob = await api.downloadLogs({ ...apiFilters, format }, controller.signal);
       const blobURL = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = blobURL;
-      link.download = `runtime-logs-${new Date().toISOString().replace(/[:.]/g, "-")}.log`;
+      link.download = `runtime-logs-${new Date().toISOString().replace(/[:.]/g, "-")}.${format === "jsonl" ? "jsonl" : "log"}`;
       document.body.appendChild(link);
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(blobURL), 1000);
       show("日志已导出", "success");
     } catch (downloadError) {
-      if (!controller.signal.aborted) show(downloadError instanceof Error ? downloadError.message : "日志导出失败", "error");
+      if (!controller.signal.aborted) {
+        show(downloadError instanceof Error ? downloadError.message : "日志导出失败", "error");
+      }
     } finally {
       downloadControllerRef.current = null;
       if (!controller.signal.aborted) setDownloading(false);
@@ -484,421 +206,103 @@ export function LogsPage() {
     try {
       await api.clearLogs();
       resetAfterClear();
+      setSelected(null);
       setClearConfirmOpen(false);
-      show("后台文件日志已清空", "success");
+      show("日志已清空", "success");
     } catch (clearError) {
-      show(
-        clearError instanceof Error ? clearError.message : "日志清空失败",
-        "error"
-      );
+      show(clearError instanceof Error ? clearError.message : "日志清空失败", "error");
     } finally {
       setClearing(false);
     }
   }
 
-  const activeStructuredFilterCount =
-    Number(Boolean(source)) +
-    Number(Boolean(level)) +
-    Number(Boolean(component)) +
-    Number(Boolean(status)) +
-    Number(Boolean(method));
-  const hasFilters = Boolean(source || level || component || status || method || deferredSearch);
-  const availableComponents = meta?.components ?? [];
-  const rawVisibleText = useMemo(
-    () => entries.map(formatRawLine).join("\n"),
-    [entries]
-  );
+  const writeHealth = meta?.writeHealth;
 
-  const logViewer = (
-    <section
-      className={`admin-card admin-log-card ${fullscreenActive ? "is-fullscreen" : ""}`}
-      role={fullscreenActive ? "dialog" : undefined}
-      aria-modal={fullscreenActive ? true : undefined}
-      aria-label="运行日志"
-    >
+  return (
+    <>
+      <div className="admin-page admin-logs-page">
+        <AdminPageActions>
+          <LogsHeaderActions
+            autoRefresh={autoRefresh}
+            viewingHistory={viewingHistory}
+            streamStatus={streamStatus}
+            onLiveClick={handleLiveClick}
+            refreshing={loading || refreshing || clearing}
+            onRefresh={() => void reload()}
+            downloading={downloading}
+            exportDisabled={loading || downloading || clearing || searchPending}
+            onExport={(format) => void exportLogs(format)}
+            clearDisabled={clearing || (meta ? meta.totalCount === 0 : bufferedEntries.length === 0)}
+            onClear={() => setClearConfirmOpen(true)}
+          />
+        </AdminPageActions>
+
         {error && (
-          <div className="admin-log-error" role="alert">
+          <div className="admin-log-alert" role="alert">
             <Banner status="error" title="日志刷新失败" description={error} />
           </div>
         )}
-        {meta?.writeHealth?.lastError && (
-          <div className="admin-log-error" role="alert">
+        {writeHealth?.lastError && (
+          <div className="admin-log-alert" role="alert">
             <Banner
               status="error"
               title="日志持久化写入异常"
               description={
-                meta.writeHealth.droppedWrites > 0
-                  ? `${meta.writeHealth.lastError}（已丢弃 ${meta.writeHealth.droppedWrites} 条）`
-                  : meta.writeHealth.lastError
+                writeHealth.droppedWrites > 0
+                  ? `${writeHealth.lastError}（已丢弃 ${writeHealth.droppedWrites} 条）`
+                  : writeHealth.lastError
               }
             />
           </div>
         )}
 
-        <div className="admin-log-controls">
-          {!fullscreenActive && (
-            <>
-              <div className="admin-log-search">
-                <TextInput
-                  type="search"
-                  size="sm"
-                  label="搜索日志"
-                  isLabelHidden
-                  value={search}
-                  placeholder="搜索日志内容"
-                  startIcon={<Search size={15} aria-hidden="true" />}
-                  hasClear
-                  width="100%"
-                  onChange={(next) => setSearch(next.slice(0, 200))}
-                />
-              </div>
-
-              <Button
-                variant="secondary"
-                size="sm"
-                className="admin-log-filter-toggle"
-                aria-expanded={filtersExpanded}
-                aria-controls="admin-log-structured-filters"
-                icon={<SlidersHorizontal size={15} aria-hidden="true" />}
-                endContent={
-                  activeStructuredFilterCount > 0 ? (
-                    <Badge variant="info" label={String(activeStructuredFilterCount)} />
-                  ) : undefined
-                }
-                label="筛选"
-                onClick={() => setFiltersExpanded((value) => !value)}
-              >
-                <span>筛选</span>
-                {filtersExpanded ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
-              </Button>
-            </>
-          )}
-
-          {!fullscreenActive && (
-            <div
-              id="admin-log-structured-filters"
-              className={`admin-log-filter-panel${filtersExpanded ? " is-expanded" : ""}`}
-            >
-              <div className="admin-log-filter-panel__top">
-                <div className="admin-log-filter-group">
-                  <span className="admin-log-filter-label">来源</span>
-                  <div className="admin-log-filter-chips">
-                    {sourceOptions.map((option) => (
-                      <ToggleButton
-                        key={option.value || "all"}
-                        size="sm"
-                        label={option.label}
-                        isPressed={source === option.value}
-                        onPressedChange={() => setSource(option.value)}
-                      />
-                    ))}
-                  </div>
-                </div>
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="admin-log-clear-filters"
-                  label="清除筛选"
-                  isDisabled={activeStructuredFilterCount === 0}
-                  onClick={() => {
-                    setSource("");
-                    setLevel("");
-                    setComponent("");
-                    setStatus("");
-                    setMethod("");
-                  }}
-                />
-              </div>
-
-              <div className="admin-log-filter-group">
-                <span className="admin-log-filter-label">级别</span>
-                <div className="admin-log-filter-chips">
-                  {levelOptions.map((option) => (
-                    <ToggleButton
-                      key={option.value || "all"}
-                      size="sm"
-                      label={option.label}
-                      isPressed={level === option.value}
-                      onPressedChange={() => setLevel(option.value)}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="admin-log-filter-group">
-                <span className="admin-log-filter-label">状态码</span>
-                <div className="admin-log-filter-chips">
-                  {statusOptions.map((option) => (
-                    <ToggleButton
-                      key={option.value || "all"}
-                      size="sm"
-                      label={option.label}
-                      isPressed={status === option.value}
-                      onPressedChange={() => setStatus(option.value)}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              <div className="admin-log-filter-group">
-                <span className="admin-log-filter-label">请求方法</span>
-                <div className="admin-log-filter-chips">
-                  {methodOptions.map((option) => (
-                    <ToggleButton
-                      key={option.value || "all"}
-                      size="sm"
-                      label={option.label}
-                      isPressed={method === option.value}
-                      onPressedChange={() => setMethod(option.value)}
-                    />
-                  ))}
-                </div>
-              </div>
-
-              {availableComponents.length > 0 && (
-                <div className="admin-log-filter-group">
-                  <span className="admin-log-filter-label">组件</span>
-                  <div className="admin-log-filter-chips">
-                    <ToggleButton
-                      size="sm"
-                      label="ALL"
-                      isPressed={component === ""}
-                      onPressedChange={() => setComponent("")}
-                    />
-                    {availableComponents.map((name) => (
-                      <ToggleButton
-                        key={name}
-                        size="sm"
-                        label={name}
-                        isPressed={component === name}
-                        onPressedChange={() => setComponent(name)}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-
-            </div>
-          )}
-
-          <div className="admin-log-control-row">
-            <div className="admin-log-toggles">
-              <LogToggle
-                checked={showRawLogs}
-                icon={<Code2 size={16} />}
-                label="显示原始日志"
-                onChange={setShowRawLogs}
-              />
-              <LogToggle
-                checked={autoRefresh && !viewingHistory}
-                icon={<Timer size={16} />}
-                label="自动刷新"
-                onChange={(value) => {
-                  setAutoRefresh(value);
-                  if (value && viewingHistory) void reload();
-                }}
-              />
-            </div>
-
-            <div className="admin-log-actions">
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<RefreshCw size={15} className={refreshing ? "admin-spin" : ""} aria-hidden="true" />}
-                label="刷新日志"
-                isDisabled={loading || refreshing || clearing}
-                onClick={() => void reload()}
-              />
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<Download size={15} aria-hidden="true" />}
-                label={downloading ? "导出中" : "下载日志"}
-                isLoading={downloading}
-                isDisabled={loading || downloading || clearing || searchPending}
-                onClick={() => void downloadMatchingLogs()}
-              />
-              <Button
-                variant="destructive"
-                size="sm"
-                icon={<Trash2 size={15} aria-hidden="true" />}
-                label={clearing ? "清空中…" : "清空日志"}
-                isLoading={clearing}
-                isDisabled={clearing || (meta ? meta.totalCount === 0 : bufferedEntries.length === 0)}
-                onClick={() => setClearConfirmOpen(true)}
-              />
-              <Button
-                ref={fullscreenButtonRef}
-                variant="secondary"
-                size="sm"
-                className="admin-log-fullscreen-toggle"
-                aria-pressed={fullscreenActive}
-                icon={fullscreenActive ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
-                label={fullscreenActive ? "退出全屏" : "全屏查看"}
-                onClick={toggleFullscreen}
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="admin-log-panel">
-          <div
-            ref={viewportRef}
-            className="admin-log-panel__viewport"
-            role="log"
-            aria-label="日志条目"
-            aria-busy={logsBusy}
-            onScroll={handleViewportScroll}
-          >
-            {snapshot?.hasMore && !canLoadMore && (
-              <Button
-                variant="secondary"
-                size="sm"
-                className="admin-log-history"
-                icon={<ChevronUp size={14} aria-hidden="true" />}
-                label={loadingOlder ? "加载中" : "更早记录"}
-                isLoading={loadingOlder}
-                isDisabled={loadingOlder || refreshing}
-                onClick={() => void loadOlder()}
-              />
-            )}
-            {logsBusy && entries.length === 0 ? (
-              <div className="admin-log-loading" role="status">
-                正在加载日志
-              </div>
-            ) : entries.length === 0 ? (
-              !error && (
-                <div className="admin-log-empty">
-                  {viewingHistory ? "没有更早的日志" : hasFilters
-                    ? "没有符合当前筛选条件的日志"
-                    : "当前还没有产生可显示的日志"}
-                </div>
-              )
-            ) : (
-              <>
-                {canLoadMore && (
-                  <div className="admin-log-load-more">
-                    <span>向上滚动加载更多</span>
-                    <div className="admin-log-load-more__stats">
-                      <span>已载入 {entries.length} 行</span>
-                      <span>已隐藏 {hiddenEntryCount} 行</span>
-                    </div>
-                  </div>
-                )}
-                {showRawLogs ? (
-                  <pre className="admin-log-raw" spellCheck={false}>
-                    {rawVisibleText}
-                  </pre>
-                ) : (
-                  <div className="admin-log-list">
-                    {entries.map((entry) => {
-                      const parsedHTTP = structuredHTTPAccessLog(entry);
-                      return (
-                        <div
-                          className={`admin-log-row is-${entry.level}`}
-                          key={entry.id}
-                          data-log-entry-id={entry.id}
-                          title="双击复制这条日志"
-                          onDoubleClick={() => void copyLogLine(entry)}
-                        >
-                          <time dateTime={entry.timestamp}>
-                            {formatTimestamp(entry.timestamp)}
-                          </time>
-                          <div className="admin-log-row__main">
-                            <span className={`admin-log-badge is-${entry.level}`}>
-                              {levelLabels[entry.level]}
-                            </span>
-                            <span className="admin-log-source">
-                              {sourceLabels[entry.source]}
-                            </span>
-                            {parsedHTTP ? (
-                              <>
-                                {parsedHTTP.requestId && (
-                                  <span
-                                    className="admin-log-pill is-request"
-                                    title={`请求 ID：${parsedHTTP.requestId}`}
-                                  >
-                                    <span className="admin-log-pill__value">{parsedHTTP.requestId}</span>
-                                  </span>
-                                )}
-                                <span
-                                  className={`admin-log-badge is-status-${Math.floor(parsedHTTP.status / 100)}`}
-                                >
-                                  {parsedHTTP.status}
-                                </span>
-                                <span className="admin-log-pill">
-                                  {parsedHTTP.elapsed}
-                                </span>
-                                <span className="admin-log-pill">
-                                  {parsedHTTP.remote}
-                                </span>
-                                <span className="admin-log-badge is-method">
-                                  {parsedHTTP.method}
-                                </span>
-                                <span
-                                  className="admin-log-path"
-                                  title={parsedHTTP.path}
-                                >
-                                  {parsedHTTP.path}
-                                </span>
-                                <span className="admin-log-message is-muted">
-                                  {formatByteCount(parsedHTTP.bytes)}
-                                </span>
-                              </>
-                            ) : (
-                              <>
-                                {contextKeys.some((key) => entry[key]) && (
-                                  <span className="admin-log-context">{contextKeys.filter((key) => entry[key]).map((key) => `${key}=${entry[key]}`).join(" ")}</span>
-                                )}
-                                <span className="admin-log-message">{entry.message}{entry.error && `: ${entry.error}`}</span>
-                                {entry.attrs && Object.keys(entry.attrs).length > 0 && (
-                                  <span className="admin-log-context">{formatAttrs(entry.attrs)}</span>
-                                )}
-                                {entry.stack && <details className="admin-log-stack"><summary>错误堆栈</summary><pre>{entry.stack}</pre></details>}
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-
-          {(viewingHistory || (!followTail && entries.length > 0)) && (
-            <Button
-              variant="secondary"
-              size="sm"
-              elevation="med"
-              className="admin-log-jump-latest"
-              icon={<ChevronDown size={15} aria-hidden="true" />}
-              label="回到最新日志"
-              onClick={() => { if (viewingHistory) void reload(); else enableFollowTail(); }}
-            />
-          )}
-        </div>
-
-    </section>
-  );
-
-  return (
-    <>
-      <div className="admin-page admin-logs-page">
-        <div
-          ref={inlineLogViewerSlotRef}
-          className="admin-log-viewer-slot"
+        <LogsToolbar
+          filters={filters}
+          onFiltersChange={setFilters}
+          search={search}
+          onSearchChange={setSearch}
+          components={meta?.components ?? []}
+          showRaw={showRaw}
+          onShowRawChange={handleShowRawChange}
+          focusMode={focusActive}
+          focusButtonRef={focusButtonRef}
+          onFocusModeToggle={() => setFocusMode((value) => !value)}
         />
-        {logViewerHost ? createPortal(logViewer, logViewerHost) : logViewer}
+
+        <div className="admin-log-workspace">
+          <LogStream
+            entries={matchingEntries}
+            meta={meta}
+            viewKey={viewKey}
+            loading={loading}
+            busy={busy}
+            error={error}
+            hasFilters={hasFilters}
+            showRaw={showRaw}
+            hasOlder={Boolean(snapshot?.hasMore)}
+            loadingOlder={loadingOlder}
+            refreshing={refreshing}
+            viewingHistory={viewingHistory}
+            onLoadOlder={() => void loadOlder()}
+            onReturnToLatest={() => void reload()}
+            selectedId={selected?.id ?? null}
+            onSelect={selectEntry}
+          />
+          <LogDetailPanel
+            entry={selected}
+            onClose={closeDetail}
+            onPivot={followPivot}
+            onComponent={filterComponent}
+            onCopy={(text, message) => void copyText(text, message)}
+          />
+        </div>
       </div>
 
       <ConfirmModal
         open={clearConfirmOpen}
         title="清空日志"
-        message="确定要清空后台文件日志吗？"
-        confirmText="确认"
+        message="确定要清空全部运行日志吗？此操作无法撤销。"
+        confirmText="清空"
         danger
         hideIcon
         modalClassName="admin-modal--logs-clear"

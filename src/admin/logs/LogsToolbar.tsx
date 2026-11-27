@@ -1,0 +1,212 @@
+import type { Ref } from "react";
+import { Code2, Maximize2, Minimize2, Search } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
+import { MultiSelector } from "@astryxdesign/core/MultiSelector";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { Selector } from "@astryxdesign/core/Selector";
+import { TextInput } from "@astryxdesign/core/TextInput";
+import { ToggleButton } from "@astryxdesign/core/ToggleButton";
+import { Token } from "@astryxdesign/core/Token";
+import type { AdminLogLevel, AdminLogMethod } from "../api";
+import { levelLabels, sourceLabels } from "./logFormat";
+import {
+  emptyLogFilters,
+  hasActiveLogFilters,
+  levelOptions,
+  type LogFilters,
+  methodOptions,
+  statusOptions,
+  withLogSource,
+} from "./logFilters";
+
+/** Selector values cannot be empty, so "no filter" travels as this sentinel. */
+const ALL = "all";
+const SEARCH_MAX_LENGTH = 200;
+
+function truncate(value: string, max = 24) {
+  return value.length > max ? `${value.slice(0, max - 1)}…` : value;
+}
+
+type LogsToolbarProps = {
+  filters: LogFilters;
+  onFiltersChange: (filters: LogFilters) => void;
+  search: string;
+  onSearchChange: (search: string) => void;
+  components: string[];
+  showRaw: boolean;
+  onShowRawChange: (showRaw: boolean) => void;
+  focusMode: boolean;
+  focusButtonRef: Ref<HTMLButtonElement>;
+  onFocusModeToggle: () => void;
+};
+
+export function LogsToolbar({
+  filters,
+  onFiltersChange,
+  search,
+  onSearchChange,
+  components,
+  showRaw,
+  onShowRawChange,
+  focusMode,
+  focusButtonRef,
+  onFocusModeToggle,
+}: LogsToolbarProps) {
+  const update = (patch: Partial<LogFilters>) => onFiltersChange({ ...filters, ...patch });
+  const componentOptions =
+    filters.component && !components.includes(filters.component)
+      ? [filters.component, ...components]
+      : components;
+
+  return (
+    <div className="admin-log-toolbar">
+      <div className="admin-log-toolbar__row">
+        <SegmentedControl
+          label="日志来源"
+          size="sm"
+          value={filters.source || ALL}
+          onChange={(next) =>
+            onFiltersChange(withLogSource(filters, next === "app" || next === "http" ? next : ""))
+          }
+        >
+          <SegmentedControlItem value={ALL} label="全部" />
+          <SegmentedControlItem value="app" label={sourceLabels.app} />
+          <SegmentedControlItem value="http" label={sourceLabels.http} />
+        </SegmentedControl>
+
+        <div className="admin-log-toolbar__search">
+          <TextInput
+            type="search"
+            size="sm"
+            label="搜索日志"
+            isLabelHidden
+            value={search}
+            placeholder="搜索消息、路径、ID…"
+            startIcon={<Search size={15} aria-hidden="true" />}
+            hasClear
+            width="100%"
+            onChange={(next) => onSearchChange(next.slice(0, SEARCH_MAX_LENGTH))}
+          />
+        </div>
+
+        <div className="admin-log-toolbar__filters">
+          <MultiSelector
+            label="级别"
+            isLabelHidden
+            size="sm"
+            variant="secondary"
+            placeholder="全部级别"
+            options={levelOptions.map((level) => ({ value: level, label: levelLabels[level] }))}
+            value={filters.levels}
+            formatValue={(items) => items.map((item) => item.label).join("、")}
+            triggerDisplay="labels"
+            onChange={(next) => update({ levels: levelOptions.filter((level) => next.includes(level)) })}
+          />
+
+          {filters.source === "app" && (
+            <Selector
+              label="组件"
+              isLabelHidden
+              size="sm"
+              variant="secondary"
+              value={filters.component || ALL}
+              options={[
+                { value: ALL, label: "全部组件" },
+                ...componentOptions.map((name) => ({ value: name, label: name })),
+              ]}
+              onChange={(next) => update({ component: next === ALL ? "" : next })}
+            />
+          )}
+
+          {filters.source === "http" && (
+            <>
+              <Selector
+                label="状态码"
+                isLabelHidden
+                size="sm"
+                variant="secondary"
+                value={filters.status || ALL}
+                options={[
+                  { value: ALL, label: "全部状态码" },
+                  ...statusOptions.map((status) => ({ value: status, label: status })),
+                ]}
+                onChange={(next) => update({ status: next === ALL ? "" : next })}
+              />
+              <Selector
+                label="请求方法"
+                isLabelHidden
+                size="sm"
+                variant="secondary"
+                value={filters.method || ALL}
+                options={[
+                  { value: ALL, label: "全部方法" },
+                  ...methodOptions.map((method) => ({ value: method, label: method })),
+                ]}
+                onChange={(next) => update({ method: next === ALL ? "" : (next as AdminLogMethod) })}
+              />
+            </>
+          )}
+        </div>
+
+        <div className="admin-log-toolbar__view">
+          <ToggleButton
+            size="sm"
+            isIconOnly
+            icon={<Code2 size={15} aria-hidden="true" />}
+            label="原始文本"
+            isPressed={showRaw}
+            onPressedChange={onShowRawChange}
+          />
+          <IconButton
+            ref={focusButtonRef}
+            variant="ghost"
+            size="sm"
+            className="admin-log-focus-toggle"
+            aria-pressed={focusMode}
+            icon={focusMode ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
+            label={focusMode ? "退出专注模式" : "专注模式"}
+            tooltip={focusMode ? "退出专注模式（Esc）" : "隐藏侧边栏，专注查看日志"}
+            onClick={onFocusModeToggle}
+          />
+        </div>
+      </div>
+
+      {hasActiveLogFilters(filters) && (
+        <div className="admin-log-toolbar__active" aria-label="已选筛选条件">
+          {filters.pivot && (
+            <Token
+              size="sm"
+              color="blue"
+              label={`${filters.pivot.key}：${truncate(filters.pivot.value)}`}
+              description={filters.pivot.value}
+              onRemove={() => update({ pivot: null })}
+            />
+          )}
+          {filters.levels.length > 0 && (
+            <Token
+              size="sm"
+              label={`级别：${filters.levels.map((level: AdminLogLevel) => levelLabels[level]).join("、")}`}
+              onRemove={() => update({ levels: [] })}
+            />
+          )}
+          {filters.component && (
+            <Token size="sm" label={`组件：${filters.component}`} onRemove={() => update({ component: "" })} />
+          )}
+          {filters.status && (
+            <Token size="sm" label={`状态码：${filters.status}`} onRemove={() => update({ status: "" })} />
+          )}
+          {filters.method && (
+            <Token size="sm" label={`方法：${filters.method}`} onRemove={() => update({ method: "" })} />
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            label="清除全部"
+            onClick={() => onFiltersChange({ ...emptyLogFilters, source: filters.source })}
+          />
+        </div>
+      )}
+    </div>
+  );
+}

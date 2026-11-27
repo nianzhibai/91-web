@@ -18,14 +18,6 @@ type UseLogScrollerOptions<T> = {
   loading: boolean;
   viewKey: string;
   showRawLogs: boolean;
-  fullscreen: boolean;
-};
-
-type ViewportTransitionSnapshot = {
-  followTail: boolean;
-  scrollRatio: number;
-  anchorID?: string;
-  anchorOffset?: number;
 };
 
 export function nextVisibleLogCount(current: number, total: number) {
@@ -49,28 +41,17 @@ function isNearLogBottom(node: HTMLDivElement) {
   );
 }
 
-function viewportContentTop(viewport: HTMLDivElement) {
-  const viewportTop = viewport.getBoundingClientRect().top;
-  const banner = viewport.querySelector<HTMLElement>(".admin-log-load-more");
-  return banner
-    ? Math.max(viewportTop, banner.getBoundingClientRect().bottom)
-    : viewportTop;
-}
-
 export function useLogScroller<T>({
   entries,
   loading,
   viewKey,
   showRawLogs,
-  fullscreen,
 }: UseLogScrollerOptions<T>) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const pendingPrependScrollRef = useRef<{
     scrollHeight: number;
     scrollTop: number;
   } | null>(null);
-  const pendingViewportTransitionRef =
-    useRef<ViewportTransitionSnapshot | null>(null);
   const previousViewRef = useRef({ viewKey, entryCount: entries.length });
   const [visibleCount, setVisibleCount] = useState(LOG_INITIAL_VISIBLE_COUNT);
   const [followTail, setFollowTail] = useState(true);
@@ -86,30 +67,6 @@ export function useLogScroller<T>({
   const updateFollowTail = useCallback((value: boolean) => {
     followTailRef.current = value;
     setFollowTail(value);
-  }, []);
-
-  const prepareViewportTransition = useCallback(() => {
-    const viewport = viewportRef.current;
-    if (!viewport) return;
-
-    const maxScrollTop = Math.max(
-      viewport.scrollHeight - viewport.clientHeight,
-      0
-    );
-    const snapshot: ViewportTransitionSnapshot = {
-      followTail: followTailRef.current || isNearLogBottom(viewport),
-      scrollRatio: maxScrollTop > 0 ? viewport.scrollTop / maxScrollTop : 0,
-    };
-    const contentTop = viewportContentTop(viewport);
-    const rows = viewport.querySelectorAll<HTMLElement>("[data-log-entry-id]");
-    for (const row of rows) {
-      const bounds = row.getBoundingClientRect();
-      if (bounds.bottom <= contentTop) continue;
-      snapshot.anchorID = row.dataset.logEntryId;
-      snapshot.anchorOffset = bounds.top - contentTop;
-      break;
-    }
-    pendingViewportTransitionRef.current = snapshot;
   }, []);
 
   const revealOlderEntries = useCallback(() => {
@@ -131,7 +88,6 @@ export function useLogScroller<T>({
 
     if (viewChanged) {
       pendingPrependScrollRef.current = null;
-      pendingViewportTransitionRef.current = null;
       setVisibleCount(LOG_INITIAL_VISIBLE_COUNT);
       updateFollowTail(true);
       return;
@@ -164,42 +120,9 @@ export function useLogScroller<T>({
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
-    const pending = pendingViewportTransitionRef.current;
-    if (!viewport || !pending) return;
-
-    if (pending.followTail) {
-      viewport.scrollTop = viewport.scrollHeight;
-    } else {
-      let anchor: HTMLElement | undefined;
-      if (pending.anchorID !== undefined) {
-        const rows = viewport.querySelectorAll<HTMLElement>(
-          "[data-log-entry-id]"
-        );
-        anchor = Array.from(rows).find(
-          (row) => row.dataset.logEntryId === pending.anchorID
-        );
-      }
-
-      if (anchor && pending.anchorOffset !== undefined) {
-        const currentOffset =
-          anchor.getBoundingClientRect().top - viewportContentTop(viewport);
-        viewport.scrollTop += currentOffset - pending.anchorOffset;
-      } else {
-        const maxScrollTop = Math.max(
-          viewport.scrollHeight - viewport.clientHeight,
-          0
-        );
-        viewport.scrollTop = maxScrollTop * pending.scrollRatio;
-      }
-    }
-    pendingViewportTransitionRef.current = null;
-  }, [fullscreen]);
-
-  useLayoutEffect(() => {
-    const viewport = viewportRef.current;
     if (!followTail || !viewport) return;
     viewport.scrollTop = viewport.scrollHeight;
-  }, [fullscreen, followTail, showRawLogs, visibleEntries]);
+  }, [followTail, showRawLogs, visibleEntries]);
 
   const tryAutoLoadUntilScrollable = useCallback(() => {
     const viewport = viewportRef.current;
@@ -219,19 +142,23 @@ export function useLogScroller<T>({
     const frame = window.requestAnimationFrame(tryAutoLoadUntilScrollable);
     return () => window.cancelAnimationFrame(frame);
   }, [
-    fullscreen,
     showRawLogs,
     tryAutoLoadUntilScrollable,
     viewKey,
     visibleEntries.length,
   ]);
 
+  // Rows are single-line, so only the viewport size changes with layout: keep
+  // the tail pinned and fill a taller viewport whenever it resizes.
   useEffect(() => {
-    const handleResize = () => {
-      window.requestAnimationFrame(tryAutoLoadUntilScrollable);
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const viewport = viewportRef.current;
+    if (!viewport || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (followTailRef.current) viewport.scrollTop = viewport.scrollHeight;
+      tryAutoLoadUntilScrollable();
+    });
+    observer.observe(viewport);
+    return () => observer.disconnect();
   }, [tryAutoLoadUntilScrollable]);
 
   const handleViewportScroll = useCallback(
@@ -261,6 +188,5 @@ export function useLogScroller<T>({
     followTail,
     handleViewportScroll,
     enableFollowTail,
-    prepareViewportTransition,
   };
 }

@@ -114,13 +114,13 @@ test("mobile list pagination contains only real records", () => {
 test("mobile logs keep one stable, intentional inner viewport", () => {
   assert.match(
     adminCss,
-    /@media \(max-width: 768px\)[\s\S]*?\.admin-log-panel\s*\{[^}]*min-height:\s*360px;[^}]*height:\s*420px;[^}]*max-height:\s*480px;/s
+    /@media \(max-width: 768px\)[\s\S]*?\.admin-log-workspace\s*\{[^}]*min-height:\s*360px;[^}]*height:\s*420px;[^}]*max-height:\s*480px;/s
   );
   assert.match(
     adminCss,
-    /\.admin-log-panel__viewport\s*\{[^}]*overflow:\s*auto;[^}]*overscroll-behavior:\s*contain;/s
+    /\.admin-log-stream__viewport\s*\{[^}]*overflow:\s*auto;[^}]*overscroll-behavior:\s*contain;/s
   );
-  assert.doesNotMatch(adminCss, /\.admin-log-panel\s*\{[^}]*\bdvh\b/s);
+  assert.doesNotMatch(adminCss, /\.admin-log-workspace\s*\{[^}]*\bdvh\b/s);
 });
 
 test("admin route navigation resets new pages and restores history positions", () => {

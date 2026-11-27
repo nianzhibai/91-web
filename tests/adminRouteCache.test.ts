@@ -75,7 +75,7 @@ test("hidden pages suspend recurring and out-of-tree UI work", () => {
   assert.match(adminResourceSource, /if \(document\.hidden\) resource\.pause\(\)/);
   assert.match(videosSource, /active: routeActive/);
   assert.match(logsSource, /autoRefresh: autoRefresh && routeActive/);
-  assert.match(logsSource, /const fullscreenActive = fullscreen && routeActive/);
+  assert.match(logsSource, /const focusActive = focusMode && routeActive/);
   assert.match(modalSource, /const visible = open && routeActive/);
   assert.match(modalSource, /if \(!visible\) return null/);
 });

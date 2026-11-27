@@ -38,7 +38,7 @@ test("selected, expanded, drag and keyboard focus states remain available withou
   for (const selector of [
     ".admin-mobile-nav-toggle.is-open",
     ".backup-record.is-expanded",
-    ".admin-log-toggle.is-on",
+    ".admin-log-row.is-selected",
     ".admin-crawler-dropzone.is-dragover",
     ".admin-crawler-dropzone:focus-visible",
     ".admin-drive-card:focus-visible",
