@@ -6,6 +6,7 @@ import { useToast } from "./ToastContext";
 import type { VideoDetail } from "@/types";
 import { setVideoVisitReaction } from "@/data/videos";
 import { formatCount } from "@/lib/format";
+import { COMPACT_VIDEO_ACTIONS_QUERY, useMediaQuery } from "@/lib/responsive";
 import {
   applyVideoReactionTransition,
   createVideoReactionVisitId,
@@ -42,6 +43,9 @@ export function VideoActions({
   onReactionCountsChange,
 }: Props) {
   const { show } = useToast();
+  // Phones show share and delete as icon buttons; Astryx centres the icon only
+  // when the button has no text slot at all.
+  const iconOnlyActions = useMediaQuery(COMPACT_VIDEO_ACTIONS_QUERY);
   const [likes, setLikes] = useState(video.likes ?? 0);
   const [dislikes, setDislikes] = useState(video.dislikes ?? 0);
   const [reaction, setReaction] = useState<VideoReaction>("none");
@@ -243,6 +247,7 @@ export function VideoActions({
           shareState === "copied" ? " is-success" : ""
         }`}
         onClick={handleShare}
+        isIconOnly={iconOnlyActions}
         isLoading={shareState === "creating"}
         isDisabled={shareState === "creating"}
         icon={
@@ -258,19 +263,21 @@ export function VideoActions({
             : "生成并复制一次性分享链接"
         }
       >
-        <span>
-          {shareState === "creating"
-            ? "生成中"
-            : shareState === "copied"
-              ? "链接已复制"
-              : shareState === "copy-ready"
-                ? "再次点击复制"
-                : shareState === "error"
-                  ? pendingShareURL.current
-                    ? "复制失败，重试"
-                    : "分享失败，重试"
-                  : "分享"}
-        </span>
+        {!iconOnlyActions && (
+          <span>
+            {shareState === "creating"
+              ? "生成中"
+              : shareState === "copied"
+                ? "链接已复制"
+                : shareState === "copy-ready"
+                  ? "再次点击复制"
+                  : shareState === "error"
+                    ? pendingShareURL.current
+                      ? "复制失败，重试"
+                      : "分享失败，重试"
+                    : "分享"}
+          </span>
+        )}
       </Button>
       <span className="sr-only" role="status" aria-live="polite">
         {shareState === "copied"
@@ -288,12 +295,13 @@ export function VideoActions({
           size="sm"
           className="vd-actions__btn vd-actions__delete"
           onClick={onDeleteVideo}
+          isIconOnly={iconOnlyActions}
           isLoading={Boolean(deleteSaving)}
           isDisabled={Boolean(deleteSaving)}
           icon={<Trash2 size={16} aria-hidden="true" />}
           label="删除这个视频"
         >
-          <span>{deleteSaving ? "删除中" : "删除"}</span>
+          {!iconOnlyActions && <span>{deleteSaving ? "删除中" : "删除"}</span>}
         </Button>
       )}
     </div>

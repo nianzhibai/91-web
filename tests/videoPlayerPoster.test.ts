@@ -585,3 +585,19 @@ test("detail player mobile brightness gesture only filters the video surface", (
     /\.art-video-player\.art-fullscreen \.video-player__art-gesture-hud,[\s\S]*\.art-video-player\.art-manual-orientation \.video-player__art-gesture-hud\s*\{[^}]*position:\s*fixed/s
   );
 });
+
+test("phone share and delete render as Astryx icon-only buttons", () => {
+  const actionsSource = readFileSync(new URL("../src/components/VideoActions.tsx", import.meta.url), "utf8");
+  const responsiveSource = readFileSync(new URL("../src/lib/responsive.ts", import.meta.url), "utf8");
+  assert.match(responsiveSource, /COMPACT_VIDEO_ACTIONS_QUERY = "\(max-width: 480px\)"/);
+  assert.match(actionsSource, /const iconOnlyActions = useMediaQuery\(COMPACT_VIDEO_ACTIONS_QUERY\)/);
+  // Without a text slot the icon is centred; hiding text with CSS left Astryx's
+  // icon gap behind and pushed the icon off-centre.
+  assert.equal((actionsSource.match(/isIconOnly=\{iconOnlyActions\}/g) ?? []).length, 2);
+  assert.match(actionsSource, /\{!iconOnlyActions && <span>\{deleteSaving \? "删除中" : "删除"\}<\/span>\}/);
+  assert.doesNotMatch(detailCss, /\.vd-actions__(?:share|delete) (?:span|\.vd-actions__label)\s*\{/);
+  assert.match(
+    detailCss,
+    /@media \(max-width:\s*480px\)\s*\{[\s\S]*?\.vd-actions__delete\s*\{[^}]*width:\s*44px;[^}]*background:\s*var\(--bg-hover\);/s
+  );
+});

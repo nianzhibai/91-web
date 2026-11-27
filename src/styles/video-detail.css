@@ -1178,16 +1178,16 @@
     padding: 0 var(--space-3);
   }
 
+  /* Icon-only on phones (VideoActions renders them with `isIconOnly`). Delete
+   * takes the same circle as share so the row reads as one set of controls;
+   * its muted icon keeps it the quietest of them. */
   .vd-actions__delete {
     margin-left: 0;
     width: 44px;
     padding: 0;
     justify-content: center;
     flex: 0 0 auto;
-  }
-
-  .vd-actions__delete span {
-    display: none;
+    background: var(--bg-hover);
   }
 
   .vd-actions__share {
@@ -1195,10 +1195,6 @@
     padding: 0;
     justify-content: center;
     flex: 0 0 auto;
-  }
-
-  .vd-actions__share span {
-    display: none;
   }
 
   .vd-info__tags {

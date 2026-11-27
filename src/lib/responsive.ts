@@ -12,6 +12,8 @@ export const TABLET_GRID_QUERY = "(max-width: 991px)";
 export const WIDE_GRID_QUERY = "(min-width: 1680px)";
 /** Bottom navigation and mobile-only sheets (`navigation.css`). */
 export const MOBILE_NAV_QUERY = "(max-width: 768px)";
+/** Icon-only video detail actions (`video-detail.css` phone block). */
+export const COMPACT_VIDEO_ACTIONS_QUERY = "(max-width: 480px)";
 
 export const MOBILE_VIDEO_PAGE_SIZE = 14;
 
