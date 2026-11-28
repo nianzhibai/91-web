@@ -630,13 +630,6 @@ function VideoDetailContent({ id }: { id?: string }) {
                   />
                 </section>
 
-                {collectionSummary && (
-                  <MobileVideoCollection
-                    videoId={detail.id}
-                    collection={collectionSummary}
-                  />
-                )}
-
                 <VideoInfoPanel
                   video={detail}
                   availableTags={availableTags}
@@ -648,6 +641,13 @@ function VideoDetailContent({ id }: { id?: string }) {
                   tagSaving={tagSaving}
                   onTagsChange={isAdmin ? handleTagsChange : undefined}
                 />
+
+                {collectionSummary && (
+                  <MobileVideoCollection
+                    videoId={detail.id}
+                    collection={collectionSummary}
+                  />
+                )}
               </div>
             </div>
 

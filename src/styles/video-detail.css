@@ -97,7 +97,7 @@
 }
 
 /* Keep the player-to-content rhythm independent from the tighter stack of
- * detail, collection and tag cards below it. */
+ * detail, tag and collection sections below it. */
 .vd-detail-panels {
   min-width: 0;
   display: flex;
@@ -1088,8 +1088,11 @@
     padding-bottom: var(--space-7);
   }
 
+  /* Space between sections ending at a hairline; a section that fills its
+   * band down to the next hairline cancels it with this variable. */
   .vd-layout {
-    gap: var(--space-4);
+    --vd-section-gap: var(--space-4);
+    gap: var(--vd-section-gap);
   }
 
   /* Recommendations open like the tags section: a hairline with the layout

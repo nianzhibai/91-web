@@ -621,10 +621,17 @@ test("pulling an already top-aligned collection list hands off to the sheet", ()
   assert.match(componentSource, /finishSheetDragAt\([\s\S]*?cancelled/);
 });
 
-test("detail, collection, and info cards use a compact mobile stack", () => {
+test("the mobile collection row fills the band down to the recommendations hairline", () => {
+  assert.match(
+    stylesSource,
+    /\.vd-mobile-collection\s*\{[^}]*margin-bottom:\s*calc\(var\(--vd-section-gap, 0px\) \* -1\);/
+  );
+});
+
+test("detail, tags, and collection sections use a compact mobile stack", () => {
   assert.match(
     detailSource,
-    /className="vd-detail-panels"[\s\S]*?className="vd-summary"[\s\S]*?<MobileVideoCollection[\s\S]*?<VideoInfoPanel/
+    /className="vd-detail-panels"[\s\S]*?className="vd-summary"[\s\S]*?<VideoInfoPanel[\s\S]*?<MobileVideoCollection/
   );
   assert.match(
     stylesSource,
@@ -638,7 +645,7 @@ test("mobile recommendations open with the tags hairline and no stacked spacing"
   );
   assert.match(
     mobileStyles,
-    /\.vd-layout\s*\{\s*gap:\s*var\(--space-4\);/
+    /\.vd-layout\s*\{[^}]*--vd-section-gap:\s*var\(--space-4\);[^}]*gap:\s*var\(--vd-section-gap\);/
   );
 
   // Same divider as `.vd-info`: the layout gap sits above the hairline and the
