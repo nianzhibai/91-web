@@ -67,7 +67,7 @@ function HomeIcon({ size = 16 }: { size?: number }) {
 }
 
 // Font Awesome Pro 7.3.1 by Fonticons, Inc. — commercial license: https://fontawesome.com/license
-function MobileMenuIcon({ size = 26 }: { size?: number }) {
+function MobileMenuIcon({ size = 20 }: { size?: number }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -258,14 +258,17 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
           )}
         </ul>
 
+        {/* Astryx sizes an icon button's glyph box by the button size: `lg`
+         * gives the 20px box these icons are drawn at. */}
         <IconButton
           ref={toggleRef}
           variant="ghost"
+          size="lg"
           className="main-nav__toggle"
           label={open ? "关闭菜单" : "打开菜单"}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          icon={open ? <X size={22} aria-hidden="true" /> : <MobileMenuIcon size={26} />}
+          icon={open ? <X size={20} aria-hidden="true" /> : <MobileMenuIcon size={20} />}
         />
       </div>
     </nav>

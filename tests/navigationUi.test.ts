@@ -137,7 +137,11 @@ test("mobile navigation toggle uses the supplied Font Awesome Pro menu icon", ()
   assert.match(mainNavSource, /opacity="\.4"/);
   assert.match(mainNavSource, /M27 306c0 7\.5 6 13\.5 13\.5 13\.5/);
   assert.match(mainNavSource, /M454\.9 216C481\.4 216 503 195 504 168\.7/);
-  assert.match(mainNavSource, /open \? <X size=\{22\} aria-hidden="true" \/> : <MobileMenuIcon size=\{26\} \/>/);
+  // The `lg` icon button's 20px glyph box is the size the icons draw at; a
+  // larger `size` would only be squeezed back into the box.
+  assert.match(mainNavSource, /className="main-nav__toggle"/);
+  assert.match(mainNavSource, /variant="ghost"\s*size="lg"\s*className="main-nav__toggle"/);
+  assert.match(mainNavSource, /open \? <X size=\{20\} aria-hidden="true" \/> : <MobileMenuIcon size=\{20\} \/>/);
 
   const menuToggle = ruleBody(navigationCss, ".main-nav__toggle");
   const hoveredMenuToggle = ruleBody(navigationCss, ".main-nav__toggle:hover");
