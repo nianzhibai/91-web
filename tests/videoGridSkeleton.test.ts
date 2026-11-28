@@ -18,6 +18,14 @@ function ruleBody(css: string, selector: string): string {
   return match[1];
 }
 
+/** A selector's own rule, skipping grouped rules such as `a,\nb { ... }`. */
+function standaloneRuleBody(css: string, selector: string): string {
+  const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = css.match(new RegExp(`(?<!,\\n)^${escapedSelector}\\s*\\{([^}]*)\\}`, "m"));
+  assert.ok(match, `Expected a standalone CSS rule for ${selector}`);
+  return match[1];
+}
+
 test("video skeleton mirrors thumbnail, title, and metadata structure", () => {
   assert.match(videoGridSource, /className="skeleton-card__thumb"/);
   assert.match(videoGridSource, /className="skeleton-card__title"/);
@@ -32,13 +40,22 @@ test("video skeleton mirrors thumbnail, title, and metadata structure", () => {
   assert.match(thumb, /aspect-ratio\s*:\s*16 \/ 9/);
   assert.match(thumb, /border-radius\s*:\s*var\(--radius-md\)/);
   assert.match(ruleBody(videoCardCss, ".thumb-frame"), /aspect-ratio\s*:\s*16 \/ 9/);
+  // Two bars: a full-width title and a shorter metadata line, both with a
+  // small radius so they read as bars rather than pills.
+  const title = standaloneRuleBody(videoCardCss, ".skeleton-card__title");
+  assert.match(title, /width:\s*100%;/);
+  assert.match(title, /height:\s*16px;/);
+  assert.match(title, /border-radius:\s*4px;/);
+  const meta = standaloneRuleBody(videoCardCss, ".skeleton-card__meta");
+  assert.match(meta, /height:\s*12px;/);
+  assert.match(meta, /border-radius:\s*4px;/);
+  assert.equal(videoGridSource.match(/className="skeleton-card__title"/g)?.length, 1);
+  assert.equal(videoGridSource.match(/className="skeleton-card__meta"/g)?.length, 1);
+  assert.doesNotMatch(videoCardCss, /skeleton-card__title--short|\.skeleton-card:nth-child/);
+  // Fades in late so fast loads skip the skeleton.
   assert.match(
-    videoCardCss,
-    /\.skeleton-card__title\s*\{\s*margin-top:[^}]*width:\s*92%;[^}]*height:\s*1lh;[^}]*border-radius:\s*var\(--radius-xs\)/s
-  );
-  assert.match(
-    videoCardCss,
-    /\.skeleton-card__meta\s*\{\s*margin-top:\s*8px;[^}]*width:\s*64%;[^}]*height:\s*12px;[^}]*border-radius:\s*var\(--radius-xs\)/s
+    ruleBody(videoCardCss, ".video-grid-loading"),
+    /animation:\s*video-grid-loading-in var\(--duration-normal\) var\(--ease-out\) 120ms both;/
   );
   assert.match(skeleton, /background\s*:\s*transparent/);
   assert.match(skeleton, /--skeleton-shimmer-base\s*:\s*var\(--bg-skeleton\)/);

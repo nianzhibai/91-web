@@ -531,12 +531,20 @@
   gap: var(--space-3);
 }
 
+/* Fades in after 120ms, like the detail skeleton, so fast loads skip it. */
 .video-grid-loading {
   --video-grid-gap: 28px;
   --video-grid-column-gap: 20px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--video-grid-gap) var(--video-grid-column-gap);
+  animation: video-grid-loading-in var(--duration-normal) var(--ease-out) 120ms both;
+}
+
+@keyframes video-grid-loading-in {
+  from {
+    opacity: 0;
+  }
 }
 
 @media (min-width: 1680px) {
@@ -579,22 +587,19 @@
   border-radius: var(--radius-md);
 }
 
+/* Two bars under the thumbnail: a full-width title and a shorter, thinner
+ * metadata line. A small radius keeps them reading as bars, not pills. */
 .skeleton-card__title {
-  margin-top: 0;
-  width: 92%;
-  height: 1lh;
-  border-radius: var(--radius-xs);
+  width: 100%;
+  height: 16px;
+  border-radius: 4px;
 }
 
 .skeleton-card__meta {
-  margin-top: 8px;
-  width: 64%;
+  width: 48%;
   height: 12px;
-  border-radius: var(--radius-xs);
-}
-
-.skeleton-card__meta + .skeleton-card__meta {
-  width: 40%;
+  margin-top: 12px;
+  border-radius: 4px;
 }
 
 @media (max-width: 991px) {
