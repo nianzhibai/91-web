@@ -284,7 +284,8 @@
 }
 
 /* Shares the back-to-top slot and lifts above it with a transform when that
-   button appears, so the move stays on the compositor. */
+   button appears, so the move stays on the compositor. It wears the same
+   glass as back-to-top so the stacked pair reads as one set of controls. */
 .home-refresh {
   --home-refresh-lift: 0px;
   --home-refresh-scale: 1;
@@ -293,17 +294,19 @@
   bottom: calc(24px + env(safe-area-inset-bottom));
   width: 44px;
   height: 44px;
-  border: 0;
+  border: 1px solid var(--border-default);
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--text-on-accent);
+  background: var(--glass-card);
+  color: var(--text-strong);
   display: grid;
   place-items: center;
   box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   cursor: pointer;
   z-index: var(--z-overlay);
   transform: translateY(calc(var(--home-refresh-lift) * -1)) scale(var(--home-refresh-scale));
-  transition: transform var(--duration-normal) var(--ease-out), background-color var(--transition-fast);
+  transition: transform var(--duration-normal) var(--ease-out), background var(--transition-fast);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -317,7 +320,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .home-refresh:hover {
-    background: var(--accent-hover);
+    background: var(--bg-elevated);
   }
 
   .home-refresh:hover svg {

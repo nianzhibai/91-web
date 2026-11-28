@@ -222,7 +222,7 @@ export default function HomePage() {
           label="刷新首页"
           tooltip="刷新首页"
           icon={<RefreshCw size={18} aria-hidden="true" />}
-          variant="primary"
+          variant="secondary"
           size="md"
           elevation="med"
           isDisabled={refreshing}

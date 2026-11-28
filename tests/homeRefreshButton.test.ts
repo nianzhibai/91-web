@@ -79,6 +79,12 @@ test("home page refresh button shares back-to-top slot until back-to-top is visi
   assert.doesNotMatch(refresh, /transition\s*:[^;]*\bbottom\b/);
   assert.match(refresh, /z-index\s*:\s*var\(--z-overlay\)/);
   assert.doesNotMatch(layoutCss, /\.home-refresh\.is-visible/);
+  // The stacked pair wears one material: the same glass as back-to-top.
+  assert.match(homePageSource, /<RefreshCw size=\{18\} aria-hidden="true" \/>\}\s*variant="secondary"/);
+  for (const property of ["border", "background", "color", "backdrop-filter"]) {
+    const declaration = new RegExp(`(?:^|;)\\s*${property}\\s*:\\s*([^;]+);`);
+    assert.equal(refresh.match(declaration)?.[1], backToTop.match(declaration)?.[1], property);
+  }
 
   assert.match(appShellSource, /const \[backToTopVisible,\s*setBackToTopVisible\] = useState\(false\)/);
   assert.match(appShellSource, /backToTopVisible \? "is-back-to-top-visible" : ""/);
