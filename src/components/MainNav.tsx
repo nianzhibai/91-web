@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ComponentType, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type ComponentType, type MouseEvent } from "react";
 import { NavLink, useLocation } from "react-router";
 import {
-  Download,
   LogOut,
   X,
 } from "lucide-react";
@@ -11,15 +10,9 @@ import { IconButton } from "@astryxdesign/core/IconButton";
 import { Kbd } from "@astryxdesign/core/Kbd";
 import brandIconUrl from "@/assets/brand-icon.png";
 import { useAuth } from "@/admin/AuthContext";
-import { useOptionalToast } from "@/components/ToastContext";
 import { SearchPanel } from "@/components/SearchPanel";
 import { UploadIcon } from "@/components/icons/UploadIcon";
 import { VideoIcon } from "@/components/icons/VideoIcon";
-import {
-  getPwaInstallSnapshot,
-  subscribePwaInstallState,
-  triggerPwaInstallPrompt,
-} from "@/lib/pwa";
 import { requestShortsFullscreenOnEntry } from "@/shorts/fullscreen";
 import { useNativeBackHandler } from "@/lib/useNativeBack";
 
@@ -147,28 +140,6 @@ function searchNavigationPath(pathname: string): string {
   return pathname === "/list" ? "/list" : "/";
 }
 
-function usePwaInstallAction(onTrigger?: () => void) {
-  const toast = useOptionalToast();
-  const pwaInstall = useSyncExternalStore(
-    subscribePwaInstallState,
-    getPwaInstallSnapshot,
-    getPwaInstallSnapshot
-  );
-
-  const handleInstall = async () => {
-    onTrigger?.();
-    if (pwaInstall.action === "prompt") {
-      await triggerPwaInstallPrompt();
-      return;
-    }
-    if (pwaInstall.action === "ios-guide") {
-      toast?.show("点击底部「分享」按钮，选择「添加到主屏幕」即可安装", "info");
-    }
-  };
-
-  return { pwaInstall, handleInstall };
-}
-
 type MainNavProps = {
   searchLoading?: boolean;
 };
@@ -182,7 +153,6 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
   const { status, isAdmin, logout } = useAuth();
   const { primary, admin } = useNavItems();
   const linkProps = useNavLinkProps(() => setOpen(false));
-  const { pwaInstall, handleInstall } = usePwaInstallAction(() => setOpen(false));
   useNativeBackHandler(open, () => setOpen(false), "menu");
 
   const [home, ...pages] = primary;
@@ -273,20 +243,6 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
               </NavLink>
             </li>
           ))}
-          {pwaInstall.action !== "none" && (
-            <li role="none">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="main-nav__link"
-                role="menuitem"
-                isDisabled={pwaInstall.installing}
-                icon={<Download size={16} aria-hidden="true" />}
-                label="安装"
-                onClick={() => { void handleInstall(); }}
-              />
-            </li>
-          )}
           {status === "authed" && !isAdmin && (
             <li role="none">
               <Button
@@ -323,8 +279,6 @@ export function SideNav() {
   const { status, isAdmin, logout } = useAuth();
   const { primary, admin } = useNavItems();
   const linkProps = useNavLinkProps();
-  const { pwaInstall, handleInstall } = usePwaInstallAction();
-  const showFooter = pwaInstall.action !== "none" || (status === "authed" && !isAdmin);
 
   const renderItem = ({ to, label, icon: Icon }: NavItem) => (
     <li key={to}>
@@ -351,31 +305,17 @@ export function SideNav() {
         </>
       )}
 
-      {showFooter && (
+      {status === "authed" && !isAdmin && (
         <div className="side-nav__footer">
-          {pwaInstall.action !== "none" && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="side-nav__link"
-              isDisabled={pwaInstall.installing}
-              icon={<Download size={17} aria-hidden="true" />}
-              label="安装"
-              tooltip="安装"
-              onClick={() => { void handleInstall(); }}
-            />
-          )}
-          {status === "authed" && !isAdmin && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="side-nav__link"
-              icon={<LogOut size={17} aria-hidden="true" />}
-              label="退出"
-              tooltip="退出"
-              onClick={() => { void logout().catch(() => undefined); }}
-            />
-          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="side-nav__link"
+            icon={<LogOut size={17} aria-hidden="true" />}
+            label="退出"
+            tooltip="退出"
+            onClick={() => { void logout().catch(() => undefined); }}
+          />
         </div>
       )}
     </aside>
