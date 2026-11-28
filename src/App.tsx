@@ -16,6 +16,7 @@ import {
   useNavigationType,
   type Location,
 } from "react-router";
+import { PwaStatusOverlays } from "@/components/PwaStatusOverlays";
 import { VideoDetailLoading } from "@/components/VideoDetailLoading";
 import { useAuth } from "@/admin/AuthContext";
 import { RequireAuth } from "@/admin/RequireAuth";
@@ -421,6 +422,7 @@ export default function App() {
   return (
     <>
       <VideoReturnPathRecorder />
+      <PwaStatusOverlays />
       {listingLocation ? (
         <RetainedListingSurface
           location={listingLocation}

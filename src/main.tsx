@@ -8,6 +8,7 @@ import { AuthProvider } from "./admin/AuthContext";
 import { syncThemeFromServer } from "./lib/theme";
 import { initializeListingScrollRestore } from "./lib/listingScrollRestore";
 import { initializeControlFocus } from "./lib/controlFocus";
+import { initializePwaEnvironment } from "./lib/pwa";
 import { observeNavigationHistory } from "./lib/navigationHistory";
 
 // Astryx stylesheet cascade: reset → base components → site-91 theme.
@@ -31,6 +32,7 @@ syncThemeFromServer();
 
 initializeListingScrollRestore(window);
 initializeControlFocus(document);
+initializePwaEnvironment(window, document);
 
 const router = createBrowserRouter([
   {
