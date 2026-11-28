@@ -6318,13 +6318,6 @@ body.admin-mobile-nav-open {
   margin-inline-end: calc(var(--space-1) + 1px);
 }
 
-.admin-skipdirs-retry-slot {
-  display: flex;
-  justify-content: center;
-  flex: 0 0 28px;
-  width: 28px;
-}
-
 .admin-skipdirs-autosave {
   min-width: 0;
   color: var(--text-faint);
@@ -6465,7 +6458,6 @@ body.admin-mobile-nav-open {
     height: 36px;
   }
 
-  .admin-skipdirs-retry-slot,
   .admin-skipdirs-visibility {
     flex-basis: 36px;
     width: 36px;
