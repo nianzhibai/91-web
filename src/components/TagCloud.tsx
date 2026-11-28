@@ -1,6 +1,7 @@
 import {
   memo,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -29,10 +30,36 @@ export const TagCloud = memo(function TagCloud({
     initialTagsRef.current === null ? "loading" : "ready"
   );
   const [retryVersion, setRetryVersion] = useState(0);
+  const containerRef = useRef<HTMLElement | null>(null);
+  const revealedRef = useRef(false);
   const visibleTags = useMemo(
     () => tags.filter((tag) => typeof tag.count !== "number" || tag.count > 0),
     [tags]
   );
+
+  // On phones the tags form one swipe row. Center the active tag in it: at
+  // once when the row first renders, smoothly when the selection changes.
+  // A wrapping row (wide screens) has nothing to scroll.
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+    const firstReveal = !revealedRef.current;
+    revealedRef.current = true;
+    const active = container.querySelector<HTMLElement>(".tag-cloud__link.is-active");
+    if (!active || container.scrollWidth <= container.clientWidth) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const left =
+      container.scrollLeft +
+      activeRect.left -
+      containerRect.left -
+      (containerRect.width - activeRect.width) / 2;
+    const smooth =
+      !firstReveal &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    container.scrollTo({ left, behavior: smooth ? "smooth" : "auto" });
+  }, [activeTag, visibleTags, status]);
 
   useEffect(() => {
     if (initialTagsRef.current !== null && retryVersion === 0) return;
@@ -79,6 +106,7 @@ export const TagCloud = memo(function TagCloud({
 
   return (
     <nav
+      ref={containerRef}
       className="tag-cloud-container"
       aria-label="热门标签"
     >

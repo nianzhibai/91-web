@@ -201,6 +201,13 @@
   min-width: 0;
 }
 
+/* On phones the tags become a full-bleed swipe row on a line of their own. */
+@media (max-width: 768px) {
+  .listing-toolbar > .tag-cloud-container {
+    flex: none;
+  }
+}
+
 /* 无限滚动列表尾部的加载提示 */
 .listing-infinite-status {
   display: flex;

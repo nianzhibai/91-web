@@ -231,6 +231,46 @@
   border-radius: var(--radius-sm);
 }
 
+/* Phones: one swipeable row instead of a wrapping block, so a large library
+ * never pushes the videos down. The row bleeds to the screen edges and fades
+ * out across the page gutters; a chip cut by the edge hints that it scrolls.
+ * The block padding leaves room for focus rings inside the scroll box. */
+@media (max-width: 768px) {
+  .tag-cloud-container {
+    flex-wrap: nowrap;
+    gap: var(--space-2);
+    width: calc(100% + var(--container-pad-x) * 2);
+    margin: -4px calc(var(--container-pad-x) * -1);
+    padding: 4px var(--container-pad-x);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--container-pad-x),
+      #000 calc(100% - var(--container-pad-x)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--container-pad-x),
+      #000 calc(100% - var(--container-pad-x)), transparent);
+  }
+
+  .tag-cloud-container::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Filled like the detail page's action pills; no outline or `#` noise. */
+  .tag-cloud__link {
+    flex: 0 0 auto;
+    min-height: 32px;
+    padding: 0 14px;
+    background-color: var(--bg-hover);
+    box-shadow: none;
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+
+  .tag-cloud__link::before {
+    content: none;
+  }
+}
+
 @media (max-width: 640px) {
   .search-panel {
     margin-top: var(--space-3);
@@ -238,14 +278,5 @@
 
   .search-panel.search-panel--header {
     --height-of-input: 38px;
-  }
-
-  .tag-cloud-container {
-    gap: 6px;
-  }
-
-  .tag-cloud__link {
-    min-height: 28px;
-    padding: 4px 11px;
   }
 }

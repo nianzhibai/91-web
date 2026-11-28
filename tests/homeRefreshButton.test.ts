@@ -100,6 +100,24 @@ test("home page keeps every active result set in the shared feed session", () =>
   assert.doesNotMatch(homePageSource, /localStorage/);
 });
 
+test("phone tags form one full-bleed swipe row that reveals the active tag", () => {
+  const phoneStyles = searchCss.slice(searchCss.indexOf("@media (max-width: 768px)"));
+  const row = ruleBody(phoneStyles, ".tag-cloud-container");
+  assert.match(row, /flex-wrap\s*:\s*nowrap/);
+  assert.match(row, /overflow-x\s*:\s*auto/);
+  assert.match(row, /width\s*:\s*calc\(100% \+ var\(--container-pad-x\) \* 2\)/);
+  assert.match(row, /mask-image/);
+  const chip = ruleBody(phoneStyles, ".tag-cloud__link");
+  assert.match(chip, /white-space\s*:\s*nowrap/);
+  assert.match(chip, /box-shadow\s*:\s*none/);
+  assert.match(ruleBody(phoneStyles, ".tag-cloud__link::before"), /content\s*:\s*none/);
+
+  assert.match(tagCloudSource, /ref=\{containerRef\}/);
+  assert.match(tagCloudSource, /container\.scrollWidth <= container\.clientWidth/);
+  assert.match(tagCloudSource, /prefers-reduced-motion: reduce/);
+  assert.match(tagCloudSource, /container\.scrollTo\(\{ left, behavior: smooth \? "smooth" : "auto" \}\)/);
+});
+
 test("home and list pages load the shared tag cloud independently from video results", () => {
   assert.match(tagCloudSource, /const visibleTags = useMemo/);
   assert.match(tagCloudSource, /typeof tag\.count !== "number" \|\| tag\.count > 0/);
