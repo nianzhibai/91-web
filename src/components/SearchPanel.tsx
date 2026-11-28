@@ -18,7 +18,7 @@ export const SearchPanel = memo(function SearchPanel({
   onSearch,
   loading = false,
   navigationPath = "/list",
-  placeholder = "搜索视频标题、作者或目录",
+  placeholder = "搜你想搜",
   className,
 }: SearchPanelProps = {}) {
   const navigate = useNavigate();

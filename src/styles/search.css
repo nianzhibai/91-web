@@ -85,6 +85,8 @@
   padding-block: 0.7em;
   border: none;
   color: var(--text-strong);
+  /* Text that does not fit ends in an ellipsis instead of a clipped glyph. */
+  text-overflow: ellipsis;
 }
 
 .search-panel .search-panel__input::placeholder {

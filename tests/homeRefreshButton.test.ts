@@ -147,7 +147,7 @@ test("home and list pages load the shared tag cloud independently from video res
   assert.match(ruleBody(searchCss, ".tag-cloud__link.is-active"), /background-color\s*:\s*var\(--accent\)/);
   assert.doesNotMatch(searchCss, /tag-cloud__placeholder|\.tag-cloud-container\[aria-busy/);
 
-  assert.match(searchPanelSource, /placeholder = "搜索视频标题、作者或目录"/);
+  assert.match(searchPanelSource, /placeholder = "搜你想搜"/);
   assert.match(searchPanelSource, /placeholder=\{placeholder\}/);
   assert.doesNotMatch(searchPanelSource, /搜索视频标题或作者\.\.\./);
   assert.doesNotMatch(searchPanelSource, /SEARCH_DEBOUNCE_MS|window\.setTimeout/);
