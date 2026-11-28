@@ -1017,13 +1017,15 @@ body.admin-mobile-nav-open {
   padding: var(--space-5) 0;
 }
 
+/* Four short, independent figures read as a balanced overview when each
+ * sits centered in its cell rather than hugging the cell's left edge. */
 .admin-storage-summary__metric {
   display: grid;
-  justify-items: start;
+  justify-items: center;
   gap: 6px;
   min-width: 0;
   padding: 0 var(--space-6);
-  text-align: left;
+  text-align: center;
 }
 .admin-storage-summary__metric + .admin-storage-summary__metric {
   border-left: 1px solid var(--border-subtle);
@@ -2604,18 +2606,43 @@ body.admin-mobile-nav-open {
     font-size: var(--font-xl);
   }
 
+  /* Two by two: one cross divides the four metrics. Like the desktop
+   * dividers it stops short of the card edges: each arm ends 16px in, level
+   * with the metrics' content. */
   .admin-storage-summary {
+    position: relative;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4) 0;
-    padding: var(--space-4) 0;
+    gap: 0;
+    padding: var(--space-1) 0;
+  }
+
+  .admin-storage-summary::before,
+  .admin-storage-summary::after {
+    content: "";
+    position: absolute;
+    background: var(--border-subtle);
+    pointer-events: none;
+  }
+
+  .admin-storage-summary::before {
+    top: var(--space-4);
+    bottom: var(--space-4);
+    left: 50%;
+    width: 1px;
+  }
+
+  .admin-storage-summary::after {
+    top: 50%;
+    right: var(--space-4);
+    left: var(--space-4);
+    height: 1px;
   }
 
   .admin-storage-summary__metric {
-    padding: 0 var(--space-4);
+    padding: var(--space-3) var(--space-4);
   }
 
-  /* Two columns: only the right-hand metric of each row keeps a divider. */
-  .admin-storage-summary__metric:nth-child(odd) {
+  .admin-storage-summary__metric + .admin-storage-summary__metric {
     border-left: 0;
   }
 

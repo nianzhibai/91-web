@@ -900,6 +900,21 @@ test("drive loading keeps the storage summary shell and labels without value ske
   assert.doesNotMatch(adminCss, /admin-storage-summary__value-skeleton/);
 });
 
+test("storage summary centers its metrics and crosses them on phones", () => {
+  assert.match(
+    adminCss,
+    /\.admin-storage-summary__metric\s*\{[^}]*justify-items:\s*center;[^}]*text-align:\s*center;/
+  );
+  const phoneCss = adminCss.slice(adminCss.indexOf(".admin-storage-summary {", adminCss.indexOf("@media (max-width: 768px)")));
+  assert.match(phoneCss, /^\.admin-storage-summary\s*\{[^}]*position:\s*relative;[^}]*gap:\s*0;/);
+  assert.match(phoneCss, /\.admin-storage-summary::before\s*\{[^}]*left:\s*50%;[^}]*width:\s*1px;/);
+  assert.match(phoneCss, /\.admin-storage-summary::after\s*\{[^}]*top:\s*50%;[^}]*height:\s*1px;/);
+  assert.match(
+    phoneCss,
+    /\.admin-storage-summary__metric \+ \.admin-storage-summary__metric\s*\{\s*border-left:\s*0;/
+  );
+});
+
 test("empty drive list renders the shared empty visual and prompt", () => {
   const listViewStart = drivesPageSource.indexOf("// --- List view ---");
   const modalStart = drivesPageSource.indexOf("{driveDialogs}", listViewStart);
