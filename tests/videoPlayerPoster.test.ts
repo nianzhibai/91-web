@@ -263,13 +263,11 @@ test("detail loading skeleton matches current desktop video page layout", () => 
   assert.match(detailLoadingSource, /className="vd-layout vd-skeleton"/);
   assert.match(detailLoadingSource, /className="vd-detail-panels"/);
   assert.match(detailLoadingSource, /className="vd-summary vd-skeleton__summary"/);
-  assert.match(detailLoadingSource, /className="vd-info vd-skeleton__info"/);
   assert.match(detailLoadingSource, /<VideoRailSkeleton \/>/);
   assert.match(
     railSkeletonSource,
     /function VideoRailSkeleton[\s\S]*?<TabList[\s\S]*?label="推荐视频"[\s\S]*?label="相关合集"[\s\S]*?Array\.from\(\{ length: 6 \}\)/
   );
-  assert.doesNotMatch(detailLoadingSource, /className="vd-skeleton__meta"/);
   assert.match(
     detailCss,
     /\.vd-skeleton__player\s*\{[^}]*aspect-ratio:\s*16 \/ 9[^}]*border-radius:\s*var\(--radius-lg\)/s
@@ -277,6 +275,11 @@ test("detail loading skeleton matches current desktop video page layout", () => 
   assert.match(
     detailCss,
     /\.vd-player-wrap\s*\{[^}]*border-radius:\s*var\(--radius-lg\)/s
+  );
+  // On phones the player placeholder is square and full-bleed like the player.
+  assert.match(
+    detailCss,
+    /@media \(max-width:\s*768px\)\s*\{[\s\S]*?\.vd-skeleton__player\s*\{[^}]*width:\s*calc\(100% \+ var\(--container-pad-x\) \* 2\);[^}]*border-radius:\s*0;/s
   );
   // The summary sits directly on the page rather than inside a card.
   assert.match(
@@ -293,19 +296,20 @@ test("detail loading skeleton matches current desktop video page layout", () => 
   );
 });
 
-test("detail loading skeleton mirrors the source chip and plain metadata", () => {
-  // One pill for the storage source, then glyph-height bars for date and views.
-  assert.equal((detailLoadingSource.match(/vd-skeleton__chip"/g) ?? []).length, 1);
+test("detail loading skeleton sketches the metadata as one short bar", () => {
   assert.match(
     detailLoadingSource,
-    /vd-skeleton__chip" \/>\s*<span className="vd-skeleton__bone vd-skeleton__text vd-skeleton__text--date" \/>\s*<span className="vd-skeleton__bone vd-skeleton__text vd-skeleton__text--views" \/>/
-  );
-  assert.match(
-    detailCss,
-    /\.vd-skeleton__chip\s*\{[^}]*height:\s*var\(--vd-meta-chip-height\);[^}]*border-radius:\s*var\(--radius-pill\);/s
+    /vd-skeleton__title" \/>\s*<span className="vd-skeleton__bone vd-skeleton__text vd-skeleton__meta" \/>/
   );
   assert.match(detailCss, /\.vd-skeleton__text\s*\{[^}]*height:\s*12px;/s);
-  assert.doesNotMatch(detailCss, /vd-skeleton__mobile-hidden/);
+  assert.match(detailCss, /\.vd-skeleton__meta\s*\{[^}]*width:\s*min\(40%, 200px\);/s);
+  // Text bars use the listing skeleton's small radius, not pill ends.
+  assert.match(
+    detailCss,
+    /\.vd-skeleton__text,\s*\.vd-rail__loading-title,\s*\.vd-rail__loading-meta,\s*\.vd-collection-sheet__skeleton-body span\s*\{\s*border-radius:\s*4px;/
+  );
+  assert.doesNotMatch(detailLoadingSource, /vd-skeleton__chip|vd-skeleton__text--/);
+  assert.doesNotMatch(detailCss, /\.vd-skeleton__chip|\.vd-skeleton__text--/);
 });
 
 test("detail metadata shows source, then date, then views, without duration", () => {
@@ -317,63 +321,65 @@ test("detail metadata shows source, then date, then views, without duration", ()
   assert.doesNotMatch(metaSource, /Clock3|formatVideoDuration|video\.duration/);
 });
 
-test("detail loading title bar reserves one line of the shared responsive title", () => {
+test("detail loading title bar is a bold bar on the shared responsive title", () => {
   const titleRules = [...detailCss.matchAll(/\.vd-skeleton__title\s*\{([^}]*)\}/g)];
-  assert.equal(titleRules.length, 1);
-  // A glyph-height bar whose margins fill out exactly one title line box.
-  assert.match(titleRules[0][1], /width:\s*min\(46%, 440px\);/);
-  assert.match(titleRules[0][1], /height:\s*0\.8em;/);
-  assert.match(titleRules[0][1], /margin-block:\s*calc\(\(1lh - 0\.8em\) \/ 2\);/);
+  assert.equal(titleRules.length, 2);
+  // As tall as the title's text, centred in its line box, with a small radius.
+  assert.match(titleRules[0][1], /width:\s*64%;/);
+  assert.match(titleRules[0][1], /height:\s*1em;/);
+  assert.match(titleRules[0][1], /margin-block:\s*calc\(\(1lh - 1em\) \/ 2\);/);
+  assert.match(titleRules[0][1], /border-radius:\s*4px;/);
+  // Full width on phones.
+  assert.match(titleRules[1][1], /^\s*width:\s*100%;\s*$/);
   assert.match(detailLoadingSource, /className="vd-header__title vd-skeleton__bone vd-skeleton__title"/);
 });
 
-test("detail info skeleton reserves the tag heading and chips", () => {
-  assert.match(
-    detailLoadingSource,
-    /className="vd-info vd-skeleton__info"[\s\S]*?vd-info__tags[\s\S]*?vd-skeleton__section-title[\s\S]*?vd-skeleton__tag-row/
-  );
-  assert.equal((detailLoadingSource.match(/vd-skeleton__bone vd-skeleton__tag"/g) ?? []).length, 3);
-  assert.match(detailCss, /\.vd-skeleton__tag\s*\{[^}]*height:\s*30px;[^}]*border-radius:\s*var\(--radius-pill\);/s);
-  assert.doesNotMatch(detailLoadingSource, /vd-skeleton__line/);
-  assert.doesNotMatch(detailCss, /\.vd-skeleton__line/);
+test("detail loading skeleton leaves out the tags section", () => {
+  assert.doesNotMatch(detailLoadingSource, /vd-info|vd-skeleton__tag|vd-skeleton__section-title/);
+  assert.doesNotMatch(detailCss, /\.vd-skeleton__(?:tag|section-title|info)\b/);
 });
 
 test("detail loading skeleton actions stay inside mobile viewport", () => {
   assert.match(detailLoadingSource, /className="vd-actions vd-skeleton__actions"/);
-  // Real reactions stretch on phones; the skeleton pill flexes instead of
-  // keeping a fixed width that could overflow.
+  // Real reactions stretch on phones; the skeleton splits into two flexible
+  // pills instead of keeping a fixed width that could overflow.
   assert.match(
     detailCss,
     /@media \(max-width:\s*480px\)\s*\{[\s\S]*\.vd-actions__group\s*\{[^}]*grid-template-columns:\s*1fr 1fr/s
   );
   assert.match(
     detailCss,
-    /@media \(max-width:\s*480px\)\s*\{[\s\S]*\.vd-skeleton__reactions\s*\{[^}]*flex:\s*1 1 auto;[^}]*grid-template-columns:\s*1fr 1fr;/s
+    /@media \(max-width:\s*480px\)\s*\{[\s\S]*\.vd-skeleton__reactions\s*\{[^}]*flex:\s*1 1 auto;[^}]*grid-template-columns:\s*1fr 1fr;[^}]*background:\s*none;[^}]*animation:\s*none;/s
   );
+  // Share and delete become circles, as the real icon-only buttons do.
   assert.match(
     detailCss,
-    /@media \(max-width:\s*480px\)\s*\{[\s\S]*\.vd-skeleton__pill--share\s*\{[^}]*width:\s*44px/s
-  );
-  assert.match(
-    detailCss,
-    /@media \(max-width:\s*480px\)\s*\{[\s\S]*\.vd-skeleton__delete\s*\{[^}]*width:\s*44px;[^}]*height:\s*44px;[^}]*border-radius:\s*var\(--radius-pill\);/s
+    /@media \(max-width:\s*480px\)\s*\{[\s\S]*\.vd-skeleton__pill--share,\s*\.vd-skeleton__pill--delete\s*\{[^}]*width:\s*44px;[^}]*margin-left:\s*0;/s
   );
 });
 
-test("detail loading skeleton mirrors the desktop action toolbar", () => {
+test("detail loading skeleton draws the actions in their real shapes", () => {
   assert.match(
     detailLoadingSource,
-    /className="vd-skeleton__reactions">\s*<span className="vd-skeleton__bone vd-skeleton__pill vd-skeleton__pill--like" \/>\s*<span className="vd-skeleton__bone vd-skeleton__pill vd-skeleton__pill--dislike" \/>/
+    /className="vd-skeleton__bone vd-skeleton__pill vd-skeleton__reactions">\s*<span className="vd-skeleton__bone vd-skeleton__reaction" \/>\s*<span className="vd-skeleton__bone vd-skeleton__reaction" \/>\s*<\/span>\s*<span className="vd-skeleton__bone vd-skeleton__pill vd-skeleton__pill--share" \/>\s*\{isAdmin && <span className="vd-skeleton__bone vd-skeleton__pill vd-skeleton__pill--delete" \/>\}/
   );
-  assert.match(detailLoadingSource, /vd-skeleton__pill vd-skeleton__pill--share/);
-  assert.match(detailLoadingSource, /\{isAdmin && <span className="vd-skeleton__bone vd-skeleton__text vd-skeleton__delete" \/>\}/);
   assert.match(detailCss, /\.vd-skeleton__pill\s*\{[^}]*height:\s*40px;[^}]*border-radius:\s*var\(--radius-pill\);/s);
-  assert.match(detailCss, /\.vd-skeleton__pill--like,\s*\.vd-skeleton__pill--dislike\s*\{[^}]*width:\s*64px;/s);
-  assert.match(detailCss, /\.vd-skeleton__pill--share\s*\{[^}]*width:\s*84px;/s);
-  assert.match(detailCss, /\.vd-skeleton__delete\s*\{[^}]*margin-left:\s*auto;/s);
+  // Wide screens: one segmented pill. The group owns the shimmer so the
+  // halves show no seam, and a divider sits between them.
   assert.match(
     detailCss,
-    /@media \(max-width:\s*768px\)\s*\{[\s\S]*?\.vd-skeleton__reactions\s*\{[^}]*height:\s*44px;[\s\S]*?\.vd-skeleton__pill--share\s*\{[^}]*height:\s*44px;/s
+    /@media \(min-width:\s*481px\)\s*\{\s*\.vd-skeleton__reaction\s*\{\s*background:\s*none;\s*animation:\s*none;/
+  );
+  assert.match(
+    detailCss,
+    /\.vd-skeleton__reaction \+ \.vd-skeleton__reaction::before\s*\{[^}]*width:\s*1px;[^}]*background:\s*var\(--border-strong\);/s
+  );
+  assert.match(detailCss, /\.vd-skeleton__pill--share\s*\{[^}]*width:\s*84px;/s);
+  assert.match(detailCss, /\.vd-skeleton__pill--delete\s*\{[^}]*margin-left:\s*auto;/s);
+  // Touch sizing, as the real actions grow to 44px.
+  assert.match(
+    detailCss,
+    /@media \(max-width:\s*768px\)\s*\{[\s\S]*?\.vd-skeleton__pill\s*\{\s*height:\s*44px;/s
   );
 });
 
@@ -383,8 +389,10 @@ test("detail skeleton bones share one shimmer and fade in after a beat", () => {
     detailCss,
     /\.vd-skeleton__bone\s*\{[^}]*var\(--bg-skeleton\) 25%,[^}]*var\(--bg-elevated\) 50%,[^}]*animation:\s*shimmer 1\.5s ease-in-out infinite;/s
   );
-  const bones = detailLoadingSource.match(/className="[^"]*vd-skeleton__bone[^"]*"/g) ?? [];
-  assert.ok(bones.length >= 10, "every placeholder carries the shared bone class");
+  // Every placeholder span carries the shared bone class.
+  const spans = detailLoadingSource.match(/<span className="[^"]*"/g) ?? [];
+  assert.equal(spans.length, 7);
+  assert.ok(spans.every((span) => span.includes("vd-skeleton__bone")));
 });
 
 test("detail video title uses a restrained size", () => {

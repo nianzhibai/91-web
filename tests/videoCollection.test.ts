@@ -293,9 +293,11 @@ test("recommendation loading cards use two top-aligned text bars", () => {
     /className="vd-rail__loading-body">\s*<span className="vd-skeleton__bone vd-rail__loading-title" \/>\s*<span className="vd-skeleton__bone vd-rail__loading-meta" \/>\s*<\/span>/
   );
   assert.match(stylesSource, /\.vd-rail__loading-row\s*\{[^}]*align-items:\s*start;/s);
-  assert.match(stylesSource, /\.vd-rail__loading-title\s*\{[^}]*height:\s*13px;[^}]*margin-top:\s*3px;/s);
-  assert.match(stylesSource, /\.vd-rail__loading-meta\s*\{[^}]*height:\s*11px;[^}]*margin-top:\s*12px;/s);
-  assert.match(stylesSource, /\.vd-rail__loading-row:nth-child\(3n \+ 2\) \.vd-rail__loading-title\s*\{/);
+  // Like a listing card in miniature: a full-width title bar and a shorter
+  // meta bar, the same on every row.
+  assert.match(stylesSource, /\.vd-rail__loading-title\s*\{[^}]*width:\s*100%;[^}]*height:\s*14px;[^}]*margin-top:\s*3px;/s);
+  assert.match(stylesSource, /\.vd-rail__loading-meta\s*\{[^}]*height:\s*11px;[^}]*margin-top:\s*10px;/s);
+  assert.doesNotMatch(stylesSource, /\.vd-rail__loading-row:nth-child/);
 });
 
 test("mobile collection loading cards match the two-bar skeleton", () => {

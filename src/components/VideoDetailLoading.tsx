@@ -15,39 +15,21 @@ export function VideoDetailLoading({ isAdmin = false }: { isAdmin?: boolean }) {
             <div className="vd-main">
               <div className="vd-skeleton__player" />
 
+              {/* A calm sketch rather than a replica: a bold title bar, one
+               * metadata line, and the action buttons in their real shapes. */}
               <div className="vd-detail-panels" aria-hidden="true">
-                {/* Each bone mirrors the shape of the element it stands in for:
-                 * pills for pill controls, glyph-height bars for text. */}
                 <div className="vd-summary vd-skeleton__summary">
                   <div className="vd-header">
                     <span className="vd-header__title vd-skeleton__bone vd-skeleton__title" />
-                    <div className="vd-meta vd-skeleton__meta">
-                      <span className="vd-skeleton__bone vd-skeleton__chip" />
-                      <span className="vd-skeleton__bone vd-skeleton__text vd-skeleton__text--date" />
-                      <span className="vd-skeleton__bone vd-skeleton__text vd-skeleton__text--views" />
-                    </div>
+                    <span className="vd-skeleton__bone vd-skeleton__text vd-skeleton__meta" />
                   </div>
                   <div className="vd-actions vd-skeleton__actions">
-                    <span className="vd-skeleton__reactions">
-                      <span className="vd-skeleton__bone vd-skeleton__pill vd-skeleton__pill--like" />
-                      <span className="vd-skeleton__bone vd-skeleton__pill vd-skeleton__pill--dislike" />
+                    <span className="vd-skeleton__bone vd-skeleton__pill vd-skeleton__reactions">
+                      <span className="vd-skeleton__bone vd-skeleton__reaction" />
+                      <span className="vd-skeleton__bone vd-skeleton__reaction" />
                     </span>
                     <span className="vd-skeleton__bone vd-skeleton__pill vd-skeleton__pill--share" />
-                    {isAdmin && <span className="vd-skeleton__bone vd-skeleton__text vd-skeleton__delete" />}
-                  </div>
-                </div>
-
-                <div className="vd-info vd-skeleton__info">
-                  <div className="vd-info__tags">
-                    <div className="vd-info__section-head">
-                      <span className="vd-skeleton__bone vd-skeleton__text vd-skeleton__section-title" />
-                      {isAdmin && <span className="vd-skeleton__bone vd-skeleton__text vd-skeleton__tag-edit" />}
-                    </div>
-                    <div className="vd-info__tags-list vd-skeleton__tag-row">
-                      <span className="vd-skeleton__bone vd-skeleton__tag" />
-                      <span className="vd-skeleton__bone vd-skeleton__tag" />
-                      <span className="vd-skeleton__bone vd-skeleton__tag" />
-                    </div>
+                    {isAdmin && <span className="vd-skeleton__bone vd-skeleton__pill vd-skeleton__pill--delete" />}
                   </div>
                 </div>
               </div>

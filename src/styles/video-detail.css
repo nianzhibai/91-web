@@ -661,7 +661,8 @@
   border-radius: 10px;
 }
 
-/* Bars sit on the title (14px / 19.6px) and meta (12px) lines of a real row. */
+/* Like a listing card in miniature: a full-width title bar and a shorter
+ * metadata bar beside the thumbnail. */
 .vd-rail__loading-body {
   min-width: 0;
   display: flex;
@@ -670,28 +671,15 @@
 }
 
 .vd-rail__loading-title {
-  width: 88%;
-  height: 13px;
+  width: 100%;
+  height: 14px;
   margin-top: 3px;
 }
 
 .vd-rail__loading-meta {
-  width: 46%;
+  width: 52%;
   height: 11px;
-  margin-top: 12px;
-}
-
-/* Vary title lengths so the column reads like a list, not a stamp. */
-.vd-rail__loading-row:nth-child(3n + 2) .vd-rail__loading-title {
-  width: 72%;
-}
-
-.vd-rail__loading-row:nth-child(3n) .vd-rail__loading-title {
-  width: 94%;
-}
-
-.vd-rail__loading-row:nth-child(3n) .vd-rail__loading-meta {
-  width: 38%;
+  margin-top: 10px;
 }
 
 .vd-rail__item {
@@ -869,11 +857,12 @@
   animation: shimmer 1.5s ease-in-out infinite;
 }
 
+/* Text bars share the listing skeleton's small radius: bars, not pills. */
 .vd-skeleton__text,
 .vd-rail__loading-title,
 .vd-rail__loading-meta,
 .vd-collection-sheet__skeleton-body span {
-  border-radius: var(--radius-xs);
+  border-radius: 4px;
 }
 
 .vd-collection-sheet__skeleton-body span {
@@ -889,100 +878,73 @@
   animation: shimmer 1.5s ease-in-out infinite;
 }
 
-/* Title: a glyph-height bar centred in the real title's line box. */
+/* Title: a bold bar as tall as the title's text, centred in its line box.
+ * It spans most of the column on wide screens and all of it on phones. */
 .vd-skeleton__title {
-  width: min(46%, 440px);
-  height: 0.8em;
-  margin-block: calc((1lh - 0.8em) / 2);
-  border-radius: var(--radius-xs);
-}
-
-.vd-skeleton__meta {
-  flex-wrap: nowrap;
-}
-
-.vd-skeleton__chip {
-  width: 76px;
-  height: var(--vd-meta-chip-height);
-  border-radius: var(--radius-pill);
+  width: 64%;
+  height: 1em;
+  margin-block: calc((1lh - 1em) / 2);
+  border-radius: 4px;
 }
 
 .vd-skeleton__text {
   height: 12px;
 }
 
-.vd-skeleton__text--date {
-  width: 84px;
-}
-
-.vd-skeleton__text--views {
-  width: 68px;
+.vd-skeleton__meta {
+  width: min(40%, 200px);
 }
 
 .vd-skeleton__actions {
   align-items: center;
 }
 
+/* Action pills stay pill-shaped: they stand in for real pill buttons. */
 .vd-skeleton__pill {
   height: 40px;
   border-radius: var(--radius-pill);
 }
 
-/* Like and dislike join into one segmented pill, as the real group does;
- * the seam between the halves stands in for its divider. */
+/* Like and dislike, drawn like the real group. On wide screens they form one
+ * segmented pill: the group owns the shimmer, so the halves never show a
+ * seam, and a divider sits between them as in the real control. On phones
+ * the group splits into two pills (see the 480px block). */
 .vd-skeleton__reactions {
   display: flex;
-  flex: 0 0 auto;
+  width: 136px;
 }
 
-.vd-skeleton__pill--like,
-.vd-skeleton__pill--dislike {
-  width: 64px;
+.vd-skeleton__reaction {
+  position: relative;
+  flex: 1 1 0;
+  border-radius: var(--radius-pill);
 }
 
-.vd-skeleton__pill--like {
-  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
-}
+@media (min-width: 481px) {
+  .vd-skeleton__reaction {
+    background: none;
+    animation: none;
+  }
 
-.vd-skeleton__pill--dislike {
-  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  .vd-skeleton__reaction + .vd-skeleton__reaction::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 1px;
+    background: var(--border-strong);
+  }
 }
 
 .vd-skeleton__pill--share {
   width: 84px;
 }
 
-/* Delete and edit are text buttons, so they get text-sized bars. */
-.vd-skeleton__delete {
-  width: 44px;
+/* Admin only, at the far end like the real delete button. */
+.vd-skeleton__pill--delete {
+  width: 76px;
   margin-left: auto;
-  margin-right: var(--space-4);
-}
-
-.vd-skeleton__section-title {
-  width: 52px;
-  height: 13px;
-  margin-block: 3px;
-}
-
-.vd-skeleton__tag-edit {
-  width: 40px;
-  margin-block: 9px;
-  margin-right: var(--space-3);
-}
-
-.vd-skeleton__tag {
-  width: 64px;
-  height: 30px;
-  border-radius: var(--radius-pill);
-}
-
-.vd-skeleton__tag:nth-child(2) {
-  width: 80px;
-}
-
-.vd-skeleton__tag:nth-child(3) {
-  width: 56px;
 }
 
 .app-shell:has(.vd-page--empty) {
@@ -1144,6 +1106,7 @@
     margin-left: calc(var(--container-pad-x) * -1);
     margin-right: calc(var(--container-pad-x) * -1);
     width: calc(100% + var(--container-pad-x) * 2);
+    border-radius: 0;
   }
 
   .vd-summary {
@@ -1194,21 +1157,13 @@
     padding: 0 18px;
   }
 
-  /* Touch sizing: the reaction group gets a 44px box around its 40px pills,
-   * while the share button itself grows to 44px. */
-  .vd-skeleton__reactions {
+  /* Touch-sized pills, as the real actions grow to 44px here. */
+  .vd-skeleton__pill {
     height: 44px;
-    align-items: center;
   }
 
-  .vd-skeleton__pill--like,
-  .vd-skeleton__pill--dislike {
-    width: 68px;
-  }
-
-  .vd-skeleton__pill--share {
-    width: 88px;
-    height: 44px;
+  .vd-skeleton__title {
+    width: 100%;
   }
 
   .vd-info__tags {
@@ -1231,29 +1186,22 @@
     padding: 0;
   }
 
-  /* On phones the reaction group splits into two pills that fill the row. */
+  /* On phones like and dislike split into two pills that fill the row; the
+   * pills shimmer instead of the group. Share and delete become circles. */
   .vd-skeleton__reactions {
     flex: 1 1 auto;
+    width: auto;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--space-2);
+    background: none;
+    animation: none;
   }
 
-  .vd-skeleton__pill--like,
-  .vd-skeleton__pill--dislike {
-    width: auto;
-    border-radius: var(--radius-pill);
-  }
-
-  .vd-skeleton__pill--share {
+  .vd-skeleton__pill--share,
+  .vd-skeleton__pill--delete {
     width: 44px;
-  }
-
-  .vd-skeleton__delete {
-    width: 44px;
-    height: 44px;
-    margin-inline: 0;
-    border-radius: var(--radius-pill);
+    margin-left: 0;
   }
 
   .vd-header__title {
