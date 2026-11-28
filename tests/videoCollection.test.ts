@@ -523,13 +523,16 @@ test("collection sheet uses a compact header without shrinking the close hit tar
     stylesSource,
     /\.vd-collection-sheet__head\s*\{[\s\S]*?min-height:\s*56px;/
   );
+  // The button is the visible circle; Astryx grows its touch band to 44px.
   assert.match(
     stylesSource,
-    /\.vd-collection-sheet__close\s*\{[\s\S]*?width:\s*44px;[\s\S]*?height:\s*44px;/
+    /\.vd-collection-sheet__close\s*\{[^}]*width:\s*34px;[^}]*height:\s*34px;[^}]*border-radius:\s*50%;/
   );
-  assert.match(
+  // Astryx paints the touch press on the button's own `::before`.
+  assert.doesNotMatch(stylesSource, /\.vd-collection-sheet__close[^{,]*::before/);
+  assert.doesNotMatch(
     stylesSource,
-    /\.vd-collection-sheet__close::before\s*\{[\s\S]*?width:\s*34px;[\s\S]*?height:\s*34px;/
+    /\.vd-collection-sheet__close\s*\{[^}]*background:/
   );
 });
 

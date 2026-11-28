@@ -187,37 +187,20 @@
     white-space: nowrap;
   }
 
+  /* The button itself is the visible circle. Astryx paints its touch press on
+   * the button's own `::before` (inset 0, the button's radius) and grows a
+   * touch band to 44px, so the press, focus ring and hit area all follow this
+   * box. Decorating `::before` here would collide with that press layer.
+   * `background-color`, not the shorthand, keeps Astryx's overlay image. */
   .vd-collection-sheet__close {
-    position: relative;
-    width: 44px;
-    height: 44px;
-    display: inline-grid;
-    flex: 0 0 44px;
-    place-items: center;
-    background: transparent;
-    color: var(--text-muted);
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  .vd-collection-sheet__close::before {
-    position: absolute;
     width: 34px;
     height: 34px;
+    flex: 0 0 34px;
+    margin-right: 5px;
     border-radius: 50%;
-    background: var(--bg-elevated);
-    content: "";
-  }
-
-  .vd-collection-sheet__close svg {
-    position: relative;
-  }
-
-  .vd-collection-sheet__close:active {
-    color: var(--accent);
-  }
-
-  .vd-collection-sheet__close:active::before {
-    background: var(--accent-soft);
+    background-color: var(--bg-elevated);
+    color: var(--text-muted);
+    -webkit-tap-highlight-color: transparent;
   }
 
   .vd-collection-sheet__toolbar {
