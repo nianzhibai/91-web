@@ -11,7 +11,6 @@ import { getDriveShortName } from "../src/shorts/shortsFormat.ts";
 
 const tokensCss = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8");
 const videoCardCss = readFileSync(new URL("../src/styles/video-card.css", import.meta.url), "utf8");
-const videoDetailCss = readFileSync(new URL("../src/styles/video-detail.css", import.meta.url), "utf8");
 const adminCss = readFileSync(new URL("../src/styles/admin.css", import.meta.url), "utf8");
 
 test("sourceKindFromLabel and getDriveShortName recognize every canonical drive kind", () => {
@@ -35,11 +34,6 @@ test("drive brand color tokens and badge selectors cover every canonical drive k
       videoCardCss,
       new RegExp(`\\.source-badge\\[data-kind="${kind}"\\]`),
       `video-card.css missing .source-badge[data-kind="${kind}"]`
-    );
-    assert.match(
-      videoDetailCss,
-      new RegExp(`\\.vd-meta__chip\\[data-tone="${kind}"\\]`),
-      `video-detail.css missing .vd-meta__chip[data-tone="${kind}"]`
     );
     assert.match(
       adminCss,

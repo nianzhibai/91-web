@@ -309,13 +309,14 @@ test("detail loading skeleton sketches the metadata as one short bar", () => {
   assert.doesNotMatch(detailCss, /\.vd-skeleton__chip|\.vd-skeleton__text--/);
 });
 
-test("detail metadata shows source, then date, then views, without duration", () => {
+test("detail metadata shows source, then date, then views, without duration or source dot", () => {
   const metaSource = readFileSync(new URL("../src/components/VideoMetaHeader.tsx", import.meta.url), "utf8");
   assert.match(
     metaSource,
-    /data-tone=\{sourceKind \|\| "neutral"\}[\s\S]*?<CalendarDays size=\{14\} aria-hidden="true" \/>[\s\S]*?<Eye size=\{14\} aria-hidden="true" \/>/
+    /className="vd-meta__chip">\{source\}<\/li>[\s\S]*?<CalendarDays size=\{14\} aria-hidden="true" \/>[\s\S]*?<Eye size=\{14\} aria-hidden="true" \/>/
   );
-  assert.doesNotMatch(metaSource, /Clock3|formatVideoDuration|video\.duration/);
+  assert.doesNotMatch(metaSource, /Clock3|formatVideoDuration|video\.duration|data-tone/);
+  assert.doesNotMatch(detailCss, /\.vd-meta__chip:not\(\.vd-meta__chip--plain\)::before|--chip-dot/);
 });
 
 test("detail loading title bar is a bold bar on the shared responsive title", () => {

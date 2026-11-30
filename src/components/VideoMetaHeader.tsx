@@ -2,7 +2,6 @@ import { CalendarDays, Eye } from "lucide-react";
 import { Heading } from "@astryxdesign/core/Heading";
 import type { VideoDetail } from "@/types";
 import { formatCount } from "@/lib/format";
-import { sourceKindFromLabel } from "@/lib/driveKinds";
 
 type Props = {
   video: VideoDetail;
@@ -13,22 +12,17 @@ type Props = {
  *
  * 视觉：
  * - 标题：通过 CSS `order: -1` 置于上方，最多两行（移动端三行）
- * - meta：来源语义色胶囊，随后是发布时间和观看数纯文本
+ * - meta：来源胶囊，随后是发布时间和观看数纯文本
  */
 export function VideoMetaHeader({ video }: Props) {
   const source = (video.sourceLabel ?? "").trim();
   const published = (video.publishedAt ?? "").trim();
-  const sourceKind = sourceKindFromLabel(source);
 
   return (
     <header className="vd-header">
       <div className="vd-header__row">
         <ul className="vd-meta" aria-label="视频信息">
-          {source && (
-            <li className="vd-meta__chip" data-tone={sourceKind || "neutral"}>
-              {source}
-            </li>
-          )}
+          {source && <li className="vd-meta__chip">{source}</li>}
           {published && (
             <li className="vd-meta__chip vd-meta__chip--plain">
               <CalendarDays size={14} aria-hidden="true" />
