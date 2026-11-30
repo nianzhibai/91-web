@@ -1,3 +1,4 @@
+import type { VideoFeedKind } from "@91/client/videos";
 import type { SortKey } from "../types";
 
 type ListingNavigationPatch = {
@@ -71,7 +72,7 @@ export function normalizeListingSearchParams(params: URLSearchParams): URLSearch
   return next;
 }
 
-export type HomeFeedKey = "recommend" | "latest";
+export type HomeFeedKey = Exclude<VideoFeedKind, "listing">;
 
 /** 首页推荐/最新两个 tab 记在 URL 里，前进后退才能回到原来那个 tab。 */
 export function readHomeFeed(params: URLSearchParams): HomeFeedKey {

@@ -14,8 +14,8 @@ type Options = {
 };
 
 /**
- * 桌面播放偏好不参与切源、缓冲或 iOS 受控循环的生命周期。音量由页面统一
- * 同步（见 useShortsMediaVolume），不经过每条 slide。
+ * 桌面播放偏好不参与切源、缓冲或 iOS 受控循环的生命周期。音量由页面通过
+ * ShortsPlayerPool.applyVolume 统一同步，不经过每条 slide。
  */
 export function useShortsPlaybackPreferences(options: Options) {
   const latest = useRef(options);

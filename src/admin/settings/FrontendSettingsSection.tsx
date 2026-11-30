@@ -4,8 +4,8 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import type { Frontend } from "@91/client";
-import { client } from "@/client";
+import * as api from "../api";
+import type { Frontend } from "../api";
 import { useAdminRouteActive } from "../AdminRouteCache";
 import { ConfirmModal } from "../ConfirmModal";
 import { useAdminResource } from "../useAdminResource";
@@ -17,7 +17,7 @@ type Action =
   | { kind: "install"; repository: string }
   | { kind: "upload"; file: File };
 
-const loadFrontends = () => client.frontend.list().then(result => result.frontends);
+const loadFrontends = () => api.frontend.list().then(result => result.frontends);
 
 export function isValidFrontendRepository(value: string) {
   return /^https:\/\/github\.com\/[A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*\/?$/.test(value);
@@ -81,7 +81,7 @@ export function FrontendSettingsSection() {
   // Metadata only; a failed check simply offers no update.
   useEffect(() => {
     let cancelled = false;
-    client.frontend.updates().then(
+    api.frontend.updates().then(
       result => { if (!cancelled) setUpdates(new Map(result.updates.map(update => [update.name, update.version]))); },
       () => {}
     );
@@ -103,9 +103,9 @@ export function FrontendSettingsSection() {
     setError("");
     setConfirmError("");
     try {
-      const result = action.kind === "activate" ? await client.frontend.activate(action.frontend.id)
-        : action.kind === "upload" ? await client.frontend.upload(action.file)
-        : await client.frontend.install(action.kind === "install" ? action.repository : action.frontend.repository!);
+      const result = action.kind === "activate" ? await api.frontend.activate(action.frontend.id)
+        : action.kind === "upload" ? await api.frontend.upload(action.file)
+        : await api.frontend.install(action.kind === "install" ? action.repository : action.frontend.repository!);
       if (!mounted.current) return;
       resource.setData(result.frontends);
       // The page stays busy until the browser loads the selected frontend.

@@ -11,12 +11,13 @@ import * as api from "./api";
 import { applyTelegramEnabled, resetTelegramAvailability } from "./telegram/availability";
 
 type AuthStatus = "loading" | "authed" | "guest" | "unavailable";
+type AuthRole = NonNullable<api.Session["role"]> | "";
 
 type AuthCtx = {
   status: AuthStatus;
-  role: string;
+  role: AuthRole;
   isAdmin: boolean;
-  login: (username: string, password: string) => Promise<string | undefined>;
+  login: (username: string, password: string) => Promise<api.LoginResult["role"] | undefined>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   invalidateSession: () => void;
@@ -26,7 +27,7 @@ const Ctx = createContext<AuthCtx | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>("loading");
-  const [role, setRole] = useState<string>("");
+  const [role, setRole] = useState<AuthRole>("");
 
   const invalidateSession = useCallback(() => {
     resetTelegramAvailability();

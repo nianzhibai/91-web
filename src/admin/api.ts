@@ -4,6 +4,8 @@ import { invalidateTagsCache } from "../lib/tagsCache";
 import { applyPreviewEnabled } from "../lib/previewSettings";
 import { applyTelegramEnabled } from "./telegram/availability";
 export * from "@91/client/admin";
+export type { LoginResult, Session } from "@91/client/auth";
+export type { Frontend } from "@91/client";
 export { APIResponseError, UnauthorizedError, hasAPIErrorCode, isAPIErrorStatus } from "@91/client/http";
 export type { Theme } from "@91/client/types";
 
@@ -39,6 +41,7 @@ function guardSession<T extends object>(methods: T): T {
 }
 
 const admin = guardSession(client.admin);
+export const frontend = guardSession(client.frontend);
 
 export const { login, logout, me, setupStatus, setupAdmin } = client.auth;
 export const {

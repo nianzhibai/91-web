@@ -1,10 +1,7 @@
-export type VideoReaction = "none" | "like" | "dislike";
-export type SelectableVideoReaction = Exclude<VideoReaction, "none">;
+import type { VideoReaction, VideoReactionCounts } from "@/types";
 
-export type VideoReactionCounts = {
-  likes: number;
-  dislikes: number;
-};
+export type { VideoReaction, VideoReactionCounts };
+export type SelectableVideoReaction = Exclude<VideoReaction, "none">;
 
 export function nextVideoReaction(
   current: VideoReaction,

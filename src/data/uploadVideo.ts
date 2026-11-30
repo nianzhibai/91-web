@@ -1,5 +1,6 @@
 import { APIResponseError, UnauthorizedError, type UploadVideoInput } from "@91/client";
 import { client } from "../client";
+import { invalidateTagsCache } from "../lib/tagsCache";
 import type { VideoItem } from "../types";
 
 export type UploadProgress = { loaded: number; total: number };
@@ -38,7 +39,9 @@ export function uploadVideoWithProgress(
       settle();
       if (xhr.status >= 200 && xhr.status < 300) {
         try {
-          resolve(JSON.parse(xhr.responseText) as VideoItem);
+          const uploaded = JSON.parse(xhr.responseText) as VideoItem;
+          invalidateTagsCache();
+          resolve(uploaded);
         } catch {
           reject(new Error("上传成功，但服务端返回了无法识别的结果"));
         }
