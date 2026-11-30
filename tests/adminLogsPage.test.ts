@@ -97,7 +97,7 @@ test("admin log page composes header actions, toolbar, stream, and detail panel"
   assert.match(toolbarSource, /label="日志来源"/);
   assert.match(toolbarSource, /<MultiSelector[\s\S]*?label="级别"/);
   assert.match(toolbarSource, /filters\.source === "app" && \([\s\S]*?label="组件"/);
-  assert.match(toolbarSource, /filters\.source === "http" && \([\s\S]*?label="状态码"[\s\S]*?label="请求方法"/);
+  assert.match(toolbarSource, /filters\.source === "http" && \([\s\S]*?label="请求方法"[\s\S]*?label="状态码"/);
 
   assert.match(streamSource, /data-log-entry-id=\{entry\.id\}/);
   assert.match(streamSource, /向上滚动加载更多/);

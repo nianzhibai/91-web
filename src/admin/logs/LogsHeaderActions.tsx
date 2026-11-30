@@ -3,6 +3,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { MoreMenu } from "@astryxdesign/core/MoreMenu";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
+import { MOBILE_NAV_QUERY, useMediaQuery } from "@/lib/responsive";
 import type { AdminLogExportFormat } from "../api";
 import type { LogStreamStatus } from "./useRuntimeLogs";
 
@@ -49,6 +50,8 @@ export function LogsHeaderActions({
   onClear,
 }: LogsHeaderActionsProps) {
   const live = liveState(autoRefresh, viewingHistory, streamStatus);
+  // Phones keep the title and every action on one line.
+  const compact = useMediaQuery(MOBILE_NAV_QUERY);
 
   return (
     <div className="admin-page__actions admin-log-header-actions">
@@ -67,6 +70,7 @@ export function LogsHeaderActions({
           size: "sm",
           label: downloading ? "导出中" : "导出",
           icon: <Download size={15} aria-hidden="true" />,
+          isIconOnly: compact,
           isLoading: downloading,
           isDisabled: exportDisabled,
         }}

@@ -32,8 +32,12 @@ export const emptyLogFilters: LogFilters = {
   pivot: null,
 };
 
-export const levelOptions: AdminLogLevel[] = ["debug", "info", "warn", "error"];
-export const statusOptions = ["2xx", "3xx", "4xx", "5xx"] as const;
+/**
+ * Most severe first, so the records people filter for lead both lists, and the
+ * lists line up: HTTP requests log 5xx as ERROR and 4xx as WARN.
+ */
+export const levelOptions: AdminLogLevel[] = ["error", "warn", "info", "debug"];
+export const statusOptions = ["5xx", "4xx", "3xx", "2xx"] as const;
 export const methodOptions: AdminLogMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"];
 
 /** Switching source drops the filters that only apply to the other source. */
@@ -52,10 +56,13 @@ export function withLogPivot(pivot: LogPivot): LogFilters {
   return { ...emptyLogFilters, pivot };
 }
 
+/** Filters set through the toolbar selectors. */
+export function hasSelectorLogFilters(filters: LogFilters) {
+  return Boolean(filters.levels.length || filters.component || filters.status || filters.method);
+}
+
 export function hasActiveLogFilters(filters: LogFilters) {
-  return Boolean(
-    filters.levels.length || filters.component || filters.status || filters.method || filters.pivot
-  );
+  return hasSelectorLogFilters(filters) || Boolean(filters.pivot);
 }
 
 export function toAdminLogFilters(filters: LogFilters, query: string): AdminLogFilters {

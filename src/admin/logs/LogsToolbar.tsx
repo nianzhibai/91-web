@@ -8,11 +8,13 @@ import { Selector } from "@astryxdesign/core/Selector";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { Token } from "@astryxdesign/core/Token";
+import { MOBILE_NAV_QUERY, useMediaQuery } from "@/lib/responsive";
 import type { AdminLogLevel, AdminLogMethod } from "../api";
 import { levelLabels, sourceLabels } from "./logFormat";
 import {
   emptyLogFilters,
   hasActiveLogFilters,
+  hasSelectorLogFilters,
   levelOptions,
   type LogFilters,
   methodOptions,
@@ -20,7 +22,11 @@ import {
   withLogSource,
 } from "./logFilters";
 
-/** Selector values cannot be empty, so "no filter" travels as this sentinel. */
+/**
+ * The in-list "all" option resets a selector. An unfiltered selector holds
+ * `""`, which matches no option, so its trigger shows the muted filter name,
+ * just like the empty level MultiSelector.
+ */
 const ALL = "all";
 const SEARCH_MAX_LENGTH = 200;
 
@@ -53,7 +59,15 @@ export function LogsToolbar({
   focusButtonRef,
   onFocusModeToggle,
 }: LogsToolbarProps) {
+  // Phones already read the selector values; only the pivot, which has no
+  // selector, keeps a token there, and "clear" joins the selectors once any
+  // selector filter is active.
+  const compact = useMediaQuery(MOBILE_NAV_QUERY);
+  const filtersActive = hasActiveLogFilters(filters);
+  const hasSelectorFilters = hasSelectorLogFilters(filters);
+  const showActiveRow = compact ? Boolean(filters.pivot) : filtersActive;
   const update = (patch: Partial<LogFilters>) => onFiltersChange({ ...filters, ...patch });
+  const clearFilters = () => onFiltersChange({ ...emptyLogFilters, source: filters.source });
   const componentOptions =
     filters.component && !components.includes(filters.component)
       ? [filters.component, ...components]
@@ -96,7 +110,7 @@ export function LogsToolbar({
             isLabelHidden
             size="sm"
             variant="secondary"
-            placeholder="全部级别"
+            placeholder="级别"
             options={levelOptions.map((level) => ({ value: level, label: levelLabels[level] }))}
             value={filters.levels}
             formatValue={(items) => items.map((item) => item.label).join("、")}
@@ -110,7 +124,8 @@ export function LogsToolbar({
               isLabelHidden
               size="sm"
               variant="secondary"
-              value={filters.component || ALL}
+              placeholder="组件"
+              value={filters.component}
               options={[
                 { value: ALL, label: "全部组件" },
                 ...componentOptions.map((name) => ({ value: name, label: name })),
@@ -119,33 +134,40 @@ export function LogsToolbar({
             />
           )}
 
+          {/* Same order as the row reads: level, method, then status. */}
           {filters.source === "http" && (
             <>
-              <Selector
-                label="状态码"
-                isLabelHidden
-                size="sm"
-                variant="secondary"
-                value={filters.status || ALL}
-                options={[
-                  { value: ALL, label: "全部状态码" },
-                  ...statusOptions.map((status) => ({ value: status, label: status })),
-                ]}
-                onChange={(next) => update({ status: next === ALL ? "" : next })}
-              />
               <Selector
                 label="请求方法"
                 isLabelHidden
                 size="sm"
                 variant="secondary"
-                value={filters.method || ALL}
+                placeholder="方法"
+                value={filters.method}
                 options={[
                   { value: ALL, label: "全部方法" },
                   ...methodOptions.map((method) => ({ value: method, label: method })),
                 ]}
                 onChange={(next) => update({ method: next === ALL ? "" : (next as AdminLogMethod) })}
               />
+              <Selector
+                label="状态码"
+                isLabelHidden
+                size="sm"
+                variant="secondary"
+                placeholder="状态码"
+                value={filters.status}
+                options={[
+                  { value: ALL, label: "全部状态码" },
+                  ...statusOptions.map((status) => ({ value: status, label: status })),
+                ]}
+                onChange={(next) => update({ status: next === ALL ? "" : next })}
+              />
             </>
+          )}
+
+          {compact && hasSelectorFilters && (
+            <Button variant="ghost" size="sm" label="清除" onClick={clearFilters} />
           )}
         </div>
 
@@ -172,7 +194,7 @@ export function LogsToolbar({
         </div>
       </div>
 
-      {hasActiveLogFilters(filters) && (
+      {showActiveRow && (
         <div className="admin-log-toolbar__active" aria-label="已选筛选条件">
           {filters.pivot && (
             <Token
@@ -183,28 +205,23 @@ export function LogsToolbar({
               onRemove={() => update({ pivot: null })}
             />
           )}
-          {filters.levels.length > 0 && (
+          {!compact && filters.levels.length > 0 && (
             <Token
               size="sm"
               label={`级别：${filters.levels.map((level: AdminLogLevel) => levelLabels[level]).join("、")}`}
               onRemove={() => update({ levels: [] })}
             />
           )}
-          {filters.component && (
+          {!compact && filters.component && (
             <Token size="sm" label={`组件：${filters.component}`} onRemove={() => update({ component: "" })} />
           )}
-          {filters.status && (
-            <Token size="sm" label={`状态码：${filters.status}`} onRemove={() => update({ status: "" })} />
-          )}
-          {filters.method && (
+          {!compact && filters.method && (
             <Token size="sm" label={`方法：${filters.method}`} onRemove={() => update({ method: "" })} />
           )}
-          <Button
-            variant="ghost"
-            size="sm"
-            label="清除全部"
-            onClick={() => onFiltersChange({ ...emptyLogFilters, source: filters.source })}
-          />
+          {!compact && filters.status && (
+            <Token size="sm" label={`状态码：${filters.status}`} onRemove={() => update({ status: "" })} />
+          )}
+          {!compact && <Button variant="ghost" size="sm" label="清除全部" onClick={clearFilters} />}
         </div>
       )}
     </div>

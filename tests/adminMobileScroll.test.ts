@@ -111,10 +111,18 @@ test("mobile list pagination contains only real records", () => {
   assert.match(videosPageSource, /const MOBILE_BLACKLIST_PAGE_SIZE = 20;/);
 });
 
-test("mobile logs keep one stable, intentional inner viewport", () => {
+test("mobile logs fill a stable viewport with one inner scroller", () => {
   assert.match(
     adminCss,
-    /@media \(max-width: 768px\)[\s\S]*?\.admin-log-workspace\s*\{[^}]*min-height:\s*360px;[^}]*height:\s*420px;[^}]*max-height:\s*480px;/s
+    /@media \(max-width: 768px\)[\s\S]*?\.admin-main--logs\s*\{[^}]*height:\s*100dvh;[^}]*min-height:\s*0;[^}]*overflow:\s*hidden;/s
+  );
+  assert.match(
+    adminCss,
+    /@media \(max-width: 768px\) and \(max-height: 520px\)[\s\S]*?\.admin-main--logs,\s*\.admin-page-content--logs,\s*\.admin-logs-page\s*\{[^}]*height:\s*auto;[^}]*overflow:\s*visible;/s
+  );
+  assert.match(
+    adminCss,
+    /@media \(max-width: 768px\) and \(max-height: 520px\)[\s\S]*?\.admin-log-workspace\s*\{[^}]*flex:\s*0 0 auto;[^}]*height:\s*320px;/s
   );
   assert.match(
     adminCss,
