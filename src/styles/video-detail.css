@@ -846,10 +846,9 @@
   animation: shimmer 1.5s ease-in-out infinite;
 }
 
-/* Title: a bold bar as tall as the title's text, centred in its line box.
- * It spans most of the column on wide screens and all of it on phones. */
+/* Title: a bold full-width bar as tall as the title's text, centred in its line box. */
 .vd-skeleton__title {
-  width: 64%;
+  width: 100%;
   height: 1em;
   margin-block: calc((1lh - 1em) / 2);
   border-radius: 4px;
@@ -860,7 +859,7 @@
 }
 
 .vd-skeleton__meta {
-  width: min(40%, 200px);
+  width: min(60%, 300px);
 }
 
 .vd-skeleton__actions {
@@ -1108,10 +1107,6 @@
   /* Touch-sized pills, as the real actions grow to 44px here. */
   .vd-skeleton__pill {
     height: 44px;
-  }
-
-  .vd-skeleton__title {
-    width: 100%;
   }
 
   .vd-info__tags {

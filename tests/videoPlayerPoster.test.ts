@@ -299,7 +299,7 @@ test("detail loading skeleton sketches the metadata as one short bar", () => {
     /vd-skeleton__title" \/>\s*<span className="vd-skeleton__bone vd-skeleton__text vd-skeleton__meta" \/>/
   );
   assert.match(detailCss, /\.vd-skeleton__text\s*\{[^}]*height:\s*12px;/s);
-  assert.match(detailCss, /\.vd-skeleton__meta\s*\{[^}]*width:\s*min\(40%, 200px\);/s);
+  assert.match(detailCss, /\.vd-skeleton__meta\s*\{[^}]*width:\s*min\(60%, 300px\);/s);
   // Text bars use the listing skeleton's small radius, not pill ends.
   assert.match(
     detailCss,
@@ -319,16 +319,14 @@ test("detail metadata shows source, then date, then views, without duration or s
   assert.doesNotMatch(detailCss, /\.vd-meta__chip:not\(\.vd-meta__chip--plain\)::before|--chip-dot/);
 });
 
-test("detail loading title bar is a bold bar on the shared responsive title", () => {
+test("detail loading title bar is a full-width bold bar on the shared responsive title", () => {
   const titleRules = [...detailCss.matchAll(/\.vd-skeleton__title\s*\{([^}]*)\}/g)];
-  assert.equal(titleRules.length, 2);
+  assert.equal(titleRules.length, 1);
   // As tall as the title's text, centred in its line box, with a small radius.
-  assert.match(titleRules[0][1], /width:\s*64%;/);
+  assert.match(titleRules[0][1], /width:\s*100%;/);
   assert.match(titleRules[0][1], /height:\s*1em;/);
   assert.match(titleRules[0][1], /margin-block:\s*calc\(\(1lh - 1em\) \/ 2\);/);
   assert.match(titleRules[0][1], /border-radius:\s*4px;/);
-  // Full width on phones.
-  assert.match(titleRules[1][1], /^\s*width:\s*100%;\s*$/);
   assert.match(detailLoadingSource, /className="vd-header__title vd-skeleton__bone vd-skeleton__title"/);
 });
 
