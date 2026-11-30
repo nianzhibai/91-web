@@ -116,7 +116,6 @@ test("phone tags form one full-bleed swipe row that reveals the active tag", () 
   const chip = ruleBody(phoneStyles, ".tag-cloud__link");
   assert.match(chip, /white-space\s*:\s*nowrap/);
   assert.match(chip, /box-shadow\s*:\s*none/);
-  assert.match(ruleBody(phoneStyles, ".tag-cloud__link::before"), /content\s*:\s*none/);
 
   assert.match(tagCloudSource, /ref=\{containerRef\}/);
   assert.match(tagCloudSource, /container\.scrollWidth <= container\.clientWidth/);
@@ -170,6 +169,7 @@ test("home and list pages load the shared tag cloud independently from video res
   assert.match(tagCloudLink, /overflow-wrap\s*:\s*anywhere/);
   assert.match(tagCloudLink, /border-radius\s*:\s*var\(--radius-pill\)/);
   assert.match(ruleBody(searchCss, ".tag-cloud__link.is-active"), /background-color\s*:\s*var\(--accent\)/);
+  assert.doesNotMatch(searchCss, /\.tag-cloud__link(?:\.is-active)?::before/);
   assert.doesNotMatch(searchCss, /tag-cloud__placeholder|\.tag-cloud-container\[aria-busy/);
 
   assert.match(searchPanelSource, /placeholder = "搜你想搜"/);

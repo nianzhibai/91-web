@@ -172,22 +172,10 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.tag-cloud__link::before {
-  content: "#";
-  margin-right: 2px;
-  color: var(--text-faint);
-  font-weight: var(--weight-regular);
-}
-
 .tag-cloud__link.is-active {
   background-color: var(--accent);
   box-shadow: none;
   color: var(--text-on-accent);
-}
-
-.tag-cloud__link.is-active::before {
-  color: inherit;
-  opacity: 0.6;
 }
 
 /* Touch browsers can retain :hover after a tap and while returning in history. */
@@ -255,7 +243,7 @@
     display: none;
   }
 
-  /* Filled like the detail page's action pills; no outline or `#` noise. */
+  /* Filled like the detail page's action pills without an outline. */
   .tag-cloud__link {
     flex: 0 0 auto;
     min-height: 32px;
@@ -264,10 +252,6 @@
     box-shadow: none;
     white-space: nowrap;
     overflow-wrap: normal;
-  }
-
-  .tag-cloud__link::before {
-    content: none;
   }
 }
 
