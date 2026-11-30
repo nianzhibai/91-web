@@ -110,7 +110,7 @@
   font-size: var(--font-base);
   font-weight: var(--weight-medium);
   line-height: 1.5;
-  animation: toast-in var(--duration-normal) var(--ease-out);
+  animation: toast-in var(--motion-normal) var(--ease-out);
   pointer-events: auto;
 }
 
@@ -255,7 +255,7 @@
   font-size: var(--font-sm);
   font-weight: var(--weight-medium);
   pointer-events: none;
-  animation: toast-in var(--duration-normal) var(--ease-out);
+  animation: toast-in var(--motion-normal) var(--ease-out);
 }
 
 .pwa-offline-banner svg {

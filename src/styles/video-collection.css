@@ -103,7 +103,7 @@
     justify-content: center;
     padding-top: env(safe-area-inset-top, 0px);
     background: rgba(3, 5, 10, 0.62);
-    animation: vd-collection-backdrop-in var(--duration-fast) var(--ease-out);
+    animation: vd-collection-backdrop-in var(--motion-fast) var(--ease-out);
     overscroll-behavior: contain;
     -webkit-tap-highlight-color: transparent;
   }
@@ -129,7 +129,7 @@
   }
 
   .vd-collection-sheet.is-entering {
-    animation: vd-collection-sheet-in var(--duration-normal) var(--ease-out);
+    animation: vd-collection-sheet-in var(--motion-normal) var(--ease-out);
   }
 
   .vd-collection-sheet.is-dragging {

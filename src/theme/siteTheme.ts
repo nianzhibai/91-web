@@ -43,14 +43,14 @@ export const siteTheme = defineTheme({
 
     // Monochrome primary accent (near-black in light, near-white in dark)
     "--color-accent": ["#18181b", "#f4f4f5"],
-    "--color-accent-muted": ["rgba(24, 24, 27, 0.08)", "rgba(244, 244, 245, 0.12)"],
+    "--color-accent-muted": ["rgba(24, 24, 27, 0.07)", "rgba(244, 244, 245, 0.1)"],
     "--color-on-accent": ["#ffffff", "#0c0c0e"],
     "--color-text-accent": ["#18181b", "#f4f4f5"],
     "--color-icon-accent": ["#18181b", "#f4f4f5"],
 
     // Neutral & Overlays
     "--color-neutral": ["rgba(9, 9, 11, 0.06)", "rgba(244, 244, 245, 0.08)"],
-    "--color-overlay": ["rgba(9, 9, 11, 0.44)", "rgba(6, 6, 8, 0.7)"],
+    "--color-overlay": ["rgba(9, 9, 11, 0.4)", "rgba(6, 6, 8, 0.66)"],
     "--color-overlay-hover": ["rgba(9, 9, 11, 0.045)", "rgba(244, 244, 245, 0.06)"],
     "--color-overlay-pressed": ["rgba(9, 9, 11, 0.08)", "rgba(244, 244, 245, 0.1)"],
 
@@ -69,22 +69,22 @@ export const siteTheme = defineTheme({
 
     // Status tones aligned with existing site palette
     "--color-success": ["#16794f", "#5fcf9c"],
-    "--color-success-muted": ["rgba(22, 121, 79, 0.1)", "rgba(95, 207, 156, 0.14)"],
+    "--color-success-muted": ["rgba(22, 121, 79, 0.09)", "rgba(95, 207, 156, 0.12)"],
     "--color-text-success": ["#16794f", "#5fcf9c"],
     "--color-on-success-muted": ["#16794f", "#8fd6b7"],
 
     "--color-warning": ["#96620f", "#e8b765"],
-    "--color-warning-muted": ["rgba(150, 98, 15, 0.1)", "rgba(232, 183, 101, 0.14)"],
+    "--color-warning-muted": ["rgba(150, 98, 15, 0.09)", "rgba(232, 183, 101, 0.12)"],
     "--color-text-warning": ["#96620f", "#e8b765"],
     "--color-on-warning-muted": ["#7a5a22", "#e8b765"],
 
     "--color-error": ["#c42a43", "#f2727f"],
-    "--color-error-muted": ["rgba(196, 42, 67, 0.09)", "rgba(242, 114, 127, 0.14)"],
+    "--color-error-muted": ["rgba(196, 42, 67, 0.08)", "rgba(242, 114, 127, 0.12)"],
     "--color-text-error": ["#c42a43", "#f2727f"],
     "--color-on-error-muted": ["#c42a43", "#f2727f"],
 
     "--color-info": ["#2f62b3", "#7fb0f5"],
-    "--color-info-muted": ["rgba(47, 98, 179, 0.1)", "rgba(127, 176, 245, 0.14)"],
+    "--color-info-muted": ["rgba(47, 98, 179, 0.09)", "rgba(127, 176, 245, 0.12)"],
     "--color-text-info": ["#2f62b3", "#7fb0f5"],
     "--color-on-info-muted": ["#2f62b3", "#7fb0f5"],
   },

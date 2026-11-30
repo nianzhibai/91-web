@@ -15,6 +15,9 @@ import type { Theme } from "@91/client/types";
 export type { Theme } from "@91/client/types";
 
 const STORAGE_KEY = "video-site:theme";
+const RETIRED_LIGHT_THEMES = new Set(["pink", "sky"]);
+
+let themeColorOverride: string | null = null;
 
 /** Browser chrome colors (`--bg-page`); index.html's inline script mirrors them. */
 export const THEME_COLORS: Record<Theme, string> = {
@@ -27,12 +30,50 @@ export function isTheme(value: unknown): value is Theme {
 }
 
 /**
+ * Normalizes a persisted or server theme value, migrating retired light
+ * palettes ("pink" / "sky") to "light" (mirrored in index.html's boot script).
+ */
+export function normalizeTheme(value: unknown): Theme | null {
+  if (isTheme(value)) return value;
+  if (typeof value === "string" && RETIRED_LIGHT_THEMES.has(value)) return "light";
+  return null;
+}
+
+function syncThemeColorMeta(theme: Theme): void {
+  if (typeof document === "undefined") return;
+  const targetColor = themeColorOverride ?? THEME_COLORS[theme];
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) {
+    meta = document.createElement("meta");
+    meta.name = "theme-color";
+    document.head.appendChild(meta);
+  }
+  meta.setAttribute("content", targetColor);
+}
+
+/**
+ * Temporarily overrides `<meta name="theme-color">` (e.g. pure black on the
+ * immersive Shorts page) without racing against `applyTheme()`.
+ * Returns a cleanup callback that restores the active theme's chrome color.
+ */
+export function overrideThemeColor(color: string): () => void {
+  const previous = themeColorOverride;
+  themeColorOverride = color;
+  syncThemeColorMeta(getCurrentTheme());
+  return () => {
+    if (themeColorOverride !== color) return;
+    themeColorOverride = previous;
+    syncThemeColorMeta(getCurrentTheme());
+  };
+}
+
+/**
  * 拿到当前 DOM 上生效的主题。如果 <html data-theme> 没设，返回 "dark"（兜底）。
  */
 export function getCurrentTheme(): Theme {
   if (typeof document === "undefined") return "dark";
   const v = document.documentElement.getAttribute("data-theme");
-  return isTheme(v) ? v : "dark";
+  return normalizeTheme(v) ?? "dark";
 }
 
 /**
@@ -43,17 +84,16 @@ export function getCurrentTheme(): Theme {
  * 直接忽略，避免 setAttribute("data-theme", "undefined") 这类污染。
  */
 export function applyTheme(theme: Theme | string | undefined | null): void {
-  if (!isTheme(theme)) {
+  const normalized = normalizeTheme(theme);
+  if (!normalized) {
     return;
   }
   if (typeof document !== "undefined") {
-    document.documentElement.setAttribute("data-theme", theme);
-    document
-      .querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-      ?.setAttribute("content", THEME_COLORS[theme]);
+    document.documentElement.setAttribute("data-theme", normalized);
+    syncThemeColorMeta(normalized);
   }
   try {
-    localStorage.setItem(STORAGE_KEY, theme);
+    localStorage.setItem(STORAGE_KEY, normalized);
   } catch {
     // 隐私模式 / quota 用尽：忽略
   }
@@ -66,9 +106,10 @@ export function applyTheme(theme: Theme | string | undefined | null): void {
 export async function syncThemeFromServer(): Promise<Theme> {
   try {
     const data = await client.settings.theme();
-    if (isTheme(data.theme)) {
-      applyTheme(data.theme);
-      return data.theme;
+    const normalized = normalizeTheme(data.theme);
+    if (normalized) {
+      applyTheme(normalized);
+      return normalized;
     }
   } catch {
     // 网络失败：保留 localStorage / data-theme 的现状

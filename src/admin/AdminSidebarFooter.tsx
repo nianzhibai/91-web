@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Home, LogOut, Moon, RefreshCw, Sun } from "lucide-react";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { applyTheme, getCurrentTheme, isTheme, type Theme } from "@/lib/theme";
+import { applyTheme, isTheme, normalizeTheme, type Theme } from "@/lib/theme";
+import { useCurrentTheme } from "@/lib/useCurrentTheme";
 import * as api from "./api";
 import { useToast } from "@/components/ToastContext";
 
@@ -24,7 +25,7 @@ export function AdminSidebarFooter({
   onLogout,
 }: AdminSidebarFooterProps) {
   const { show } = useToast();
-  const [activeTheme, setActiveTheme] = useState<Theme>(getCurrentTheme());
+  const activeTheme = useCurrentTheme();
   const [loadingTheme, setLoadingTheme] = useState(true);
   const [savingTheme, setSavingTheme] = useState(false);
 
@@ -33,9 +34,9 @@ export function AdminSidebarFooter({
     api
       .getSettings()
       .then((settings) => {
-        if (!mounted || !isTheme(settings.theme)) return;
-        setActiveTheme(settings.theme);
-        applyTheme(settings.theme);
+        const normalized = normalizeTheme(settings.theme);
+        if (!mounted || !normalized) return;
+        applyTheme(normalized);
       })
       .catch(() => {
         // 启动时同步主题失败不阻塞后台，其余操作仍可正常使用。
@@ -53,17 +54,14 @@ export function AdminSidebarFooter({
     if (next === activeTheme || loadingTheme || savingTheme) return;
 
     const previous = activeTheme;
-    setActiveTheme(next);
     applyTheme(next);
     setSavingTheme(true);
 
     try {
       const response = await api.updateSettings({ theme: next });
-      const savedTheme = isTheme(response.theme) ? response.theme : next;
-      setActiveTheme(savedTheme);
+      const savedTheme = normalizeTheme(response.theme) ?? next;
       applyTheme(savedTheme);
     } catch (error) {
-      setActiveTheme(previous);
       applyTheme(previous);
       show(error instanceof Error ? error.message : "保存失败", "error");
     } finally {

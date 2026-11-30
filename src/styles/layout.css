@@ -212,7 +212,7 @@
   opacity: 0;
   pointer-events: none;
   transform: translateY(8px) scale(0.92);
-  transition: opacity var(--transition-normal), transform var(--duration-normal) var(--ease-spring),
+  transition: opacity var(--transition-normal), transform var(--motion-normal) var(--ease-spring),
     background var(--transition-fast);
   z-index: var(--z-overlay);
 }
@@ -252,7 +252,7 @@
   cursor: pointer;
   z-index: var(--z-overlay);
   transform: translateY(calc(var(--home-refresh-lift) * -1)) scale(var(--home-refresh-scale));
-  transition: transform var(--duration-normal) var(--ease-out), background var(--transition-fast);
+  transition: transform var(--motion-normal) var(--ease-out), background var(--transition-fast);
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -275,7 +275,7 @@
 }
 
 .home-refresh svg {
-  transition: transform var(--duration-slow) var(--ease-out);
+  transition: transform var(--motion-slow) var(--ease-out);
 }
 
 .home-refresh:disabled,

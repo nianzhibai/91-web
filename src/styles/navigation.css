@@ -426,7 +426,7 @@ html[data-theme="light"][data-display-mode="standalone"] .main-nav::before {
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-xl);
     transform-origin: top right;
-    animation: mobile-nav-pop var(--duration-normal) var(--ease-out);
+    animation: mobile-nav-pop var(--motion-normal) var(--ease-out);
   }
 
   @keyframes mobile-nav-pop {

@@ -381,7 +381,7 @@ test("detail loading skeleton draws the actions in their real shapes", () => {
 });
 
 test("detail skeleton bones share one shimmer and fade in after a beat", () => {
-  assert.match(detailCss, /\.vd-skeleton\s*\{[^}]*animation:\s*vd-skeleton-in var\(--duration-normal\) var\(--ease-out\) 120ms both;/s);
+  assert.match(detailCss, /\.vd-skeleton\s*\{[^}]*animation:\s*vd-skeleton-in var\(--motion-normal\) var\(--ease-out\) 120ms both;/s);
   assert.match(
     detailCss,
     /\.vd-skeleton__bone\s*\{[^}]*var\(--bg-skeleton\) 25%,[^}]*var\(--bg-elevated\) 50%,[^}]*animation:\s*shimmer 1\.5s ease-in-out infinite;/s

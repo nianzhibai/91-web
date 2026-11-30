@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
-import { THEME_COLORS } from "../src/lib/theme.ts";
+import { applyTheme, normalizeTheme, overrideThemeColor, THEME_COLORS } from "../src/lib/theme.ts";
+import { siteTheme } from "../src/theme/siteTheme.ts";
 
 const indexHtml = readFileSync(
   new URL("../index.html", import.meta.url),
@@ -60,5 +61,92 @@ test("browser chrome colors match each theme's page background token", () => {
     const block = tokens.slice(tokens.indexOf(`:root[data-theme="${theme}"]`));
     const pageBackground = /--bg-page:\s*([^;]+);/.exec(block)?.[1].trim();
     assert.equal(THEME_COLORS[theme], pageBackground);
+  }
+});
+
+test("normalizeTheme migrates retired light palettes just like index.html", () => {
+  assert.equal(normalizeTheme("dark"), "dark");
+  assert.equal(normalizeTheme("light"), "light");
+  assert.equal(normalizeTheme("pink"), "light");
+  assert.equal(normalizeTheme("sky"), "light");
+  assert.equal(normalizeTheme("unknown"), null);
+});
+
+test("overrideThemeColor survives applyTheme and restores the active theme color", () => {
+  const dom = new JSDOM(indexHtml, { url: "http://localhost/" });
+  const prevDocument = globalThis.document;
+  const prevLocalStorage = globalThis.localStorage;
+  Object.defineProperty(globalThis, "document", { value: dom.window.document, configurable: true });
+  Object.defineProperty(globalThis, "localStorage", { value: dom.window.localStorage, configurable: true });
+  try {
+    applyTheme("dark");
+    const restore = overrideThemeColor("#000000");
+    assert.equal(
+      dom.window.document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
+      "#000000"
+    );
+    applyTheme("light");
+    assert.equal(dom.window.document.documentElement.getAttribute("data-theme"), "light");
+    assert.equal(
+      dom.window.document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
+      "#000000"
+    );
+    restore();
+    assert.equal(
+      dom.window.document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
+      THEME_COLORS.light
+    );
+  } finally {
+    Object.defineProperty(globalThis, "document", { value: prevDocument, configurable: true });
+    Object.defineProperty(globalThis, "localStorage", { value: prevLocalStorage, configurable: true });
+    dom.window.close();
+  }
+});
+
+test("siteTheme tokens stay aligned with tokens.css across light and dark themes", () => {
+  const tokensCss = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8");
+  const darkBlock = tokensCss.slice(
+    tokensCss.indexOf(':root[data-theme="dark"]'),
+    tokensCss.indexOf(':root[data-theme="light"]')
+  );
+  const lightBlock = tokensCss.slice(tokensCss.indexOf(':root[data-theme="light"]'));
+  const readToken = (block: string, name: string) =>
+    new RegExp(`${name}:\\s*([^;]+);`).exec(block)?.[1].trim();
+
+  const sharedPairs: ReadonlyArray<[string, keyof typeof siteTheme.tokens]> = [
+    ["--bg-page", "--color-background-body"],
+    ["--bg-surface", "--color-background-surface"],
+    ["--bg-overlay", "--color-overlay"],
+    ["--accent", "--color-accent"],
+    ["--accent-soft", "--color-accent-muted"],
+    ["--success-soft", "--color-success-muted"],
+    ["--warning-soft", "--color-warning-muted"],
+    ["--danger-soft", "--color-error-muted"],
+    ["--info-soft", "--color-info-muted"],
+  ];
+
+  const parseLightDark = (value: unknown): [string, string] => {
+    if (Array.isArray(value) && value.length === 2) return [String(value[0]), String(value[1])];
+    const str = String(value);
+    const inner = /^light-dark\((.+)\)$/.exec(str)?.[1];
+    assert.ok(inner, `expected light-dark(...) token value, got ${str}`);
+    let depth = 0;
+    let splitAt = -1;
+    for (let i = 0; i < inner.length; i += 1) {
+      if (inner[i] === "(") depth += 1;
+      else if (inner[i] === ")") depth -= 1;
+      else if (inner[i] === "," && depth === 0) {
+        splitAt = i;
+        break;
+      }
+    }
+    assert.notEqual(splitAt, -1, `could not split light-dark token: ${str}`);
+    return [inner.slice(0, splitAt).trim(), inner.slice(splitAt + 1).trim()];
+  };
+
+  for (const [cssVar, astryxVar] of sharedPairs) {
+    const [lightVal, darkVal] = parseLightDark(siteTheme.tokens[astryxVar]);
+    assert.equal(lightVal, readToken(lightBlock, cssVar), `light drift: ${cssVar} vs ${astryxVar}`);
+    assert.equal(darkVal, readToken(darkBlock, cssVar), `dark drift: ${cssVar} vs ${astryxVar}`);
   }
 });

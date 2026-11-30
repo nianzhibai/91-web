@@ -24,6 +24,7 @@ import {
   setVideoSourceActive,
 } from "@/lib/videoSource";
 import { bindVideoMediaSession } from "@/lib/mediaSession";
+import { overrideThemeColor } from "@/lib/theme";
 import { bindPlaybackWakeLock } from "@/lib/wakeLock";
 import {
   averageBytesPerSecond,
@@ -785,17 +786,7 @@ function ShortsPlayback({
       body.style.background = "#000";
     }
 
-    let prevThemeColor: string | null = null;
-    let themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    const createdMeta = !themeMeta;
-    if (!themeMeta) {
-      themeMeta = document.createElement("meta");
-      themeMeta.name = "theme-color";
-      document.head.appendChild(themeMeta);
-    } else {
-      prevThemeColor = themeMeta.content;
-    }
-    themeMeta.content = "#000000";
+    const restoreThemeColor = overrideThemeColor("#000000");
 
     return () => {
       html.classList.remove("shorts-document-scroll");
@@ -807,10 +798,7 @@ function ShortsPlayback({
       body.style.overflow = prevBodyOverflow;
       body.style.background = prevBodyBg;
       window.history.scrollRestoration = prevScrollRestoration;
-      if (themeMeta) {
-        if (createdMeta) themeMeta.remove();
-        else if (prevThemeColor !== null) themeMeta.content = prevThemeColor;
-      }
+      restoreThemeColor();
     };
   }, [useDocumentScroll, usePagerGestures]);
 

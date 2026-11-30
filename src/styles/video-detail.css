@@ -823,7 +823,7 @@
  * skeleton flash. */
 .vd-skeleton {
   align-items: start;
-  animation: vd-skeleton-in var(--duration-normal) var(--ease-out) 120ms both;
+  animation: vd-skeleton-in var(--motion-normal) var(--ease-out) 120ms both;
 }
 
 @keyframes vd-skeleton-in {

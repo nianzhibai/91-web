@@ -55,7 +55,7 @@ test("video skeleton mirrors thumbnail, title, and metadata structure", () => {
   // Fades in late so fast loads skip the skeleton.
   assert.match(
     ruleBody(videoCardCss, ".video-grid-loading"),
-    /animation:\s*video-grid-loading-in var\(--duration-normal\) var\(--ease-out\) 120ms both;/
+    /animation:\s*video-grid-loading-in var\(--motion-normal\) var\(--ease-out\) 120ms both;/
   );
   assert.match(skeleton, /background\s*:\s*transparent/);
   assert.match(skeleton, /--skeleton-shimmer-base\s*:\s*var\(--bg-skeleton\)/);

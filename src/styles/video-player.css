@@ -406,7 +406,7 @@
   -webkit-backdrop-filter: blur(14px) saturate(120%);
   color: #fff;
   text-align: center;
-  animation: video-player-overlay-in var(--duration-normal) var(--ease-out);
+  animation: video-player-overlay-in var(--motion-normal) var(--ease-out);
 }
 
 .video-player__processing {
@@ -427,7 +427,7 @@
   align-items: center;
   min-width: 0;
   max-width: 340px;
-  animation: video-player-overlay-body-in var(--duration-slow) var(--ease-out);
+  animation: video-player-overlay-body-in var(--motion-slow) var(--ease-out);
 }
 
 .video-player__error-heading {
