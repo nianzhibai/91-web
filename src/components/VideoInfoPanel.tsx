@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pencil, Tag } from "lucide-react";
+import { Pencil, Plus, Search, Tag } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -8,6 +8,7 @@ import { HStack } from "@astryxdesign/core/HStack";
 import { Layout, LayoutContent, LayoutFooter } from "@astryxdesign/core/Layout";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { Text } from "@astryxdesign/core/Text";
+import { TextInput } from "@astryxdesign/core/TextInput";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useDocumentScrollLock } from "@/lib/useDocumentScrollLock";
@@ -20,10 +21,28 @@ type Props = {
   availableTags?: TagItem[];
   availableTagsLoading?: boolean;
   availableTagsError?: string;
+  onOpenTagEditor?: () => void;
   onRetryAvailableTags?: () => void;
+  onCreateTag?: (label: string) => Promise<string>;
   tagSaving?: boolean;
   onTagsChange?: (tags: string[]) => Promise<void>;
 };
+
+function normalizeTagLabel(label: string) {
+  return label.trim().toLowerCase();
+}
+
+function hasTagLabel(labels: readonly string[], target: string) {
+  const normalizedTarget = normalizeTagLabel(target);
+  return labels.some((label) => normalizeTagLabel(label) === normalizedTarget);
+}
+
+function toggleTagLabel(labels: readonly string[], target: string) {
+  const normalizedTarget = normalizeTagLabel(target);
+  return hasTagLabel(labels, target)
+    ? labels.filter((label) => normalizeTagLabel(label) !== normalizedTarget)
+    : [...labels, target];
+}
 
 /** 视频标签卡，管理员可通过弹窗编辑标签。 */
 export function VideoInfoPanel({
@@ -31,48 +50,108 @@ export function VideoInfoPanel({
   availableTags = [],
   availableTagsLoading = false,
   availableTagsError = "",
+  onOpenTagEditor,
   onRetryAvailableTags,
+  onCreateTag,
   tagSaving = false,
   onTagsChange,
 }: Props) {
   const [editingTags, setEditingTags] = useState(false);
   const [draftTags, setDraftTags] = useState<string[]>(video.tags ?? []);
+  const [tagQuery, setTagQuery] = useState("");
+  const [creatingTag, setCreatingTag] = useState(false);
+  const [createdInSession, setCreatedInSession] = useState<string[]>([]);
   const [tagError, setTagError] = useState("");
+  const busy = tagSaving || creatingTag;
 
   useDocumentScrollLock(editingTags);
   useNativeBackHandler(editingTags, () => {
-    if (!tagSaving) closeTagEditor();
+    if (!busy) closeTagEditor();
   });
 
   const tags = video.tags ?? [];
 
   const sortedAvailable = useMemo(() => {
+    const createdRank = new Map(
+      createdInSession.map((label, index) => [normalizeTagLabel(label), index])
+    );
     return [...availableTags].sort((a, b) => {
+      const ar = createdRank.get(normalizeTagLabel(a.label));
+      const br = createdRank.get(normalizeTagLabel(b.label));
+      if (ar !== undefined || br !== undefined) {
+        if (ar === undefined) return 1;
+        if (br === undefined) return -1;
+        return ar - br;
+      }
       const ac = a.count ?? 0;
       const bc = b.count ?? 0;
       if (bc !== ac) return bc - ac;
       return a.label.localeCompare(b.label, "zh-Hans-CN");
     });
-  }, [availableTags]);
+  }, [availableTags, createdInSession]);
+
+  const cleanQuery = tagQuery.trim();
+  const normalizedQuery = normalizeTagLabel(cleanQuery);
+  const exactMatchExists =
+    normalizedQuery !== "" &&
+    availableTags.some((tag) => normalizeTagLabel(tag.label) === normalizedQuery);
+  const canCreateTag =
+    Boolean(onCreateTag) &&
+    cleanQuery !== "" &&
+    !exactMatchExists &&
+    !availableTagsLoading;
+  const filteredAvailable = useMemo(() => {
+    if (!normalizedQuery) return sortedAvailable;
+    return sortedAvailable.filter((tag) =>
+      tag.label.toLowerCase().includes(normalizedQuery)
+    );
+  }, [normalizedQuery, sortedAvailable]);
 
   function openTagEditor() {
     setDraftTags(tags);
+    setTagQuery("");
+    setCreatedInSession([]);
     setTagError("");
     setEditingTags(true);
+    onOpenTagEditor?.();
   }
 
   function closeTagEditor() {
-    if (tagSaving) return;
+    if (busy) return;
     setEditingTags(false);
+    setTagQuery("");
+    setCreatedInSession([]);
     setTagError("");
   }
 
+  async function handleCreateTag() {
+    if (!onCreateTag || !canCreateTag || busy) return;
+    setCreatingTag(true);
+    setTagError("");
+    try {
+      const createdLabel = await onCreateTag(cleanQuery);
+      setCreatedInSession((prev) =>
+        hasTagLabel(prev, createdLabel) ? prev : [createdLabel, ...prev]
+      );
+      setDraftTags((prev) =>
+        hasTagLabel(prev, createdLabel) ? prev : [...prev, createdLabel]
+      );
+      setTagQuery("");
+    } catch (e) {
+      setTagError(e instanceof Error ? e.message : "新建标签失败");
+    } finally {
+      setCreatingTag(false);
+    }
+  }
+
   async function saveTags() {
-    if (!onTagsChange) return;
+    if (!onTagsChange || busy) return;
     setTagError("");
     try {
       await onTagsChange(draftTags);
       setEditingTags(false);
+      setTagQuery("");
+      setCreatedInSession([]);
     } catch (e) {
       setTagError(e instanceof Error ? e.message : "保存标签失败");
     }
@@ -117,7 +196,7 @@ export function VideoInfoPanel({
         onOpenChange={(open) => {
           if (!open) closeTagEditor();
         }}
-        purpose={tagSaving ? "required" : "form"}
+        purpose={busy ? "required" : "form"}
         width={480}
         className="vd-dialog"
       >
@@ -127,13 +206,54 @@ export function VideoInfoPanel({
           header={
             <DialogHeader
               title="选择适用的标签"
-              onOpenChange={tagSaving ? undefined : (open) => { if (!open) closeTagEditor(); }}
+              onOpenChange={busy ? undefined : (open) => { if (!open) closeTagEditor(); }}
               hasDivider={false}
             />
           }
           content={
             <LayoutContent>
               <VStack gap={4}>
+                <div className="vd-tag-editor__search">
+                  <div className="vd-tag-editor__search-box">
+                    <TextInput
+                      type="text"
+                      size="sm"
+                      label={onCreateTag ? "搜索或新建标签" : "搜索标签"}
+                      isLabelHidden
+                      value={tagQuery}
+                      onChange={(next) => {
+                        setTagQuery(next);
+                        if (tagError) setTagError("");
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && canCreateTag && !busy) {
+                          e.preventDefault();
+                          void handleCreateTag();
+                        }
+                      }}
+                      placeholder={onCreateTag ? "搜索或新建标签" : "搜索标签"}
+                      startIcon={<Search size={14} aria-hidden="true" />}
+                      hasClear={!busy}
+                      // Read-only while creating keeps focus for consecutive entries.
+                      isReadOnly={creatingTag}
+                      isDisabled={tagSaving}
+                      width="100%"
+                    />
+                  </div>
+                  {canCreateTag && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="vd-tag-editor__create"
+                      icon={<Plus size={14} aria-hidden="true" />}
+                      label={creatingTag ? "新建中..." : "新建"}
+                      isLoading={creatingTag}
+                      isDisabled={busy}
+                      onClick={() => void handleCreateTag()}
+                    />
+                  )}
+                </div>
+
                 <div className="vd-tag-editor__grid">
                   {availableTagsLoading ? (
                     <HStack gap={2} align="center" justify="center" className="vd-tag-editor__empty" role="status">
@@ -155,26 +275,26 @@ export function VideoInfoPanel({
                         ) : undefined
                       }
                     />
-                  ) : sortedAvailable.length === 0 ? (
+                  ) : filteredAvailable.length === 0 ? (
                     <Text type="supporting" color="secondary" className="vd-tag-editor__empty">
-                      暂无可用标签
+                      {cleanQuery
+                        ? canCreateTag
+                          ? "未找到匹配标签，可新建对应标签"
+                          : "未找到匹配标签"
+                        : "暂无可用标签"}
                     </Text>
                   ) : (
-                    sortedAvailable.map((tag) => {
-                      const checked = draftTags.includes(tag.label);
+                    filteredAvailable.map((tag) => {
+                      const checked = hasTagLabel(draftTags, tag.label);
                       return (
                         <ToggleButton
                           key={tag.id}
                           size="sm"
                           label={tag.label}
                           isPressed={checked}
-                          isDisabled={tagSaving}
+                          isDisabled={busy}
                           onPressedChange={() =>
-                            setDraftTags((prev) =>
-                              prev.includes(tag.label)
-                                ? prev.filter((t) => t !== tag.label)
-                                : [...prev, tag.label]
-                            )
+                            setDraftTags((prev) => toggleTagLabel(prev, tag.label))
                           }
                         />
                       );
@@ -193,13 +313,13 @@ export function VideoInfoPanel({
                   variant="secondary"
                   label="取消"
                   onClick={closeTagEditor}
-                  isDisabled={tagSaving}
+                  isDisabled={busy}
                 />
                 <Button
                   variant="primary"
                   label={tagSaving ? "保存中..." : "保存"}
                   isLoading={tagSaving}
-                  isDisabled={tagSaving || availableTagsLoading || !!availableTagsError}
+                  isDisabled={busy || availableTagsLoading || !!availableTagsError}
                   onClick={saveTags}
                 />
               </HStack>

@@ -65,7 +65,22 @@
 }
 
 /* ---------- Tag editor ---------- */
-/* No padding of its own: the chips start on the dialog's content inset. */
+/* No padding of its own: the controls start on the dialog's content inset. */
+.vd-tag-editor__search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.vd-tag-editor__search-box {
+  flex: 1;
+  min-width: 0;
+}
+
+.vd-tag-editor__create {
+  flex-shrink: 0;
+}
+
 .vd-tag-editor__grid {
   display: flex;
   flex-wrap: wrap;
