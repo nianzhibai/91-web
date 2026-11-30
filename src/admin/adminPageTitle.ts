@@ -12,17 +12,23 @@ export const ADMIN_PAGE_TITLES = [
 
 export const DEFAULT_ADMIN_PAGE_TITLE = "后台管理";
 
+export type AdminPagePath = (typeof ADMIN_PAGE_TITLES)[number]["path"];
+
 function normalizeAdminPath(pathname: string): string {
   return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
 }
 
-/** Resolve both current routes and future nested detail routes to one page title. */
-export function getAdminPageTitle(pathname: string): string {
+/** Resolve top-level and nested admin routes to their owning page entry. */
+export function matchAdminPage(pathname: string): (typeof ADMIN_PAGE_TITLES)[number] | undefined {
   const normalizedPath = normalizeAdminPath(pathname);
-  const page = ADMIN_PAGE_TITLES.find(
+  return ADMIN_PAGE_TITLES.find(
     ({ path }) => normalizedPath === path || normalizedPath.startsWith(`${path}/`)
   );
-  return page?.title ?? DEFAULT_ADMIN_PAGE_TITLE;
+}
+
+/** Resolve both current routes and future nested detail routes to one page title. */
+export function getAdminPageTitle(pathname: string): string {
+  return matchAdminPage(pathname)?.title ?? DEFAULT_ADMIN_PAGE_TITLE;
 }
 
 /** Drive details render their own storage name, so the shared page header is redundant. */

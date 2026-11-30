@@ -13,7 +13,7 @@ import {
   useNavigationType,
   useOutlet,
 } from "react-router";
-import { ADMIN_PAGE_TITLES } from "./adminPageTitle";
+import { matchAdminPage } from "./adminPageTitle";
 
 type CachedAdminRoute = {
   outlet: ReactElement;
@@ -30,11 +30,7 @@ const AdminRouteActiveContext = createContext(true);
  * bounds the cache instead of retaining arbitrary or redirect-only routes.
  */
 export function getAdminRouteCacheKey(pathname: string): string | null {
-  const normalizedPath = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  const page = ADMIN_PAGE_TITLES.find(
-    ({ path }) => normalizedPath === path || normalizedPath.startsWith(`${path}/`)
-  );
-  return page?.path ?? null;
+  return matchAdminPage(pathname)?.path ?? null;
 }
 
 export function useAdminRouteActive(): boolean {

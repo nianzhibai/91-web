@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { COMPACT_MOBILE_QUERY } from "../src/lib/responsive.ts";
 
 const tagsPageSource = readFileSync(
   new URL("../src/admin/TagsPage.tsx", import.meta.url),
@@ -11,9 +12,9 @@ const adminCss = readFileSync(new URL("../src/styles/admin.css", import.meta.url
 test("admin tags page limits visible tags by viewport", () => {
   assert.match(tagsPageSource, /const DESKTOP_TAGS_PAGE_SIZE = 24;/);
   assert.match(tagsPageSource, /const MOBILE_TAGS_PAGE_SIZE = 8;/);
-  assert.match(tagsPageSource, /const TAGS_MOBILE_QUERY = "\(max-width: 640px\)";/);
+  assert.equal(COMPACT_MOBILE_QUERY, "(max-width: 640px)");
   assert.match(tagsPageSource, /const pageSize = useTagsPageSize\(\);/);
-  assert.match(tagsPageSource, /window\.matchMedia\(TAGS_MOBILE_QUERY\)/);
+  assert.match(tagsPageSource, /useMediaQuery\(COMPACT_MOBILE_QUERY\)/);
 });
 
 test("admin tags page renders only the current page", () => {

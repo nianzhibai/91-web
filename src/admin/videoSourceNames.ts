@@ -2,6 +2,12 @@ import type * as api from "./api";
 
 export const LOCAL_UPLOAD_SOURCE_ID = "local-upload";
 export const TELEGRAM_LOCAL_SOURCE_ID = "telegram-local";
+export const LOCAL_UPLOAD_SOURCE_LABEL = "本地存储";
+export const TELEGRAM_LOCAL_SOURCE_LABEL = "Telegram";
+
+export function isSpecialVideoSourceId(id: string): boolean {
+  return id === LOCAL_UPLOAD_SOURCE_ID || id === TELEGRAM_LOCAL_SOURCE_ID;
+}
 
 type NamedSource = { id: string; name?: string };
 
@@ -16,8 +22,8 @@ export function buildVideoSourceNameMap(
   for (const crawler of crawlers) {
     map.set(crawler.id, crawler.name || crawler.id);
   }
-  map.set(LOCAL_UPLOAD_SOURCE_ID, "本地存储");
-  map.set(TELEGRAM_LOCAL_SOURCE_ID, "Telegram");
+  map.set(LOCAL_UPLOAD_SOURCE_ID, LOCAL_UPLOAD_SOURCE_LABEL);
+  map.set(TELEGRAM_LOCAL_SOURCE_ID, TELEGRAM_LOCAL_SOURCE_LABEL);
   return map;
 }
 
@@ -30,14 +36,14 @@ export function mergedVideoSourceOptions(
     { value: "", label: "全部来源" },
   ];
   for (const drive of drives) {
-    if (drive.id === LOCAL_UPLOAD_SOURCE_ID || drive.id === TELEGRAM_LOCAL_SOURCE_ID) {
+    if (isSpecialVideoSourceId(drive.id)) {
       continue;
     }
     options.push({ value: drive.id, label: drive.name || drive.id });
   }
-  options.push({ value: LOCAL_UPLOAD_SOURCE_ID, label: "本地存储" });
+  options.push({ value: LOCAL_UPLOAD_SOURCE_ID, label: LOCAL_UPLOAD_SOURCE_LABEL });
   if (includeTelegram) {
-    options.push({ value: TELEGRAM_LOCAL_SOURCE_ID, label: "Telegram" });
+    options.push({ value: TELEGRAM_LOCAL_SOURCE_ID, label: TELEGRAM_LOCAL_SOURCE_LABEL });
   }
   for (const crawler of crawlers) {
     options.push({ value: crawler.id, label: crawler.name || crawler.id });

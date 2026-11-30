@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { LOCAL_UPLOAD_SOURCE_ID } from "../src/admin/videoSourceNames.ts";
+import { COMPACT_MOBILE_QUERY } from "../src/lib/responsive.ts";
+import { LOCAL_UPLOAD_SOURCE_ID, LOCAL_UPLOAD_SOURCE_LABEL } from "../src/admin/videoSourceNames.ts";
 import { readAdminSDKSource } from "./helpers/sdkSource.ts";
 
 const videosPageSource = readFileSync(new URL("../src/admin/VideosPage.tsx", import.meta.url), "utf8");
@@ -26,8 +27,8 @@ test("normal videos keep responsive capacities while blacklist pages contain twe
   assert.match(videosPageSource, /const MOBILE_CURRENT_VIDEOS_PAGE_SIZE = 10;/);
   assert.match(videosPageSource, /const DESKTOP_BLACKLIST_PAGE_SIZE = 20;/);
   assert.match(videosPageSource, /const MOBILE_BLACKLIST_PAGE_SIZE = 20;/);
-  assert.match(videosPageSource, /const VIDEOS_MOBILE_QUERY = "\(max-width: 640px\)";/);
-  assert.match(videosPageSource, /window\.matchMedia\(VIDEOS_MOBILE_QUERY\)/);
+  assert.equal(COMPACT_MOBILE_QUERY, "(max-width: 640px)");
+  assert.match(videosPageSource, /useMediaQuery\(COMPACT_MOBILE_QUERY\)/);
   assert.match(
     videosPageSource,
     /function CurrentVideosTab[\s\S]*?const pageSize = useVideosPageSize\(\s*DESKTOP_CURRENT_VIDEOS_PAGE_SIZE,\s*MOBILE_CURRENT_VIDEOS_PAGE_SIZE\s*\);/
@@ -72,13 +73,14 @@ test("normal videos keep source navigation separate from composable advanced fil
   assert.match(videosPageSource, /hasLocalUploads=\{hasLocalUploads\}/);
   assert.match(videosPageSource, /sourceCatalogLoaded=\{sourceCatalogLoaded\}/);
   assert.match(sourceNavigationSource, /if \(sourceCatalogLoaded\) \{[\s\S]*?sourceItems\.push\(/);
-  assert.match(sourceNavigationSource, /\.\.\.\(hasLocalUploads[\s\S]*?label: "本地存储",[\s\S]*?upload: true,[\s\S]*?: \[\]\)/);
+  assert.equal(LOCAL_UPLOAD_SOURCE_LABEL, "本地存储");
+  assert.match(sourceNavigationSource, /\.\.\.\(hasLocalUploads[\s\S]*?label: LOCAL_UPLOAD_SOURCE_LABEL,[\s\S]*?upload: true,[\s\S]*?: \[\]\)/);
   assert.ok(
     sourceNavigationSource.indexOf("...drives") <
-      sourceNavigationSource.indexOf('label: "本地存储"')
+      sourceNavigationSource.indexOf("label: LOCAL_UPLOAD_SOURCE_LABEL")
   );
   assert.ok(
-    sourceNavigationSource.indexOf('label: "本地存储"') <
+    sourceNavigationSource.indexOf("label: LOCAL_UPLOAD_SOURCE_LABEL") <
       sourceNavigationSource.indexOf("...crawlers")
   );
   assert.match(videosPageSource, /import \{ LocalStorageIcon \} from "@\/components\/icons\/LocalStorageIcon";/);

@@ -5,6 +5,7 @@ import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import * as api from "./api";
 import { useToast } from "@/components/ToastContext";
+import { COMPACT_MOBILE_QUERY, useMediaQuery } from "@/lib/responsive";
 import { ConfirmModal } from "./ConfirmModal";
 import { Modal } from "./Modal";
 import { AdminEmptyVisual } from "./AdminEmptyVisual";
@@ -16,7 +17,6 @@ import { ResourceErrorBanners } from "./ResourceErrorBanners";
 
 const DESKTOP_TAGS_PAGE_SIZE = 24;
 const MOBILE_TAGS_PAGE_SIZE = 8;
-const TAGS_MOBILE_QUERY = "(max-width: 640px)";
 const TAG_SOURCE_FILTERS = ["user", "generated"];
 const TAG_DISPLAY_GROUP_ORDER: Record<string, number> = {
   user: 0,
@@ -789,23 +789,9 @@ type RuleDraft = {
 };
 
 function useTagsPageSize() {
-  const [pageSize, setPageSize] = useState(() =>
-    window.matchMedia(TAGS_MOBILE_QUERY).matches
-      ? MOBILE_TAGS_PAGE_SIZE
-      : DESKTOP_TAGS_PAGE_SIZE
-  );
-
-  useEffect(() => {
-    const media = window.matchMedia(TAGS_MOBILE_QUERY);
-    const update = () => {
-      setPageSize(media.matches ? MOBILE_TAGS_PAGE_SIZE : DESKTOP_TAGS_PAGE_SIZE);
-    };
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-
-  return pageSize;
+  return useMediaQuery(COMPACT_MOBILE_QUERY)
+    ? MOBILE_TAGS_PAGE_SIZE
+    : DESKTOP_TAGS_PAGE_SIZE;
 }
 
 function tagRuleDraft(tag: api.AdminTag): RuleDraft {

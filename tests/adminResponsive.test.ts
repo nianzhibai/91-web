@@ -329,7 +329,7 @@ test("admin video management separates source navigation from the modal advanced
   assert.match(videosPageSource, /function AdvancedVideoFilters/);
   assert.match(videosPageSource, /function VideoSourceNavigation/);
   assert.match(videosPageSource, /aria-label="视频来源筛选"/);
-  assert.match(videosPageSource, /label: "本地存储"/);
+  assert.match(videosPageSource, /label: LOCAL_UPLOAD_SOURCE_LABEL/);
   assert.match(videosPageSource, /`drive:\$\{drive\.id\}`/);
   assert.match(videosPageSource, /`crawler:\$\{crawler\.id\}`/);
   assert.match(videosPageSource, /label="黑名单"/);

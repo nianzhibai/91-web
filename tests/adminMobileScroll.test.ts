@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { MOBILE_NAV_QUERY } from "../src/lib/responsive";
 import { resolveAdminScrollTarget } from "../src/admin/adminScrollRestoration";
 
 const adminCss = readFileSync(new URL("../src/styles/admin.css", import.meta.url), "utf8");
@@ -140,7 +141,8 @@ test("admin route navigation resets new pages and restores history positions", (
     /const activeScrollRouteRef = useRef<AdminScrollRouteIdentity \| null>\(null\)/
   );
   assert.match(adminLayoutSource, /const routeKey = location\.key/);
-  assert.match(adminLayoutSource, /const ADMIN_MOBILE_MEDIA_QUERY = "\(max-width: 768px\)"/);
+  assert.equal(MOBILE_NAV_QUERY, "(max-width: 768px)");
+  assert.match(adminLayoutSource, /window\.matchMedia\(MOBILE_NAV_QUERY\)/);
   assert.match(
     adminLayoutSource,
     /storedScrollTop:\s*scrollPositionsRef\.current\.get\(routeKey\)/

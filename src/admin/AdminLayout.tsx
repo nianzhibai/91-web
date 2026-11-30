@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router";
 import { useNativeBackHandler } from "@/lib/useNativeBack";
+import { MOBILE_NAV_QUERY } from "@/lib/responsive";
 import "@/styles/admin-controls.css";
 import "@/styles/admin.css";
 import {
@@ -25,7 +26,11 @@ import { AdminRouteCache, getAdminRouteCacheKey } from "./AdminRouteCache";
 import { useAuth } from "./AuthContext";
 import { useToast } from "@/components/ToastContext";
 import { Modal } from "./Modal";
-import { getAdminPageTitle, shouldShowAdminPageHeader } from "./adminPageTitle";
+import {
+  getAdminPageTitle,
+  shouldShowAdminPageHeader,
+  type AdminPagePath,
+} from "./adminPageTitle";
 import { preloadRemainingAdminPageModules } from "./adminPagePreload";
 import { SpiderIcon } from "./icons/SpiderIcon";
 import { useTelegramAvailability } from "./telegram/useTelegramAvailability";
@@ -36,7 +41,7 @@ import {
 } from "./adminScrollRestoration";
 
 // Titles come from ADMIN_PAGE_TITLES so navigation and page headers agree.
-const ADMIN_NAV_GROUPS: { label: string; links: { to: string; Icon: ComponentType<{ size?: number }> }[] }[] = [
+const ADMIN_NAV_GROUPS: { label: string; links: { to: AdminPagePath; Icon: ComponentType<{ size?: number }> }[] }[] = [
   {
     label: "资源",
     links: [
@@ -63,11 +68,10 @@ const ADMIN_NAV_GROUPS: { label: string; links: { to: string; Icon: ComponentTyp
   },
 ];
 
-const ADMIN_MOBILE_MEDIA_QUERY = "(max-width: 768px)";
 type AdminScrollOwner = "document" | "main";
 
 function getAdminScrollOwner(mediaQuery?: MediaQueryList): AdminScrollOwner {
-  return (mediaQuery ?? window.matchMedia(ADMIN_MOBILE_MEDIA_QUERY)).matches
+  return (mediaQuery ?? window.matchMedia(MOBILE_NAV_QUERY)).matches
     ? "document"
     : "main";
 }
@@ -158,7 +162,7 @@ function AdminLayoutContent() {
 
   useEffect(() => {
     const main = mainScrollRef.current;
-    const mediaQuery = window.matchMedia(ADMIN_MOBILE_MEDIA_QUERY);
+    const mediaQuery = window.matchMedia(MOBILE_NAV_QUERY);
     let transferFrame = 0;
     scrollOwnerRef.current ??= getAdminScrollOwner(mediaQuery);
 
@@ -364,7 +368,7 @@ function AdminLayoutContent() {
     }
 
     function handleResize() {
-      if (window.innerWidth > 768) setMobileNavigationOpen(false);
+      if (!window.matchMedia(MOBILE_NAV_QUERY).matches) setMobileNavigationOpen(false);
     }
 
     document.addEventListener("keydown", handleKeyDown);

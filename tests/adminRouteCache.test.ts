@@ -27,7 +27,7 @@ const adminCss = source("styles/admin.css");
 
 test("admin layout retains visited pages behind one bounded route cache", () => {
   assert.match(layoutSource, /<AdminRouteCache \/>/);
-  assert.match(routeCacheSource, /ADMIN_PAGE_TITLES\.find/);
+  assert.match(routeCacheSource, /matchAdminPage\(pathname\)/);
   assert.match(routeCacheSource, /cachedRoutesRef\.current\.set\(cacheKey/);
   assert.match(routeCacheSource, /hidden=\{!active\}/);
   assert.match(routeCacheSource, /containerRef\.current\.inert = !active/);

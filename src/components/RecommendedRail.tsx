@@ -18,6 +18,7 @@ import type {
   VideoItem,
 } from "@/types";
 import { formatCount, formatVideoDuration } from "@/lib/format";
+import { MOBILE_NAV_QUERY, useMediaQuery } from "@/lib/responsive";
 import { useInViewport } from "@/lib/useInViewport";
 import { useCardPreview } from "@/lib/useCardPreview";
 import { useLazyVideoCollection } from "@/lib/useLazyVideoCollection";
@@ -111,11 +112,7 @@ export function RecommendedRail({
   const [activeView, setActiveView] = useState<RailView>(() =>
     recommendationPanelAvailable ? "recommended" : "collection"
   );
-  const [desktop, setDesktop] = useState(() =>
-    typeof window !== "undefined"
-      ? window.matchMedia("(min-width: 769px)").matches
-      : false
-  );
+  const desktop = !useMediaQuery(MOBILE_NAV_QUERY);
   const [collectionLoadStartedFor, setCollectionLoadStartedFor] = useState<
     string | null
   >(() => (!recommendationPanelAvailable && hasCollection ? videoId : null));
@@ -160,17 +157,10 @@ export function RecommendedRail({
   }, [activeView, hasCollection, recommendationPanelAvailable]);
 
   useEffect(() => {
-    const media = window.matchMedia("(min-width: 769px)");
-    const handleChange = () => {
-      setDesktop(media.matches);
-      if (!media.matches && recommendationPanelAvailable) {
-        setActiveView("recommended");
-      }
-    };
-    handleChange();
-    media.addEventListener("change", handleChange);
-    return () => media.removeEventListener("change", handleChange);
-  }, [recommendationPanelAvailable]);
+    if (!desktop && recommendationPanelAvailable) {
+      setActiveView("recommended");
+    }
+  }, [desktop, recommendationPanelAvailable]);
 
   useEffect(() => {
     if (

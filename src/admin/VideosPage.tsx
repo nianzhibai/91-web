@@ -45,6 +45,7 @@ import {
   type VideoDeletionPreview,
 } from "./videoDeletion";
 import { useToast } from "@/components/ToastContext";
+import { COMPACT_MOBILE_QUERY, useMediaQuery } from "@/lib/responsive";
 import { Modal } from "./Modal";
 import { ConfirmModal } from "./ConfirmModal";
 import { formatBytes } from "./storageFormat";
@@ -70,14 +71,19 @@ import { FilterAllIcon } from "@/components/icons/FilterAllIcon";
 import { LocalStorageIcon } from "@/components/icons/LocalStorageIcon";
 import { TelegramIcon } from "@/components/icons/TelegramIcon";
 import { ResourceErrorBanners } from "./ResourceErrorBanners";
-import { buildVideoSourceNameMap, LOCAL_UPLOAD_SOURCE_ID } from "./videoSourceNames";
+import {
+  buildVideoSourceNameMap,
+  isSpecialVideoSourceId,
+  LOCAL_UPLOAD_SOURCE_ID,
+  LOCAL_UPLOAD_SOURCE_LABEL,
+  TELEGRAM_LOCAL_SOURCE_LABEL,
+} from "./videoSourceNames";
 
 const DESKTOP_CURRENT_VIDEOS_PAGE_SIZE = 16;
 const MOBILE_CURRENT_VIDEOS_PAGE_SIZE = 10;
 const DESKTOP_BLACKLIST_PAGE_SIZE = 20;
 const MOBILE_BLACKLIST_PAGE_SIZE = 20;
 const CURRENT_VIDEO_SKELETON_CARD_COUNT = 6;
-const VIDEOS_MOBILE_QUERY = "(max-width: 640px)";
 const REGEN_PREVIEW_STATUS = "generating";
 const REGEN_PREVIEW_POLL_INTERVAL_MS = 2000;
 const REGEN_PREVIEW_TRACK_TIMEOUT_MS = 30 * 60 * 1000;
@@ -321,7 +327,7 @@ function VideoSourceNavigation({
   if (sourceCatalogLoaded) {
     sourceItems.push(
       ...drives
-      .filter((drive) => drive.id !== LOCAL_UPLOAD_SOURCE_ID)
+      .filter((drive) => !isSpecialVideoSourceId(drive.id))
       .map((drive) => ({
         key: `drive:${drive.id}` as AdminVideosSourceKey,
         label: drive.name || drive.id,
@@ -331,13 +337,13 @@ function VideoSourceNavigation({
         ? [
             {
               key: `drive:${LOCAL_UPLOAD_SOURCE_ID}` as AdminVideosSourceKey,
-              label: "本地存储",
+              label: LOCAL_UPLOAD_SOURCE_LABEL,
               upload: true,
             },
           ]
         : []),
       ...(hasTelegramVideos
-        ? [{ key: "telegram" as const, label: "Telegram", telegram: true }]
+        ? [{ key: "telegram" as const, label: TELEGRAM_LOCAL_SOURCE_LABEL, telegram: true }]
         : []),
       ...crawlers.map((crawler) => ({
         key: `crawler:${crawler.id}` as AdminVideosSourceKey,
@@ -1978,21 +1984,7 @@ function videoUpdatedAtMs(video?: api.AdminVideo): number {
 }
 
 function useVideosPageSize(desktopPageSize: number, mobilePageSize: number) {
-  const [pageSize, setPageSize] = useState(() =>
-    window.matchMedia(VIDEOS_MOBILE_QUERY).matches ? mobilePageSize : desktopPageSize
-  );
-
-  useEffect(() => {
-    const media = window.matchMedia(VIDEOS_MOBILE_QUERY);
-    const update = () => {
-      setPageSize(media.matches ? mobilePageSize : desktopPageSize);
-    };
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [desktopPageSize, mobilePageSize]);
-
-  return pageSize;
+  return useMediaQuery(COMPACT_MOBILE_QUERY) ? mobilePageSize : desktopPageSize;
 }
 
 function EditVideoModal({

@@ -1,4 +1,4 @@
-import { ADMIN_PAGE_TITLES } from "./adminPageTitle";
+import { ADMIN_PAGE_TITLES, type AdminPagePath } from "./adminPageTitle";
 import {
   loadBackupPage,
   loadCrawlersPage,
@@ -11,7 +11,6 @@ import {
   loadVideosPage,
 } from "./adminPageModules";
 
-type AdminPagePath = (typeof ADMIN_PAGE_TITLES)[number]["path"];
 type AdminPageModuleLoader = () => Promise<unknown>;
 
 const loadersByPath = {

@@ -10,15 +10,19 @@ export const SINGLE_COLUMN_GRID_QUERY = "(max-width: 767px)";
 export const TABLET_GRID_QUERY = "(max-width: 991px)";
 /** Five-column video grid (`video-card.css`). */
 export const WIDE_GRID_QUERY = "(min-width: 1680px)";
-/** Bottom navigation and mobile-only sheets (`navigation.css`). */
+/** Bottom navigation and mobile-only sheets (`navigation.css`, `admin.css`). */
 export const MOBILE_NAV_QUERY = "(max-width: 768px)";
+/** Narrow mobile layout (`admin.css` compact pagination, `video-player.css`). */
+export const COMPACT_MOBILE_QUERY = "(max-width: 640px)";
 /** Icon-only video detail actions (`video-detail.css` phone block). */
 export const COMPACT_VIDEO_ACTIONS_QUERY = "(max-width: 480px)";
 
 export const MOBILE_VIDEO_PAGE_SIZE = 14;
 
 export function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+  const [matches, setMatches] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia(query).matches : false
+  );
 
   useEffect(() => {
     const media = window.matchMedia(query);
