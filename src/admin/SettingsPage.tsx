@@ -14,6 +14,7 @@ import {
   Film,
   Monitor,
   RefreshCw,
+  Settings2,
   SlidersHorizontal,
 } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
@@ -82,7 +83,12 @@ type PendingSave = {
 };
 
 type EditorTab = "visual" | "source";
-type SectionID = "config-automation" | "config-preview" | "config-telegram" | "config-frontend";
+type SectionID =
+  | "config-automation"
+  | "config-preview"
+  | "config-telegram"
+  | "config-frontend"
+  | "config-other";
 
 const NIGHTLY_TIMEZONE_OPTIONS = [
   "Asia/Shanghai",
@@ -121,6 +127,7 @@ const SECTION_META: Array<{
     icon: TelegramIcon,
   },
   { id: "config-frontend", title: "前端配置", icon: Monitor },
+  { id: "config-other", title: "其他配置", icon: Settings2 },
 ];
 
 type ConfigPageMetaProps = {
@@ -690,6 +697,33 @@ export function SettingsPage() {
                 <FrontendSettingsSection />
               )}
               <TelegramSettingsSection active={telegramSelected} disabled={controlsDisabled} draft={draft} onChange={updateVisualField} />
+              {activeSection === "config-other" && (
+                <SettingsSection
+                  id="config-other"
+                  index="05"
+                  icon={<Settings2 size={16} />}
+                  title="其他配置"
+                  description="其他全局功能开关"
+                >
+                  <SettingsRow
+                    label="搜索匹配目录"
+                    labelID="search-match-directory-label"
+                    layout="inline"
+                  >
+                    <div className="admin-config-control admin-config-control--switch">
+                      <Switch
+                        label="搜索匹配目录"
+                        isLabelHidden
+                        value={draft.searchMatchDirectory}
+                        isDisabled={controlsDisabled}
+                        onChange={(enabled) =>
+                          updateVisualField("searchMatchDirectory", enabled)
+                        }
+                      />
+                    </div>
+                  </SettingsRow>
+                </SettingsSection>
+              )}
             </form>
           </div>
         </div>

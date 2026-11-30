@@ -111,15 +111,15 @@ test("media generation uses one column on mobile and three columns on desktop", 
   assert.match(mediaSection, /label="生成并发"[\s\S]*?label="预览视频"[\s\S]*?<GPUAccelerationSettings/);
   assert.match(
     adminCss,
-    /#config-preview \.admin-config-section__body\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/s
+    /#config-preview \.admin-config-section__body,\s*#config-other \.admin-config-section__body\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/s
   );
   assert.match(
     adminCss,
-    /@media \(min-width: 1024px\)[\s\S]*?#config-preview \.admin-config-section__body\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\);/s
+    /@media \(min-width: 1024px\)[\s\S]*?#config-preview \.admin-config-section__body,\s*#config-other \.admin-config-section__body\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\);/s
   );
   assert.match(
     adminCss,
-    /#config-preview \.admin-config-row\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;[^}]*justify-content:\s*space-between;/s
+    /#config-preview \.admin-config-row,\s*#config-other \.admin-config-row\s*\{[^}]*display:\s*flex;[^}]*flex-wrap:\s*wrap;[^}]*justify-content:\s*space-between;/s
   );
 });
 
@@ -187,7 +187,7 @@ test("desktop schedule keeps three-column widths with its switch on the second r
   );
   assert.match(
     adminCss,
-    /@media \(min-width: 1024px\)[\s\S]*?#config-automation \.admin-config-section__body,\s*#config-preview \.admin-config-section__body\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\);/s
+    /@media \(min-width: 1024px\)[\s\S]*?#config-automation \.admin-config-section__body,\s*#config-preview \.admin-config-section__body,\s*#config-other \.admin-config-section__body\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\);/s
   );
   assert.match(
     adminCss,
@@ -447,4 +447,13 @@ test("compact configuration rows stay inline on mobile", () => {
 test("media settings expose the only global preview generation switch", () => {
   assert.match(pageSource, /<Switch[\s\S]*?label="预览视频"[\s\S]*?value=\{draft\.previewEnabled\}/);
   assert.match(pageSource, /onChange=\{\(enabled\) => updateVisualField\("previewEnabled", enabled\)\}/);
+});
+
+test("other settings expose the global search directory matching switch", () => {
+  assert.match(pageSource, /id: "config-other"/);
+  assert.match(pageSource, /activeSection === "config-other"/);
+  assert.match(pageSource, /labelID="search-match-directory-label"/);
+  assert.match(pageSource, /<Switch[\s\S]*?label="搜索匹配目录"[\s\S]*?value=\{draft\.searchMatchDirectory\}/);
+  assert.match(pageSource, /updateVisualField\("searchMatchDirectory", enabled\)/);
+  assert.match(configYamlSource, /\["searchMatchDirectory", "search", "match_directory"\]/);
 });
