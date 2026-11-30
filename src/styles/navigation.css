@@ -218,6 +218,17 @@ html[data-theme="light"][data-display-mode="standalone"] .main-nav::before {
   transform: scale(0.96);
 }
 
+/* Astryx `lg` IconButton caps its icon wrapper at 20px; let the 26px menu icon
+ * and 22px close icon render at their authored size inside the 38px button. */
+.main-nav__toggle span:has(> svg) {
+  width: auto;
+  height: auto;
+}
+
+.main-nav__toggle svg {
+  flex: none;
+}
+
 /* =========================================================
  * Side navigation
  * ========================================================= */
