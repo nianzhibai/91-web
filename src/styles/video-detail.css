@@ -136,6 +136,7 @@
 
 /* ---------- Header (meta + title) ---------- */
 .vd-header {
+  --vd-meta-chip-height: 26px;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -165,7 +166,6 @@
 
 /* Meta chips */
 .vd-meta {
-  --vd-meta-chip-height: 26px;
   display: flex;
   min-height: var(--vd-meta-chip-height);
   flex-wrap: wrap;
@@ -855,11 +855,12 @@
 }
 
 .vd-skeleton__text {
-  height: 12px;
+  height: 14px;
 }
 
 .vd-skeleton__meta {
   width: min(60%, 300px);
+  margin-block: calc((var(--vd-meta-chip-height) - 14px) / 2);
 }
 
 .vd-skeleton__actions {
@@ -1064,6 +1065,10 @@
     display: none;
   }
 
+  .vd-header {
+    --vd-meta-chip-height: 22px;
+  }
+
   .vd-header__title {
     font-size: var(--font-lg);
     line-height: 1.35;
@@ -1071,7 +1076,6 @@
   }
 
   .vd-meta {
-    --vd-meta-chip-height: 22px;
     gap: 6px;
   }
 

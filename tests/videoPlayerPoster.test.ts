@@ -298,8 +298,11 @@ test("detail loading skeleton sketches the metadata as one short bar", () => {
     detailLoadingSource,
     /vd-skeleton__title" \/>\s*<span className="vd-skeleton__bone vd-skeleton__text vd-skeleton__meta" \/>/
   );
-  assert.match(detailCss, /\.vd-skeleton__text\s*\{[^}]*height:\s*12px;/s);
-  assert.match(detailCss, /\.vd-skeleton__meta\s*\{[^}]*width:\s*min\(60%, 300px\);/s);
+  assert.match(detailCss, /\.vd-skeleton__text\s*\{[^}]*height:\s*14px;/s);
+  assert.match(
+    detailCss,
+    /\.vd-skeleton__meta\s*\{[^}]*width:\s*min\(60%, 300px\);[^}]*margin-block:\s*calc\(\(var\(--vd-meta-chip-height\) - 14px\) \/ 2\);/s
+  );
   // Text bars use the listing skeleton's small radius, not pill ends.
   assert.match(
     detailCss,
