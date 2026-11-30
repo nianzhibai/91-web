@@ -26,6 +26,7 @@ import { FileIcon } from "@/components/icons/FileIcon";
 import { ServerIcon } from "@/components/icons/ServerIcon";
 import { CopyButton } from "@/components/CopyButton";
 import { sha256Blob } from "@/lib/sha256";
+import { formatBytes } from "./storageFormat";
 import * as api from "./api";
 import { useAuth } from "./AuthContext";
 import { ConfirmModal } from "./ConfirmModal";
@@ -65,18 +66,6 @@ const EMPTY_BACKUP_SELECTION: api.BackupSelection = {
   localStorage: false,
   userInfo: false,
 };
-
-function formatBytes(value: number | undefined) {
-  if (!value || value <= 0) return "0 B";
-  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
-  let size = value;
-  let unit = 0;
-  while (size >= 1024 && unit < units.length - 1) {
-    size /= 1024;
-    unit += 1;
-  }
-  return `${size >= 100 || unit === 0 ? size.toFixed(0) : size.toFixed(1)} ${units[unit]}`;
-}
 
 function formatTime(value: string | undefined) {
   if (!value) return "—";

@@ -29,6 +29,7 @@ import {
   type RemoteUploadState,
 } from "@/data/videos";
 import { uploadVideoWithProgress, type UploadProgress } from "@/data/uploadVideo";
+import { formatBytes } from "@/lib/format";
 import { defaultUploadTitleFromFileName } from "@/lib/uploadTitle";
 import type { VideoItem } from "@/types";
 
@@ -177,8 +178,7 @@ export default function UploadPage() {
 
   const fileMeta = useMemo(() => {
     if (!file) return "";
-    const mb = file.size / 1024 / 1024;
-    return `${file.name} · ${mb >= 1 ? mb.toFixed(1) : mb.toFixed(2)} MB`;
+    return `${file.name} · ${formatBytes(file.size)}`;
   }, [file]);
 
   const remoteURLValid = useMemo(() => isValidRemoteVideoURL(remoteURL), [remoteURL]);
@@ -591,17 +591,6 @@ function progressLabel(
     return `${formatBytes(job.bytesDownloaded)} · 远程大小未知`;
   }
   return `${percent.toFixed(1)}% · ${formatBytes(job.bytesDownloaded)} / ${formatBytes(job.totalBytes)}`;
-}
-
-function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
-  const units = ["B", "KiB", "MiB", "GiB", "TiB"];
-  const index = Math.min(
-    units.length - 1,
-    Math.floor(Math.log(bytes) / Math.log(1024))
-  );
-  const value = bytes / 1024 ** index;
-  return `${value >= 10 || index === 0 ? value.toFixed(0) : value.toFixed(1)} ${units[index]}`;
 }
 
 function formatJobTime(value: string): string {

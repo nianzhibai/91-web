@@ -19,6 +19,7 @@ import * as api from "./api";
 import { editorFormChanged, editorFormFromCrawler, editorFormWithImportedScript, type CrawlerEditorForm } from "./crawlerEditor";
 import { Modal } from "./Modal";
 import { ConfirmModal } from "./ConfirmModal";
+import { formatBytes } from "./storageFormat";
 import { useToast } from "@/components/ToastContext";
 import { CrawlerUploadTargetField } from "./drive/CrawlerUploadTargetField";
 import { SpiderIcon } from "./icons/SpiderIcon";
@@ -1037,7 +1038,7 @@ function CrawlerTestResult({ result }: { result: api.CrawlerDryRunResult }) {
             media.ok ? "检查通过" : "检查失败",
             media.status ? `HTTP ${media.status}` : "",
             media.contentType,
-            media.contentLengthBytes ? formatBytes(media.contentLengthBytes) : "",
+            media.contentLengthBytes && media.contentLengthBytes > 0 ? formatBytes(media.contentLengthBytes) : "",
           ].filter(Boolean).join(" · ")} />}
         </div>
       </details>
@@ -1073,12 +1074,4 @@ function formatLastCrawl(ts?: number) {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-function formatBytes(bytes: number) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "";
-  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`;
-  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${bytes} B`;
 }
