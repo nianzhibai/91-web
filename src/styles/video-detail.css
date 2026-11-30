@@ -230,6 +230,7 @@
 .vd-meta__chip[data-tone="wopan"] { --chip-dot: var(--drive-wopan); }
 .vd-meta__chip[data-tone="guangyapan"] { --chip-dot: var(--drive-guangyapan); }
 .vd-meta__chip[data-tone="onedrive"] { --chip-dot: var(--drive-onedrive); }
+.vd-meta__chip[data-tone="googledrive"] { --chip-dot: var(--drive-googledrive); }
 .vd-meta__chip[data-tone="webdav"] { --chip-dot: var(--drive-webdav); }
 .vd-meta__chip[data-tone="localstorage"] { --chip-dot: var(--drive-localstorage); }
 

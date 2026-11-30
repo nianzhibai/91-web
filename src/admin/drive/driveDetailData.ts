@@ -1,6 +1,6 @@
 import * as api from "../api";
 import { RefreshRequest } from "../RefreshRequest";
-import { isGenerationBusy } from "./scanResults";
+import { isDriveBusy } from "./scanResults";
 
 const resources: api.DriveResource[] = ["config", "runtime", "stats", "storage"];
 export type ResourceState<T> = { data?: T; loading: boolean; error: string; revision: number; epoch?: string; updatedAt?: string };
@@ -20,10 +20,7 @@ export type DriveDetailDependencies = {
 const defaults: DriveDetailDependencies = { load: api.getDriveSnapshot, subscribe: api.subscribeDriveSnapshots };
 const emptyResource = () => ({ loading: false, error: "", revision: 0 });
 const emptyResources = () => ({ config: emptyResource(), runtime: emptyResource(), stats: emptyResource(), storage: emptyResource() });
-function runtimeBusy(runtime?: api.DriveRuntime) {
-  return [runtime?.scanGenerationStatus, runtime?.thumbnailGenerationStatus, runtime?.previewGenerationStatus, runtime?.fingerprintGenerationStatus]
-    .some((status) => isGenerationBusy(status?.state || "idle"));
-}
+const runtimeBusy = isDriveBusy;
 
 // One controller owns a drive's server snapshots. Form drafts and directory
 // expansion remain in their UI components and never pause task synchronization.

@@ -1,3 +1,4 @@
+import { DRIVE_KIND_META, sourceKindFromLabel } from "@/lib/driveKinds";
 import { clamp } from "./mediaBuffer";
 import {
   measureOffsetWithinSlide,
@@ -14,17 +15,9 @@ export function formatClock(seconds: number) {
 
 /** 识别云盘缩写名称 */
 export function getDriveShortName(source: string): string {
+  const kind = sourceKindFromLabel(source);
+  if (kind) return DRIVE_KIND_META[kind].shortName;
   const s = source.toLowerCase();
-  if (s.includes("115")) return "115";
-  if (s.includes("123")) return "123";
-  if (s.includes("pikpak")) return "PikP";
-  if (s.includes("移动") || s.includes("yun139")) return "移动";
-  if (s.includes("quark") || s.includes("夸克")) return "Quak";
-  if (s.includes("onedrive")) return "OD";
-  if (s.includes("wopan") || s.includes("沃盘") || s.includes("联通")) return "联通网盘";
-  if (s.includes("guangyapan") || s.includes("guangya") || s.includes("光鸭")) return "光鸭";
-  if (s.includes("webdav") || s.includes("web dav")) return "WebDAV";
-  if (s.includes("localstorage") || s.includes("本地")) return "本地";
   if (s.includes("spider") || s.includes("爬虫")) return "爬虫";
   return source.substring(0, 4);
 }

@@ -390,6 +390,7 @@
 .source-badge[data-kind="wopan"] { --drive-color: var(--drive-wopan); }
 .source-badge[data-kind="guangyapan"] { --drive-color: var(--drive-guangyapan); }
 .source-badge[data-kind="onedrive"] { --drive-color: var(--drive-onedrive); }
+.source-badge[data-kind="googledrive"] { --drive-color: var(--drive-googledrive); }
 .source-badge[data-kind="webdav"] { --drive-color: var(--drive-webdav); }
 .source-badge[data-kind="localstorage"] { --drive-color: var(--drive-localstorage); }
 

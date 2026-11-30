@@ -3,6 +3,10 @@ import { Activity } from "lucide-react";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { Selector } from "@astryxdesign/core/Selector";
 import { useToast } from "@/components/ToastContext";
+import {
+  MAX_GENERATION_CONCURRENCY,
+  MIN_GENERATION_CONCURRENCY,
+} from "../settings/configYaml";
 import * as api from "../api";
 import { DriveGenerationActions } from "./DriveGenerationActions";
 import {
@@ -79,7 +83,10 @@ export function DriveCardMetrics({ d }: { d: api.AdminDrive }) {
   );
 }
 
-const DRIVE_PARALLELISM_OPTIONS = ["1", "2", "3", "4", "5"] as const;
+const DRIVE_PARALLELISM_OPTIONS = Array.from(
+  { length: MAX_GENERATION_CONCURRENCY - MIN_GENERATION_CONCURRENCY + 1 },
+  (_, index) => String(MIN_GENERATION_CONCURRENCY + index)
+);
 
 export function DriveGenerationPanel({
   d,

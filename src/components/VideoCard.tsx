@@ -10,6 +10,7 @@ import { useCardPreview } from "@/lib/useCardPreview";
 import { useRouteActivity } from "@/lib/routeActivity";
 import { preloadVideoDetailPage } from "@/lib/videoDetailRoute";
 import { formatVideoDuration, formatViewCount } from "@/lib/format";
+import { sourceKindFromLabel } from "@/lib/driveKinds";
 import { isVideoReturnPath, routeToPath } from "@/lib/videoReturnPath";
 import { createVideoDetailNavigationState } from "@/lib/videoListingBackground";
 import { PreviewVideo } from "./PreviewVideo";
@@ -189,21 +190,3 @@ export const VideoCard = memo(function VideoCard({
     </article>
   );
 });
-
-// 从后端返回的 sourceLabel 推断网盘类型（用于颜色标识）。
-// 后端目前会下发中文名（"夸克网盘" / "115网盘" / "PikPak" / "联通网盘" / "OneDrive"）
-// 或英文 kind。两边都尝试匹配；都没匹配上时返回空字符串，CSS 会回落到默认色。
-function sourceKindFromLabel(label: string): string {
-  const value = label.toLowerCase();
-  if (value.includes("夸克") || value.includes("quark")) return "quark";
-  if (value.includes("115") || value.includes("p115")) return "p115";
-  if (value.includes("123") || value.includes("p123")) return "p123";
-  if (value.includes("pikpak")) return "pikpak";
-  if (value.includes("移动") || value.includes("yun139")) return "yun139";
-  if (value.includes("沃盘") || value.includes("wopan") || value.includes("联通")) return "wopan";
-  if (value.includes("光鸭") || value.includes("guangyapan") || value.includes("guangya")) return "guangyapan";
-  if (value.includes("onedrive") || value.includes("one drive")) return "onedrive";
-  if (value.includes("webdav") || value.includes("web dav")) return "webdav";
-  if (value.includes("本地") || value.includes("localstorage") || value.includes("local storage")) return "localstorage";
-  return "";
-}

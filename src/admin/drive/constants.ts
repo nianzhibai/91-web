@@ -10,28 +10,22 @@ import webdavIcon from "./icons/webdav.png";
 import wopanIcon from "./icons/wopan.png";
 import yun139Icon from "./icons/yun139.png";
 import {
+  DRIVE_KIND_ABBR,
+  DRIVE_KIND_LABEL,
+  driveKindAbbr,
+  type DriveKind,
+} from "@/lib/driveKinds";
+import {
   ONEDRIVE_AUTH_MODE_CUSTOM_APP,
   ONEDRIVE_AUTH_MODE_OPENLIST_API,
 } from "./onedriveAuth";
-import { scanOutcomeClasses, scanOutcomeLabels } from "./scanResults";
+import { isGenerationBusy, scanOutcomeClasses, scanOutcomeLabels } from "./scanResults";
 
-export type Kind = "quark" | "p115" | "p123" | "pikpak" | "wopan" | "yun139" | "guangyapan" | "onedrive" | "googledrive" | "webdav" | "localstorage";
+export type Kind = DriveKind;
 
-export const kindAbbr: Record<string, string> = {
-  quark: "Qk",
-  p115: "115",
-  p123: "123",
-  pikpak: "Pk",
-  wopan: "Wo",
-  yun139: "139",
-  guangyapan: "GY",
-  onedrive: "OD",
-  googledrive: "GD",
-  webdav: "WD",
-  localstorage: "Lo",
-};
+export const kindAbbr: Record<DriveKind, string> = DRIVE_KIND_ABBR;
 
-export const kindIconPath: Record<string, string> = {
+export const kindIconPath: Record<DriveKind, string> = {
   quark: quarkIcon,
   p115: p115Icon,
   p123: p123Icon,
@@ -45,33 +39,13 @@ export const kindIconPath: Record<string, string> = {
   localstorage: localstorageIcon,
 };
 
-export function driveKindAbbr(kind: string): string {
-  const explicit = kindAbbr[kind];
-  if (explicit) return explicit;
-
-  const trimmed = kind.trim();
-  if (!trimmed) return "??";
-  const compact = trimmed.replace(/[^a-zA-Z0-9]+/g, "");
-  return (compact || trimmed).slice(0, 2).toUpperCase();
-}
+export { driveKindAbbr };
 
 export function driveKindIconPath(kind: string): string {
-  return kindIconPath[kind] || "";
+  return kindIconPath[kind as DriveKind] || "";
 }
 
-export const kindLabel: Record<string, string> = {
-  quark: "夸克网盘",
-  p115: "115 网盘",
-  p123: "123网盘",
-  pikpak: "PikPak",
-  wopan: "联通网盘",
-  yun139: "移动网盘",
-  guangyapan: "光鸭网盘",
-  onedrive: "OneDrive",
-  googledrive: "Google Drive",
-  webdav: "WebDAV",
-  localstorage: "本地存储",
-};
+export const kindLabel: Record<DriveKind, string> = DRIVE_KIND_LABEL;
 
 export type FormState = {
   id: string;
@@ -96,8 +70,10 @@ export function scanAllButtonText(status: { running: boolean; queued: boolean },
   return "扫描所有网盘";
 }
 
+export const MAINTENANCE_BUSY_MESSAGE = "当前有全量扫描任务正在进行，请稍后重试";
+
 export function maintenanceBusyText(status: { running: boolean; queued: boolean }) {
-  if (status.running || status.queued) return "当前有全量扫描任务正在进行，请稍后重试";
+  if (status.running || status.queued) return MAINTENANCE_BUSY_MESSAGE;
   return "";
 }
 
@@ -113,7 +89,7 @@ export function generationStateLabel(state: string): string {
 
 export function generationStateClass(state: string): string {
   if (Object.prototype.hasOwnProperty.call(scanOutcomeClasses, state)) return scanOutcomeClasses[state as keyof typeof scanOutcomeClasses];
-  if (state === "scanning" || state === "uploading" || state === "generating" || state === "cooling" || state === "queued") {
+  if (isGenerationBusy(state)) {
     if (state === "scanning" || state === "uploading") return "generating";
     return state;
   }

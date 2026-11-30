@@ -4,6 +4,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { Selector } from "@astryxdesign/core/Selector";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { DRIVE_KIND_META, DRIVE_KIND_ORDER } from "@/lib/driveKinds";
 import { DriveQRLogin, supportsDriveQRLogin } from "./DriveQRLogin";
 import {
   FormState,
@@ -26,19 +27,11 @@ type DriveOption = {
 /** Save-time validation messages keyed by "name" or a credential key. */
 export type DriveFormErrors = Record<string, string>;
 
-const DRIVE_OPTIONS: DriveOption[] = [
-  { kind: "p115", label: "115 网盘", abbr: "115" },
-  { kind: "p123", label: "123网盘", abbr: "123" },
-  { kind: "pikpak", label: "PikPak", abbr: "Pk" },
-  { kind: "guangyapan", label: "光鸭网盘", abbr: "GY" },
-  { kind: "onedrive", label: "OneDrive", abbr: "OD" },
-  { kind: "googledrive", label: "Google Drive", abbr: "GD" },
-  { kind: "quark", label: "夸克网盘", abbr: "Qk" },
-  { kind: "wopan", label: "联通网盘", abbr: "Wo" },
-  { kind: "yun139", label: "移动网盘", abbr: "139" },
-  { kind: "webdav", label: "WebDAV", abbr: "WD" },
-  { kind: "localstorage", label: "本地存储", abbr: "Lo" },
-];
+const DRIVE_OPTIONS: DriveOption[] = DRIVE_KIND_ORDER.map((kind) => ({
+  kind,
+  label: DRIVE_KIND_META[kind].label,
+  abbr: DRIVE_KIND_META[kind].abbr,
+}));
 
 export function DriveForm({
   form,

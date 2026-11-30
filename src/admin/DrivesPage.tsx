@@ -23,6 +23,7 @@ import { formatBytes } from "./storageFormat";
 import { makeUniqueDriveId } from "./driveId";
 import {
   FormState,
+  MAINTENANCE_BUSY_MESSAGE,
   driveKindAbbr,
   driveKindIconPath,
   emptyForm,
@@ -50,7 +51,7 @@ import {
 import { DeleteDriveModal } from "./drive/DeleteDriveModal";
 import { SkipDirsPanel } from "./drive/SkipDirsPanel";
 import { ScanResultDetails } from "./drive/ScanResultDetails";
-import { isGenerationBusy } from "./drive/scanResults";
+import { isDriveBusy, isGenerationBusy } from "./drive/scanResults";
 import { AdminEmptyVisual } from "./AdminEmptyVisual";
 import { useAdminFloatingActionSpace } from "./useAdminFloatingActionSpace";
 import { useAdminRouteActive } from "./AdminRouteCache";
@@ -59,19 +60,6 @@ import { useDriveListData } from "./drive/useDriveListData";
 import { ResourceErrorBanners } from "./ResourceErrorBanners";
 
 const DRIVE_BUSY_MESSAGE = "当前存储有正在进行的任务，请稍后重试";
-const MAINTENANCE_BUSY_MESSAGE = "当前有全量扫描任务正在进行，请稍后重试";
-
-function isDriveBusy(d: api.AdminDrive) {
-  return [
-    d.scanGenerationStatus,
-    d.thumbnailGenerationStatus,
-    d.previewGenerationStatus,
-    d.fingerprintGenerationStatus,
-  ].some((status) => {
-    const state = status?.state || "idle";
-    return isGenerationBusy(state);
-  });
-}
 
 export function DrivesPage() {
   const floatingActionPageRef = useAdminFloatingActionSpace<HTMLElement>();

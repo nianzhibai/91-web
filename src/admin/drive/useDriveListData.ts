@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import * as api from "../api";
 import { useAdminResource } from "../useAdminResource";
-import { isGenerationBusy } from "./scanResults";
+import { isDriveBusy } from "./scanResults";
 
 const idleMaintenanceStatus: api.MaintenanceJobStatus = {
   state: "idle", running: false, queued: false,
@@ -14,9 +14,9 @@ export function useDriveListData(active: boolean) {
   const maintenanceBusy = maintenance.data.running || maintenance.data.queued;
   const drives = useAdminResource(api.listDrives, {
     queryKey: "drives", active, initialData: [],
-    intervalMs: (items) => maintenanceBusy || items.some(driveBusy) ? 5000 : 15_000,
+    intervalMs: (items) => maintenanceBusy || items.some(isDriveBusy) ? 5000 : 15_000,
   });
-  const busy = maintenanceBusy || drives.data.some(driveBusy);
+  const busy = maintenanceBusy || drives.data.some(isDriveBusy);
   const storage = useAdminResource<api.AdminDriveStorage | null>(api.getDriveStorage,
     { queryKey: "drive-storage", active, intervalMs: busy ? 15_000 : 60_000, initialData: null });
   const previouslyBusyRef = useRef(busy);
@@ -33,9 +33,4 @@ export function useDriveListData(active: boolean) {
     refreshList: drives.refresh, refreshStorage: storage.refresh, refreshMaintenance: maintenance.refresh,
     refresh: () => Promise.all([drives.invalidate(), storage.invalidate(), maintenance.invalidate()]),
   };
-}
-
-function driveBusy(drive: api.AdminDrive) {
-  return [drive.scanGenerationStatus, drive.thumbnailGenerationStatus, drive.previewGenerationStatus, drive.fingerprintGenerationStatus]
-    .some((status) => isGenerationBusy(status?.state ?? "idle"));
 }

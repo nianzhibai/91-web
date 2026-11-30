@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { DRIVE_KIND_META, DRIVE_KIND_ORDER, driveKindAbbr } from "../src/lib/driveKinds.ts";
+import { isDriveBusy } from "../src/admin/drive/scanResults.ts";
 import { readAdminSDKSource } from "./helpers/sdkSource.ts";
 
 const drivesPageSource = readFileSync(
@@ -114,14 +116,11 @@ const driveIconKinds = [
 const generatedDriveIcons = [{ kind: "localstorage", ext: "png" }];
 
 function driveTypeOptions() {
-  const match = /const DRIVE_OPTIONS:\s*DriveOption\[]\s*=\s*\[([\s\S]*?)\];/.exec(
-    driveFormSource
-  );
-  assert.ok(match, "drive option card list should be present");
-  return Array.from(
-    match[1].matchAll(/\{\s*kind:\s*"([^"]+)",\s*label:\s*"([^"]+)"/g),
-    (option) => ({ value: option[1], label: option[2] })
-  );
+  assert.match(driveFormSource, /DRIVE_KIND_ORDER\.map/);
+  return DRIVE_KIND_ORDER.map((kind) => ({
+    value: kind,
+    label: DRIVE_KIND_META[kind].label,
+  }));
 }
 
 function assertDriveTypeOption(value: string, label: string) {
@@ -798,11 +797,11 @@ test("drive icons use real assets with abbreviation fallback", () => {
       `${kind} generated icon asset should exist`
     );
   }
-  assert.match(constantsSource, /googledrive:\s*"GD"/);
-  assert.match(constantsSource, /webdav:\s*"WD"/);
-  assert.match(constantsSource, /function driveKindAbbr\(kind: string\)/);
+  assert.equal(driveKindAbbr("googledrive"), "GD");
+  assert.equal(driveKindAbbr("webdav"), "WD");
+  assert.equal(driveKindAbbr("custom-cloud"), "CU");
+  assert.match(constantsSource, /export \{ driveKindAbbr \}/);
   assert.match(constantsSource, /function driveKindIconPath\(kind: string\)/);
-  assert.match(constantsSource, /\.slice\(0, 2\)\.toUpperCase\(\)/);
   assert.doesNotMatch(constantsSource, /\/admin-drive-icons\//);
   assert.match(driveFormSource, /driveKindIconPath\(opt\.kind\)/);
   assert.match(driveFormSource, /className="admin-drive-type-card__icon-img"/);
@@ -1080,9 +1079,9 @@ test("drive rescan reports busy storage tasks instead of queueing duplicates", (
   assert.match(apiSource, /accepted:\s*boolean;\s*message\?:\s*string/);
   assert.match(apiSource, /scanGenerationStatus\?: DriveGenerationStatus/);
   assert.match(drivesPageSource, /当前存储有正在进行的任务，请稍后重试/);
-  assert.match(drivesPageSource, /function isDriveBusy\(d: api\.AdminDrive\)/);
-  assert.match(drivesPageSource, /d\.scanGenerationStatus/);
-  assert.match(drivesPageSource, /status\?\.state \|\| "idle"/);
+  assert.match(drivesPageSource, /import \{[^}]*\bisDriveBusy\b[^}]*\} from "\.\/drive\/scanResults"/);
+  assert.equal(isDriveBusy({ scanGenerationStatus: { state: "scanning" } } as Parameters<typeof isDriveBusy>[0]), true);
+  assert.equal(isDriveBusy({ scanGenerationStatus: { state: "idle" } } as Parameters<typeof isDriveBusy>[0]), false);
   assert.match(drivesPageSource, /scanningDriveIdsRef\.current\.has\(d\.id\)/);
   assert.match(drivesPageSource, /if \(!resp\.accepted\)/);
   assert.doesNotMatch(drivesPageSource, /disabled=\{!!scanningDriveId\}/);
@@ -1097,9 +1096,8 @@ test("scan-all uses its dedicated endpoint and full-scan busy message", () => {
   assert.doesNotMatch(apiSource, /function runNightlyJob\(/);
   assert.match(drivesPageSource, /扫描已配置的存储、处理新视频并执行视频去重/);
   assert.doesNotMatch(drivesPageSource, /扫描已配置网盘、处理新视频并执行视频去重。/);
-  assert.match(drivesPageSource, /当前有全量扫描任务正在进行，请稍后重试/);
   assert.match(drivesPageSource, /resp\.message \|\| MAINTENANCE_BUSY_MESSAGE/);
-  assert.match(constantsSource, /当前有全量扫描任务正在进行，请稍后重试/);
+  assert.match(constantsSource, /MAINTENANCE_BUSY_MESSAGE = "当前有全量扫描任务正在进行，请稍后重试"/);
 });
 
 test("drive generation panel shows scan or crawler status first", () => {

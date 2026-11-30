@@ -1,6 +1,5 @@
-import type { AdminDrive } from "./api";
+import type { AdminDrive, DriveKind } from "./api";
 
-type DriveKind = AdminDrive["kind"];
 type ExistingDrive = Pick<AdminDrive, "id"> | string;
 
 function normalizeName(name: string): string {

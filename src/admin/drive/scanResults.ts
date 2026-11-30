@@ -1,4 +1,4 @@
-import type { ScanOutcome } from "../api";
+import type { AdminDrive, DriveRuntime, ScanOutcome } from "../api";
 
 export const scanOutcomeLabels: Record<ScanOutcome, string> = {
   succeeded: "已完成",
@@ -18,6 +18,24 @@ export const scanOutcomeClasses: Record<ScanOutcome, string> = {
 
 export function isGenerationBusy(state: string): boolean {
   return ["scanning", "uploading", "generating", "cooling", "queued"].includes(state);
+}
+
+type DriveGenerationCarrier = Pick<
+  AdminDrive | DriveRuntime,
+  | "scanGenerationStatus"
+  | "thumbnailGenerationStatus"
+  | "previewGenerationStatus"
+  | "fingerprintGenerationStatus"
+>;
+
+export function isDriveBusy(drive?: DriveGenerationCarrier): boolean {
+  if (!drive) return false;
+  return [
+    drive.scanGenerationStatus,
+    drive.thumbnailGenerationStatus,
+    drive.previewGenerationStatus,
+    drive.fingerprintGenerationStatus,
+  ].some((status) => isGenerationBusy(status?.state || "idle"));
 }
 
 export const scanResultMetrics = [
