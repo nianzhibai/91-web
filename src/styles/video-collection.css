@@ -385,17 +385,6 @@
     text-align: center;
   }
 
-  .vd-collection-sheet__state button {
-    min-width: 96px;
-    min-height: 40px;
-    padding: 0 var(--space-4);
-    border: 1px solid var(--border-accent);
-    border-radius: var(--radius-pill);
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-    font-weight: var(--weight-semibold);
-  }
-
   .vd-collection-sheet__loading {
     padding: 0 18px calc(14px + env(safe-area-inset-bottom, 0px));
   }

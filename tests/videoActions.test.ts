@@ -68,6 +68,10 @@ test("reaction hover feedback excludes touch devices and selected buttons", () =
     detailCss,
     /\.vd-actions__pill\.is-active\s*\{[^}]*background:\s*var\(--accent\)[^}]*color:\s*var\(--text-on-accent\)/s
   );
+  // Astryx ToggleButton wraps its icon inside spans; direct-child `> svg` misses it.
+  assert.match(detailCss, /\.vd-actions__pill\s+svg\s*\{[^}]*fill-opacity:\s*0;/s);
+  assert.match(detailCss, /\.vd-actions__pill\.is-active\s+svg\s*\{[^}]*fill-opacity:\s*1;/s);
+  assert.doesNotMatch(detailCss, /\.vd-actions__pill[^\n{]*>\s*svg/);
 });
 
 test("share and reaction buttons share the same pill surface", () => {

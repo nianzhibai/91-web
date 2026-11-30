@@ -314,7 +314,7 @@
     border-color var(--transition-normal), transform 220ms var(--ease-out);
 }
 
-.vd-actions__pill > svg {
+.vd-actions__pill svg {
   flex-shrink: 0;
   fill-opacity: 0;
   transition: fill-opacity var(--transition-normal),
@@ -340,7 +340,7 @@
   color: var(--text-on-accent);
 }
 
-.vd-actions__pill.is-active > svg {
+.vd-actions__pill.is-active svg {
   fill-opacity: 1;
   transform: scale(1.08);
 }
@@ -350,7 +350,7 @@
   transition-duration: 80ms;
 }
 
-.vd-actions__pill:active:not(:disabled) > svg {
+.vd-actions__pill:active:not(:disabled) svg {
   transform: scale(0.94);
   transition-duration: 80ms;
 }
@@ -817,17 +817,6 @@
   text-align: center;
 }
 
-.vd-rail__state button {
-  min-width: 96px;
-  min-height: 40px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-accent);
-  border-radius: var(--radius-sm);
-  background: var(--accent-softer);
-  color: var(--accent-strong);
-  font-weight: var(--weight-semibold);
-}
-
 /* ---------- Skeleton & empty ---------- */
 /* Fades in after a beat so fast loads go straight to content without a
  * skeleton flash. */
@@ -987,27 +976,7 @@
 }
 
 .vd-empty__retry {
-  min-height: 44px;
   margin-top: var(--space-4);
-  padding: 0 var(--space-5);
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: var(--accent);
-  color: var(--text-on-accent);
-  font: inherit;
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .vd-empty__retry:hover {
-    border-color: var(--accent-hover);
-    background: var(--accent-hover);
-  }
-}
-
-.vd-empty__retry:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 /* =========================================================

@@ -502,27 +502,6 @@
   margin-bottom: var(--space-3);
 }
 
-.listing-load-error button,
-.listing-load-error-empty > button {
-  flex: 0 0 auto;
-  min-height: 32px;
-  padding: 0 13px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  color: var(--text-strong);
-  font-size: var(--font-sm);
-  font-weight: var(--weight-medium);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .listing-load-error button:hover,
-  .listing-load-error-empty > button:hover {
-    border-color: var(--border-accent);
-    color: var(--accent);
-  }
-}
-
 .listing-load-error-empty {
   display: flex;
   flex-direction: column;

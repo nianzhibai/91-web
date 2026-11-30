@@ -119,7 +119,10 @@ test("desktop recommendation rail always uses tabs while mobile keeps its headin
     railSource,
     /value="collection"[\s\S]*?aria-disabled=\{!hasCollection \|\| undefined\}/
   );
+  assert.doesNotMatch(railSource, /content-tabs__tab|vd-rail__tab\b/);
+  assert.doesNotMatch(railSkeletonSource, /content-tabs__tab|vd-rail__tab\b/);
   assert.doesNotMatch(stylesSource, /\.vd-rail__tab\[aria-selected="true"\]/);
+  assert.doesNotMatch(stylesSource, /\.vd-(?:rail|collection-sheet)__state\s+button\b/);
   assert.match(
     railMobileHeadingSource,
     /<header className="vd-rail__head vd-rail__head--mobile-only">/

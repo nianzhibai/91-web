@@ -14,8 +14,8 @@ export function VideoRailSkeleton() {
         inert
       >
         <TabList size="sm" role="tablist" aria-label="视频列表" value="recommended" onChange={ignoreTabChange}>
-          <Tab value="recommended" label="推荐视频" className="content-tabs__tab vd-rail__tab" />
-          <Tab value="collection" label="相关合集" className="content-tabs__tab vd-rail__tab" />
+          <Tab value="recommended" label="推荐视频" />
+          <Tab value="collection" label="相关合集" />
         </TabList>
       </div>
       <VideoRailMobileHeading />

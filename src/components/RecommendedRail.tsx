@@ -270,7 +270,6 @@ export function RecommendedRail({
             label="推荐视频"
             panelId={recommendedPanelId}
             aria-disabled={!recommendationPanelAvailable || undefined}
-            className="content-tabs__tab vd-rail__tab"
           />
           <Tab
             id={collectionTabId}
@@ -278,7 +277,6 @@ export function RecommendedRail({
             label="相关合集"
             panelId={collectionPanelId}
             aria-disabled={!hasCollection || undefined}
-            className="content-tabs__tab vd-rail__tab"
           />
         </TabList>
       </div>

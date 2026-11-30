@@ -60,6 +60,7 @@ test("the home tabs are an accessible tab list with the random feed first", () =
 
   const tabs = ruleBody(layoutCss, ".content-tabs");
   assert.match(tabs, /display\s*:\s*flex/);
+  assert.doesNotMatch(layoutCss, /\.content-tabs__tab\b/);
 });
 
 test("switching tabs replaces the history entry and restarts at the top", () => {
