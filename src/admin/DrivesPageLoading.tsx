@@ -116,10 +116,13 @@ export function DriveDetailLoading({ driveId, onBack }: { driveId: string; onBac
 
         <div className="admin-drive-detail-layout__status">
           <div className="admin-detail-card">
-            <header className="admin-detail-card__title">
+            <header className="admin-detail-card__title admin-gen-head">
               <div className="admin-detail-card__title-left">
                 <Activity size={16} />
                 <span>生成状态</span>
+              </div>
+              <div className="admin-gen-controls">
+                <DriveGenerationActions driveId={driveId} />
               </div>
             </header>
 
@@ -142,8 +145,6 @@ export function DriveDetailLoading({ driveId, onBack }: { driveId: string; onBac
                 </div>
               ))}
             </div>
-
-            <DriveGenerationActions driveId={driveId} />
           </div>
 
           <ScanResultDetails loading />
