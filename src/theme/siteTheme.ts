@@ -88,4 +88,15 @@ export const siteTheme = defineTheme({
     "--color-text-info": ["#2f62b3", "#7fb0f5"],
     "--color-on-info-muted": ["#2f62b3", "#7fb0f5"],
   },
+
+  components: {
+    badge: {
+      base: {
+        // Use the actually rendered font's line-box metrics instead of a fixed
+        // Latin-derived leading so CJK labels stay vertically centered inside
+        // the fixed-height pill without clipping.
+        lineHeight: "normal",
+      },
+    },
+  },
 });

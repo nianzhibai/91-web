@@ -494,6 +494,10 @@
     color: var(--color-text-gray);
   }
 
+  .astryx-badge {
+    line-height: normal;
+  }
+
   .astryx-segmented-control {
     padding: var(--spacing-1);
     --_segmented-control-padding: var(--spacing-1);

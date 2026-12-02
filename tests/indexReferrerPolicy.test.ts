@@ -150,3 +150,10 @@ test("siteTheme tokens stay aligned with tokens.css across light and dark themes
     assert.equal(darkVal, readToken(darkBlock, cssVar), `dark drift: ${cssVar} vs ${astryxVar}`);
   }
 });
+
+test("siteTheme keeps Badge line-height normal for CJK vertical centering", () => {
+  assert.equal(siteTheme.components?.badge?.base?.lineHeight, "normal");
+  const siteThemeCss = readFileSync(new URL("../src/theme/siteTheme.css", import.meta.url), "utf8");
+  assert.match(siteThemeCss, /\.astryx-badge\s*\{[^}]*line-height:\s*normal;/);
+  assert.match(siteThemeCss, /\.astryx-badge\[data-variant="neutral"\]\s*\{/);
+});

@@ -390,6 +390,9 @@ export const site91Theme = {
       "variant:gray": {
         "backgroundColor": "var(--color-background-gray)",
         "color": "var(--color-text-gray)"
+      },
+      "base": {
+        "lineHeight": "normal"
       }
     },
     "segmented-control": {
