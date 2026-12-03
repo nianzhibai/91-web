@@ -1,4 +1,10 @@
-import type { AdminLogEntry, AdminLogLevel, AdminLogSource } from "../api";
+import {
+  ADMIN_LOG_COMPONENTS,
+  type AdminLogComponent,
+  type AdminLogEntry,
+  type AdminLogLevel,
+  type AdminLogSource,
+} from "../api";
 
 export const levelLabels: Record<AdminLogLevel, string> = {
   debug: "DEBUG",
@@ -11,6 +17,51 @@ export const sourceLabels: Record<AdminLogSource, string> = {
   app: "应用",
   http: "访问",
 };
+
+export const componentLabels: Record<AdminLogComponent, string> = {
+  drive: "网盘",
+  scan: "扫描",
+  media: "媒体生成",
+  crawler: "爬虫",
+  telegram: "Telegram",
+  upload: "上传导入",
+  catalog: "视频库",
+  nightly: "定时任务",
+  backup: "备份恢复",
+  api: "接口服务",
+  server: "系统服务",
+};
+
+const componentRank = new Map<string, number>(
+  ADMIN_LOG_COMPONENTS.map((name, index) => [name, index])
+);
+
+export function formatComponentLabel(component: string) {
+  const key = component.trim().toLowerCase();
+  return componentRank.has(key)
+    ? componentLabels[key as AdminLogComponent]
+    : component;
+}
+
+export function sortLogComponents(components: readonly string[]) {
+  const unique = new Map<string, string>();
+  for (const item of components) {
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (!unique.has(key)) {
+      unique.set(key, componentRank.has(key) ? key : trimmed);
+    }
+  }
+  return Array.from(unique.values()).sort((a, b) => {
+    const rankA = componentRank.get(a.toLowerCase());
+    const rankB = componentRank.get(b.toLowerCase());
+    if (rankA !== undefined && rankB !== undefined) return rankA - rankB;
+    if (rankA !== undefined) return -1;
+    if (rankB !== undefined) return 1;
+    return a.localeCompare(b);
+  });
+}
 
 /** Correlation fields every record may carry, in display order. */
 export const contextKeys = ["requestId", "taskId", "driveId", "videoId", "fileId", "component", "stage"] as const;

@@ -13,6 +13,7 @@ import type { AdminLogEntry, AdminLogMeta } from "../api";
 import { formatBytes } from "../storageFormat";
 import {
   formatAttrs,
+  formatComponentLabel,
   formatDurationMs,
   formatLogClock,
   formatLogDate,
@@ -61,7 +62,12 @@ const LogRow = memo(function LogRow({
         </>
       ) : (
         <>
-          <span className="admin-log-row__origin">{entry.component || sourceLabels[entry.source]}</span>
+          <span
+            className="admin-log-row__origin"
+            title={entry.component || sourceLabels[entry.source]}
+          >
+            {entry.component ? formatComponentLabel(entry.component) : sourceLabels[entry.source]}
+          </span>
           <span className="admin-log-row__content">
             {entry.message && <span className="admin-log-row__message">{entry.message}</span>}
             {entry.error && <span className="admin-log-row__error">{entry.error}</span>}

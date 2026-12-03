@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../api";
+import { sortLogComponents } from "./logFormat";
 
 export const LOG_REFRESH_INTERVAL_MS = 3000;
 export const LOG_FETCH_BATCH_LIMIT = 1000;
@@ -297,14 +298,25 @@ export function useRuntimeLogs({
         lastIDRef.current = Math.max(lastIDRef.current ?? 0, rec.id);
       }
       setSnapshot((current) => mergeRuntimeLogSnapshot(current, batch));
-      setMeta((current) =>
-        current
-          ? {
-              ...current,
-              totalCount: current.totalCount + batch.length,
+      setMeta((current) => {
+        if (!current) return current;
+        let components = current.components;
+        let changed = false;
+        for (const rec of batch) {
+          if (rec.component && !components.includes(rec.component)) {
+            if (!changed) {
+              components = [...components];
+              changed = true;
             }
-          : current
-      );
+            components.push(rec.component);
+          }
+        }
+        return {
+          ...current,
+          totalCount: current.totalCount + batch.length,
+          components: changed ? sortLogComponents(components) : current.components,
+        };
+      });
     };
 
     const closeSource = () => {

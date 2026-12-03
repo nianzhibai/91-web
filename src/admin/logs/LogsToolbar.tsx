@@ -10,7 +10,7 @@ import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { Token } from "@astryxdesign/core/Token";
 import { MOBILE_NAV_QUERY, useMediaQuery } from "@/lib/responsive";
 import type { AdminLogLevel, AdminLogMethod } from "../api";
-import { levelLabels, sourceLabels } from "./logFormat";
+import { formatComponentLabel, levelLabels, sortLogComponents, sourceLabels } from "./logFormat";
 import {
   emptyLogFilters,
   hasActiveLogFilters,
@@ -68,10 +68,7 @@ export function LogsToolbar({
   const showActiveRow = compact ? Boolean(filters.pivot) : filtersActive;
   const update = (patch: Partial<LogFilters>) => onFiltersChange({ ...filters, ...patch });
   const clearFilters = () => onFiltersChange({ ...emptyLogFilters, source: filters.source });
-  const componentOptions =
-    filters.component && !components.includes(filters.component)
-      ? [filters.component, ...components]
-      : components;
+  const componentOptions = sortLogComponents([...components, ...filters.components]);
 
   return (
     <div className="admin-log-toolbar">
@@ -119,18 +116,31 @@ export function LogsToolbar({
           />
 
           {filters.source === "app" && (
-            <Selector
+            <MultiSelector
               label="组件"
               isLabelHidden
               size="sm"
               variant="secondary"
               placeholder="组件"
-              value={filters.component}
-              options={[
-                { value: ALL, label: "全部组件" },
-                ...componentOptions.map((name) => ({ value: name, label: name })),
-              ]}
-              onChange={(next) => update({ component: next === ALL ? "" : next })}
+              presentation="adaptive"
+              hasSearch={componentOptions.length > 10}
+              searchPlaceholder="搜索组件…"
+              emptyText="暂无可选组件"
+              emptySearchText="没有匹配的组件"
+              options={componentOptions.map((name) => ({
+                value: name,
+                label: formatComponentLabel(name),
+              }))}
+              value={filters.components}
+              formatValue={(items) =>
+                items.length <= 2
+                  ? items.map((item) => item.label).join("、")
+                  : `${items[0].label}、${items[1].label} +${items.length - 2}`
+              }
+              triggerDisplay="labels"
+              onChange={(next) =>
+                update({ components: componentOptions.filter((name) => next.includes(name)) })
+              }
             />
           )}
 
@@ -212,8 +222,12 @@ export function LogsToolbar({
               onRemove={() => update({ levels: [] })}
             />
           )}
-          {!compact && filters.component && (
-            <Token size="sm" label={`组件：${filters.component}`} onRemove={() => update({ component: "" })} />
+          {!compact && filters.components.length > 0 && (
+            <Token
+              size="sm"
+              label={`组件：${filters.components.map(formatComponentLabel).join("、")}`}
+              onRemove={() => update({ components: [] })}
+            />
           )}
           {!compact && filters.method && (
             <Token size="sm" label={`方法：${filters.method}`} onRemove={() => update({ method: "" })} />

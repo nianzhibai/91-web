@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  ADMIN_LOG_COMPONENTS,
   type AdminLogEntry,
   clearLogs,
   downloadLogs,
@@ -19,10 +20,13 @@ import {
   withLogSource,
 } from "../src/admin/logs/logFilters.ts";
 import {
+  componentLabels,
   formatAttrs,
+  formatComponentLabel,
   formatDurationMs,
   formatLogClock,
   formatRawLine,
+  sortLogComponents,
 } from "../src/admin/logs/logFormat.ts";
 import {
   LOG_INITIAL_VISIBLE_COUNT,
@@ -96,7 +100,7 @@ test("admin log page composes header actions, toolbar, stream, and detail panel"
 
   assert.match(toolbarSource, /label="日志来源"/);
   assert.match(toolbarSource, /<MultiSelector[\s\S]*?label="级别"/);
-  assert.match(toolbarSource, /filters\.source === "app" && \([\s\S]*?label="组件"/);
+  assert.match(toolbarSource, /filters\.source === "app" && \([\s\S]*?<MultiSelector[\s\S]*?label="组件"/);
   assert.match(toolbarSource, /filters\.source === "http" && \([\s\S]*?label="请求方法"[\s\S]*?label="状态码"/);
 
   assert.match(streamSource, /data-log-entry-id=\{entry\.id\}/);
@@ -132,7 +136,7 @@ test("historical queries, metadata, stream URL, and exports use the new API cont
   const params = logQueryParams({
     source: "app",
     level: ["warn", "error"],
-    component: "scan",
+    component: ["scan", "media"],
     status: "5xx",
     query: "drive-1",
     before: 500,
@@ -141,14 +145,14 @@ test("historical queries, metadata, stream URL, and exports use the new API cont
   });
   assert.equal(params.get("source"), "app");
   assert.equal(params.get("level"), "warn,error");
-  assert.equal(params.get("component"), "scan");
+  assert.equal(params.get("component"), "scan,media");
   assert.equal(params.get("status"), "5xx");
   assert.equal(params.get("before"), "500");
   assert.equal(params.get("from"), "2026-09-09T00:00:00Z");
   assert.equal(params.get("q"), "drive-1");
 
-  const stream = logStreamURL({ source: "app", level: "error", after: 42, limit: 100, before: 10 });
-  assert.equal(stream, "/admin/api/logs/stream?after=42&source=app&level=error");
+  const stream = logStreamURL({ source: "app", level: "error", component: ["scan", "media"], after: 42, limit: 100, before: 10 });
+  assert.equal(stream, "/admin/api/logs/stream?after=42&source=app&level=error&component=scan%2Cmedia");
 
   const originalFetch = globalThis.fetch;
   let requestedURL = "";
@@ -161,7 +165,7 @@ test("historical queries, metadata, stream URL, and exports use the new API cont
         totalCount: 12,
         level: "info",
         retentionDays: 14,
-        components: ["scan", "preview"],
+        components: ["scan", "media"],
         writeHealth: { failedWrites: 0, droppedWrites: 0 },
       });
     }
@@ -170,7 +174,7 @@ test("historical queries, metadata, stream URL, and exports use the new API cont
   try {
     const meta = await getLogsMeta();
     assert.equal(meta.totalCount, 12);
-    assert.deepEqual(meta.components, ["scan", "preview"]);
+    assert.deepEqual(meta.components, ["scan", "media"]);
 
     const blob = await downloadLogs({ level: "error", query: "drive-1", before: 500, format: "jsonl" });
     const url = new URL(requestedURL, "http://localhost");
@@ -272,7 +276,9 @@ test("admin log filters run locally across structured fields and attrs", () => {
   assert.deepEqual(filter({ source: "app" }), [1]);
   assert.deepEqual(filter({ levels: ["debug"] }), [1]);
   assert.deepEqual(filter({ levels: ["warn", "error"] }), [2, 3]);
-  assert.deepEqual(filter({ component: "scan" }), [1]);
+  assert.deepEqual(filter({ components: ["scan"] }), [1]);
+  assert.deepEqual(filter({ components: ["scan", "media"] }), [1]);
+  assert.deepEqual(filter({ components: ["media"] }), []);
   assert.deepEqual(filter({ method: "POST" }), [2]);
   assert.deepEqual(filter({ status: "4xx" }), [2]);
   assert.deepEqual(filter({ status: "5xx" }), [3]);
@@ -290,7 +296,7 @@ test("admin log filter transitions keep only filters that apply", () => {
     source: "app",
     levels: ["error"],
   });
-  assert.deepEqual(withLogSource({ ...emptyLogFilters, source: "app", component: "scan" }, ""), emptyLogFilters);
+  assert.deepEqual(withLogSource({ ...emptyLogFilters, source: "app", components: ["scan", "media"] }, ""), emptyLogFilters);
   assert.deepEqual(withLogPivot({ key: "taskId", value: "t-1" }), {
     ...emptyLogFilters,
     pivot: { key: "taskId", value: "t-1" },
@@ -307,6 +313,29 @@ test("admin log filter transitions keep only filters that apply", () => {
       requestId: "req-9",
       query: "timeout",
     }
+  );
+  assert.deepEqual(
+    toAdminLogFilters({ ...emptyLogFilters, source: "app", components: ["scan", "media"] }, ""),
+    {
+      source: "app",
+      level: undefined,
+      component: ["scan", "media"],
+      status: undefined,
+      method: undefined,
+      query: "",
+    }
+  );
+});
+
+test("canonical log components format to Chinese labels and keep canonical order", () => {
+  assert.deepEqual(Object.keys(componentLabels), [...ADMIN_LOG_COMPONENTS]);
+  assert.equal(formatComponentLabel("drive"), "网盘");
+  assert.equal(formatComponentLabel("media"), "媒体生成");
+  assert.equal(formatComponentLabel("custom-worker"), "custom-worker");
+  assert.equal(formatComponentLabel("toString"), "toString");
+  assert.deepEqual(
+    sortLogComponents(["zeta", "SERVER", "media", " drive ", "Media", "alpha"]),
+    ["drive", "media", "server", "alpha", "zeta"]
   );
 });
 

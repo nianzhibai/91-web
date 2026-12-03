@@ -155,7 +155,7 @@ export function LogsPage() {
   }
 
   function filterComponent(component: string) {
-    setFilters((current) => ({ ...withLogSource(current, "app"), component }));
+    setFilters((current) => ({ ...withLogSource(current, "app"), components: [component] }));
   }
 
   function handleLiveClick() {

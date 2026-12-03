@@ -7,6 +7,7 @@ import { formatBytes } from "../storageFormat";
 import {
   contextKeys,
   formatAttrValue,
+  formatComponentLabel,
   formatDurationMs,
   formatLogTimestamp,
   formatRawLine,
@@ -88,6 +89,10 @@ function DetailContent({
                 : key === "component"
                   ? { label: "只看此组件的日志", run: () => onComponent(value) }
                   : null;
+              const displayValue =
+                key === "component" && formatComponentLabel(value) !== value
+                  ? `${formatComponentLabel(value)} (${value})`
+                  : value;
               return (
                 <Field
                   key={key}
@@ -106,7 +111,7 @@ function DetailContent({
                     )
                   }
                 >
-                  {value}
+                  {displayValue}
                 </Field>
               );
             })}

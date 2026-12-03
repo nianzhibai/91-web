@@ -15,7 +15,7 @@ export type LogFilters = {
   source: AdminLogSource | "";
   levels: AdminLogLevel[];
   /** App records only. */
-  component: string;
+  components: string[];
   /** HTTP records only: `2xx`…`5xx`. */
   status: string;
   /** HTTP records only. */
@@ -26,7 +26,7 @@ export type LogFilters = {
 export const emptyLogFilters: LogFilters = {
   source: "",
   levels: [],
-  component: "",
+  components: [],
   status: "",
   method: "",
   pivot: null,
@@ -45,7 +45,7 @@ export function withLogSource(filters: LogFilters, source: LogFilters["source"])
   return {
     ...filters,
     source,
-    component: source === "app" ? filters.component : "",
+    components: source === "app" ? filters.components : [],
     status: source === "http" ? filters.status : "",
     method: source === "http" ? filters.method : "",
   };
@@ -58,7 +58,7 @@ export function withLogPivot(pivot: LogPivot): LogFilters {
 
 /** Filters set through the toolbar selectors. */
 export function hasSelectorLogFilters(filters: LogFilters) {
-  return Boolean(filters.levels.length || filters.component || filters.status || filters.method);
+  return Boolean(filters.levels.length || filters.components.length || filters.status || filters.method);
 }
 
 export function hasActiveLogFilters(filters: LogFilters) {
@@ -69,7 +69,7 @@ export function toAdminLogFilters(filters: LogFilters, query: string): AdminLogF
   return {
     source: filters.source || undefined,
     level: filters.levels.length ? filters.levels : undefined,
-    component: filters.component || undefined,
+    component: filters.components.length ? filters.components : undefined,
     status: filters.status || undefined,
     method: filters.method || undefined,
     ...(filters.pivot ? { [filters.pivot.key]: filters.pivot.value } : {}),
@@ -118,11 +118,11 @@ function searchableText(entry: AdminLogEntry) {
  */
 export function filterRuntimeLogEntries(entries: AdminLogEntry[], filters: LogFilters, query: string) {
   const needle = query.trim().toLowerCase();
-  const component = filters.component.trim().toLowerCase();
+  const components = filters.components.map((item) => item.trim().toLowerCase()).filter(Boolean);
   return entries.filter((entry) => {
     if (filters.source && entry.source !== filters.source) return false;
     if (filters.levels.length && !filters.levels.includes(entry.level)) return false;
-    if (component && (entry.component ?? "").toLowerCase() !== component) return false;
+    if (components.length && !components.includes((entry.component ?? "").toLowerCase())) return false;
     if (filters.method && entry.http?.method !== filters.method) return false;
     if (filters.status && !matchesStatus(entry.http?.status, filters.status)) return false;
     if (filters.pivot && entry[filters.pivot.key] !== filters.pivot.value) return false;
