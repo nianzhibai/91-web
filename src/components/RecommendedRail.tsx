@@ -9,7 +9,6 @@ import {
   useState,
 } from "react";
 import { Link, useLocation } from "react-router";
-import { Eye } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { Tab, TabList } from "@astryxdesign/core/TabList";
 import type {
@@ -458,14 +457,7 @@ function RecommendedItemContent(
           </h3>
           <div className="vd-rail__meta">
             {author && <span className="vd-rail__author">{author}</span>}
-            {variant === "collection" ? (
-              <span className="vd-rail__views">
-                <Eye size={12} aria-hidden="true" />
-                {formatCount(video.views)} 观看
-              </span>
-            ) : (
-              <span>{formatCount(video.views)} 观看</span>
-            )}
+            <span>{formatCount(video.views)} 观看</span>
             {video.publishedAt && <span>{video.publishedAt}</span>}
           </div>
         </div>

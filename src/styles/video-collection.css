@@ -361,16 +361,16 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 5px 10px;
+    gap: 0 6px;
     color: var(--text-muted);
     font-size: var(--font-xs);
     line-height: 1.4;
   }
 
-  .vd-collection-item__meta span {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+  .vd-collection-item__meta span + span::before {
+    content: "·";
+    margin-right: 6px;
+    color: var(--text-faint);
   }
 
   .vd-collection-sheet__state {
