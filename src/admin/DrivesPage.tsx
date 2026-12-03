@@ -508,7 +508,7 @@ export function DrivesPage() {
                     onClick={() => handleStopDriveTasks(d)}
                     isDisabled={!!stoppingDriveId}
                     isLoading={stoppingDriveId === d.id}
-                    tooltip="停止此网盘当前的扫描、封面、预览视频和视频指纹生成任务。"
+                    tooltip="停止当前网盘的扫盘与生成任务"
                     label={stoppingDriveId === d.id ? "停止中..." : "停止任务"}
                   />
                 </div>
@@ -615,7 +615,7 @@ export function DrivesPage() {
               onClick={handleScanAll}
               isDisabled={scanningAll}
               isLoading={scanningAll}
-              tooltip={maintenanceBusyText(maintenanceStatus) || "扫描已配置的存储、处理新视频并执行视频去重"}
+              tooltip={maintenanceBusyText(maintenanceStatus) || "扫描全部存储并去重"}
               icon={<Search size={14} aria-hidden="true" />}
               label={scanAllButtonText(maintenanceStatus, scanningAll)}
             />
@@ -625,7 +625,7 @@ export function DrivesPage() {
               onClick={handleStopAllTasks}
               isDisabled={stoppingAll}
               isLoading={stoppingAll}
-              tooltip="停止所有存储当前的扫描、封面、预览视频和视频指纹生成任务"
+              tooltip="停止全部扫盘与生成任务"
               icon={<Ban size={14} aria-hidden="true" />}
               label={stoppingAll ? "停止中..." : "停止所有任务"}
             />

@@ -364,7 +364,6 @@ function VideoSourceNavigation({
               size="sm"
               isPressed={selected}
               className={`admin-video-source-tab${selected ? " is-active" : ""}`}
-              tooltip={source.label}
               icon={
                 <VideoSourceNavigationIcon
                   drive={source.drive}
@@ -1529,7 +1528,7 @@ function BlacklistTab({
                           label="取消拉黑"
                           onClick={() => setRemoveTarget(v)}
                           isDisabled={sourceDeleteRunning}
-                          tooltip={sourceDeleteRunning ? "源文件删除任务运行中" : "取消拉黑"}
+                          tooltip={sourceDeleteRunning ? "源文件删除任务运行中" : undefined}
                         />
                       ) : (
                         <span className="admin-blacklist-unavailable">

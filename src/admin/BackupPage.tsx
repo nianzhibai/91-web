@@ -1081,7 +1081,7 @@ export function BackupPage() {
               isDisabled={!data || uploading || finalizing}
               tooltip={
                 resumeHint
-                  ? `检测到未完成上传：${resumeHint.fileName}，重新选择同一文件继续`
+                  ? `重选 ${resumeHint.fileName} 续传`
                   : undefined
               }
               onClick={handleLocalUploadEntry}
@@ -1153,7 +1153,6 @@ export function BackupPage() {
                           current === record.id ? "" : record.id
                         ))}
                         aria-expanded={expanded}
-                        title={expanded ? "收起备份内容" : "展开备份内容"}
                       >
                         <span className="backup-record__icon">
                           <Archive size={21} />

@@ -137,7 +137,7 @@ export function DriveGenerationPanel({
         <div className="admin-gen-controls">
           <div
             className="admin-drive-parallelism"
-            title="同时生成资源的视频数；默认按来源类型（云盘 1，本地来源只受全局名额限制），立即生效"
+            title="单盘并发生成数（默认：云盘 1，本地不限），立即生效"
           >
             <span className="admin-drive-parallelism__label" aria-hidden="true">生成并发</span>
             <div className="admin-drive-parallelism__select-wrap">

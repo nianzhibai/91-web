@@ -317,6 +317,7 @@ function DirTreeNode({
   const isRoot = depth === 0;
   const isSelected = id !== "" && selected.has(id);
   const dimmed = ancestorSkipped || isSelected;
+  const visibilityAction = isSelected ? "取消隐藏" : "隐藏目录";
   const visibilityLabel = `${isSelected ? "取消隐藏目录" : "隐藏目录"} ${name}`;
   const showLoading = open && (status === "idle" || status === "loading");
 
@@ -360,7 +361,7 @@ function DirTreeNode({
             onClick={() => onToggle(id)}
             isDisabled={disabled}
             label={visibilityLabel}
-            tooltip={ancestorSkipped ? `${visibilityLabel}（父目录已隐藏）` : visibilityLabel}
+            tooltip={ancestorSkipped ? `${visibilityAction}（父目录已隐藏）` : visibilityAction}
             icon={isSelected ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
           />
         </div>

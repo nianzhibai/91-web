@@ -188,7 +188,7 @@ export function LogsToolbar({
             aria-pressed={focusMode}
             icon={focusMode ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
             label={focusMode ? "退出专注模式" : "专注模式"}
-            tooltip={focusMode ? "退出专注模式（Esc）" : "隐藏侧边栏，专注查看日志"}
+            tooltip={focusMode ? "退出专注模式（Esc）" : "专注模式"}
             onClick={onFocusModeToggle}
           />
         </div>

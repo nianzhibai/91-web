@@ -15,11 +15,11 @@ type LiveState = {
 };
 
 function liveState(autoRefresh: boolean, viewingHistory: boolean, status: LogStreamStatus): LiveState {
-  if (viewingHistory) return { label: "历史记录", tooltip: "正在查看更早的日志，点击回到最新", variant: "neutral" };
-  if (!autoRefresh) return { label: "已暂停", tooltip: "实时更新已暂停，点击继续", variant: "neutral" };
-  if (status === "live") return { label: "实时", tooltip: "正在实时接收新日志，点击暂停", variant: "success", pulsing: true };
-  if (status === "reconnecting") return { label: "重连中", tooltip: "实时连接中断，正在重连；点击暂停", variant: "warning" };
-  return { label: "连接中", tooltip: "正在连接实时日志；点击暂停", variant: "accent" };
+  if (viewingHistory) return { label: "历史记录", tooltip: "点击回到最新", variant: "neutral" };
+  if (!autoRefresh) return { label: "已暂停", tooltip: "点击继续", variant: "neutral" };
+  if (status === "live") return { label: "实时", tooltip: "点击暂停", variant: "success", pulsing: true };
+  if (status === "reconnecting") return { label: "重连中", tooltip: "重连中，点击暂停", variant: "warning" };
+  return { label: "连接中", tooltip: "连接中，点击暂停", variant: "accent" };
 }
 
 type LogsHeaderActionsProps = {

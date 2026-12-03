@@ -311,7 +311,6 @@ export function SideNav() {
             className="side-nav__link"
             icon={<LogOut size={17} aria-hidden="true" />}
             label="退出"
-            tooltip="退出"
             onClick={() => { void logout().catch(() => undefined); }}
           />
         </div>
