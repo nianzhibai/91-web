@@ -169,11 +169,6 @@ export const VideoCard = memo(function VideoCard({
         </Link>
 
         <div className="video-meta">
-          {video.author && (
-            <span className="video-meta__author" title={video.author}>
-              {video.author}
-            </span>
-          )}
           <div className="video-meta__row">
             <span className="video-meta__views">{formatViewCount(video.views)} 次观看</span>
             <span className="video-meta__date" title={`添加于 ${video.publishedAt}`}>

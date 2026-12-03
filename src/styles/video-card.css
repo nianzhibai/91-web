@@ -434,17 +434,6 @@
   overflow: hidden;
 }
 
-.video-meta > span {
-  min-width: 0;
-  white-space: nowrap;
-}
-
-.video-meta__author {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--text-default);
-}
-
 .video-meta__row {
   display: flex;
   align-items: center;
