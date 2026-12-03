@@ -27,6 +27,7 @@ import {
 import { MOBILE_VIDEO_PAGE_SIZE, useIsMobile } from "@/lib/responsive";
 import { useRouteActivity } from "@/lib/routeActivity";
 import { useInfiniteListing } from "@/lib/useInfiniteListing";
+import { SEARCH_NO_RESULTS_TEXT } from "@/lib/searchCopy";
 import {
   useListingRestoreTarget,
   useListingScrollRestore,
@@ -186,7 +187,13 @@ export default function HomePage() {
         ) : !feedHasContent ? (
           <AdminEmptyVisual
             variant={hasActiveFilter ? "no-results" : "empty"}
-            text={hasActiveFilter ? "未查询到" : "当前库中没有视频"}
+            text={
+              hasActiveSearch
+                ? SEARCH_NO_RESULTS_TEXT
+                : hasActiveFilter
+                  ? "未查询到"
+                  : "当前库中没有视频"
+            }
             className="admin-empty-state admin-empty-state--plain home-empty-state"
           />
         ) : (

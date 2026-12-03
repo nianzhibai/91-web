@@ -60,7 +60,7 @@ test("listing page keeps the public discovery layout and empty semantics", () =>
   assert.match(listingPageSource, /className="container page-section listing-primary-section"/);
   assert.match(listingPageSource, /className="listing-toolbar"[\s\S]*?<SortToolbar[\s\S]*?<TagCloud \/>/);
   assert.match(listingPageSource, /variant=\{hasActiveFilter \? "no-results" : "empty"\}/);
-  assert.match(listingPageSource, /text=\{hasActiveFilter \? "未查询到" : "当前库中没有视频"\}/);
+  assert.match(listingPageSource, /text=\{\s*hasActiveSearch\s*\?\s*SEARCH_NO_RESULTS_TEXT\s*:\s*hasActiveFilter\s*\?\s*"未查询到"\s*:\s*"当前库中没有视频"\s*\}/);
 
   const listingEmptyState = ruleBody(layoutCss, ".admin-empty-state.listing-empty-state");
   assert.match(listingEmptyState, /min-height\s*:\s*clamp\(360px,\s*58vh,\s*620px\)/);

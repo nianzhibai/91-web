@@ -264,3 +264,21 @@
     --height-of-input: 38px;
   }
 }
+
+/* Touch screens: 16px text stops iOS Safari from zooming the page on focus,
+ * and the icon buttons get a larger hit area without changing the icons. */
+@media (hover: none) and (pointer: coarse) {
+  .search-panel .search-panel__input {
+    font-size: 16px;
+  }
+
+  .search-panel .search-panel__submit,
+  .search-panel .search-panel__reset {
+    width: 36px;
+    height: 36px;
+  }
+
+  .search-panel.search-panel--header {
+    padding-inline: 0.4em 0.2em;
+  }
+}
