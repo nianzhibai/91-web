@@ -33,7 +33,10 @@ test("upload page supports local files and persistent remote-link jobs", () => {
   assert.match(uploadPageSource, /availableTags\.map\(\(tag\) => tag\.label\)/);
   assert.doesNotMatch(uploadPageSource, /UPLOAD_TAGS/);
   assert.match(uploadPageSource, /uploadTagOptions\.length > 0/);
-  assert.match(uploadPageSource, /<label key="local-upload-file" className="upload-drop">/);
+  assert.match(
+    uploadPageSource,
+    /<label\s+key="local-upload-file"\s+className=\{`upload-drop\$\{file \? " has-file" : ""\}`\}\s*>/
+  );
   assert.match(
     uploadPageSource,
     /<div key="remote-upload-url" className="upload-field upload-remote-url">/

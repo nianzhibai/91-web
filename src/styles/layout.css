@@ -398,12 +398,24 @@
   color: var(--accent);
 }
 
+.upload-drop.has-file {
+  border-style: solid;
+  border-color: var(--border-accent);
+}
+
 .upload-drop__title {
   max-width: 100%;
   color: var(--text-strong);
   font-size: var(--font-md);
   font-weight: var(--weight-medium);
   overflow-wrap: anywhere;
+}
+
+.upload-drop__hint {
+  margin-top: -4px;
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .upload-field {
@@ -736,7 +748,12 @@
   }
 
   .upload-panel {
+    margin-top: var(--space-2);
     padding: var(--space-4);
+  }
+
+  .upload-page .section-header {
+    margin-top: 0;
   }
 
   .upload-drop {
@@ -744,10 +761,23 @@
     padding: var(--space-4);
   }
 
+  /* Split the two upload modes evenly across the card width. */
   .upload-mode-switch {
-    display: grid;
+    display: block;
     justify-self: stretch;
-    grid-template-columns: 1fr 1fr;
+  }
+
+  .upload-mode-switch > *,
+  .upload-mode-switch [role="tablist"] {
+    width: 100%;
+  }
+
+  .upload-mode-switch [role="tab"] {
+    flex: 1 1 0;
+  }
+
+  .upload-actions > * {
+    flex: 1 1 0;
   }
 
   .remote-upload-job {

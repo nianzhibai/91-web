@@ -8,14 +8,14 @@ import {
   useState,
 } from "react";
 import { useBlocker } from "react-router";
-import { Check, Link2, UploadCloud, X } from "lucide-react";
+import { FileVideo, Link2, UploadCloud, X } from "lucide-react";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
+import { Field } from "@astryxdesign/core/Field";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
 import { Tab, TabList } from "@astryxdesign/core/TabList";
-import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { AppShell } from "@/components/AppShell";
@@ -176,11 +176,6 @@ export default function UploadPage() {
     return () => window.clearInterval(intervalID);
   }, [hasActiveJobs, pageVisible, refreshJobs]);
 
-  const fileMeta = useMemo(() => {
-    if (!file) return "";
-    return `${file.name} · ${formatBytes(file.size)}`;
-  }, [file]);
-
   const remoteURLValid = useMemo(() => isValidRemoteVideoURL(remoteURL), [remoteURL]);
   const submitDisabled =
     saving || (mode === "local" ? !file : !remoteURLValid);
@@ -318,7 +313,10 @@ export default function UploadPage() {
             </div>
 
             {mode === "local" ? (
-              <label key="local-upload-file" className="upload-drop">
+              <label
+                key="local-upload-file"
+                className={`upload-drop${file ? " has-file" : ""}`}
+              >
                 <input
                   key={fileInputKey}
                   type="file"
@@ -327,11 +325,16 @@ export default function UploadPage() {
                   onChange={handleFileChange}
                 />
                 <span className="upload-drop__icon">
-                  <UploadCloud size={28} />
+                  {file ? <FileVideo size={26} /> : <UploadCloud size={26} />}
                 </span>
                 <span className="upload-drop__title">
-                  {file ? fileMeta : "选择视频文件"}
+                  {file ? file.name : "点击选择视频文件"}
                 </span>
+                {file ? (
+                  <span className="upload-drop__hint">
+                    {`${formatBytes(file.size)} · 点击更换`}
+                  </span>
+                ) : null}
               </label>
             ) : (
               <div key="remote-upload-url" className="upload-field upload-remote-url">
@@ -367,24 +370,33 @@ export default function UploadPage() {
             </div>
 
             {uploadTagOptions.length > 0 ? (
-              <div className="upload-field">
-                <Text type="label" color="primary">标签</Text>
-                <div className="upload-tags">
+              <Field
+                label="标签"
+                inputID="upload-tags"
+                labelID="upload-tags-label"
+                isGroupLabel
+              >
+                <div
+                  id="upload-tags"
+                  className="upload-tags"
+                  role="group"
+                  aria-labelledby="upload-tags-label"
+                >
                   {uploadTagOptions.map((tag) => {
                     const active = tags.includes(tag);
                     return (
                       <ToggleButton
                         key={tag}
+                        className={`upload-tag${active ? " is-active" : ""}`}
                         size="sm"
                         label={tag}
                         isPressed={active}
-                        icon={active ? <Check size={14} aria-hidden="true" /> : undefined}
                         onPressedChange={() => toggleTag(tag)}
                       />
                     );
                   })}
                 </div>
-              </div>
+              </Field>
             ) : null}
 
             {error ? <Banner status="error" title={error} /> : null}
