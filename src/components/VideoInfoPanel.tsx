@@ -289,6 +289,7 @@ export function VideoInfoPanel({
                       return (
                         <ToggleButton
                           key={tag.id}
+                          className={`tag-chip${checked ? " is-active" : ""}`}
                           size="sm"
                           label={tag.label}
                           isPressed={checked}

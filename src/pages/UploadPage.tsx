@@ -387,7 +387,7 @@ export default function UploadPage() {
                     return (
                       <ToggleButton
                         key={tag}
-                        className={`upload-tag${active ? " is-active" : ""}`}
+                        className={`tag-chip${active ? " is-active" : ""}`}
                         size="sm"
                         label={tag}
                         isPressed={active}

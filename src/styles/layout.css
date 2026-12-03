@@ -322,6 +322,39 @@
 }
 
 /* =========================================================
+ * Selectable tag chip (upload form, video tag editor)
+ * ========================================================= */
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 2px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-pill);
+  background: var(--bg-sunken);
+  color: var(--text-default);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-medium);
+  transition: border-color var(--transition-fast), background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tag-chip:hover {
+    border-color: var(--border-accent);
+    color: var(--accent);
+  }
+}
+
+.tag-chip.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--text-on-accent);
+}
+
+/* =========================================================
  * Upload page
  * ========================================================= */
 /* Forms read best at a measured width rather than the full listing width. */
@@ -427,36 +460,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.upload-tag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-height: 34px;
-  padding: 6px 14px;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  background: var(--bg-sunken);
-  color: var(--text-default);
-  font-size: var(--font-sm);
-  font-weight: var(--weight-medium);
-  transition: border-color var(--transition-fast), background var(--transition-fast),
-    color var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .upload-tag:hover {
-    border-color: var(--border-accent);
-    color: var(--accent);
-  }
-}
-
-.upload-tag.is-active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--text-on-accent);
 }
 
 .upload-message {
