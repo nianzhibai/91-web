@@ -24,7 +24,7 @@ if (!dom.window.AnimationEvent) {
 
 for (const name of [
   "window", "document", "navigator", "Node", "Element", "HTMLElement", "HTMLButtonElement",
-  "HTMLDialogElement", "HTMLInputElement", "HTMLVideoElement", "Event", "EventTarget",
+  "HTMLDialogElement", "HTMLInputElement", "HTMLMediaElement", "HTMLVideoElement", "Event", "EventTarget",
   "MouseEvent", "KeyboardEvent", "FocusEvent", "CustomEvent", "MutationObserver",
   "DOMException", "CSSStyleSheet", "requestAnimationFrame", "cancelAnimationFrame",
   "getComputedStyle",

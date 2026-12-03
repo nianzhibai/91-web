@@ -398,6 +398,10 @@
     color: var(--brand);
   }
 
+  .shorts-slide__action.is-disliked:hover {
+    color: var(--shorts-dislike);
+  }
+
   .shorts-slide__action-label {
     display: block;
     font-size: 12px;

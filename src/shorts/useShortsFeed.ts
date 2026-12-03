@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { fetchShortsNext, ShortsFeedExpiredError } from "@/data/videos";
+import { subscribeSessionCleanup } from "@/lib/sessionCleanup";
+import type { VideoReaction } from "@/lib/videoReaction";
 import {
   BATCH_SIZE,
   clearShortsFeedState,
@@ -10,12 +12,34 @@ import {
   planShortsPrefetch,
   requestShortsBatch,
   saveShortsFeedState,
+  SHORTS_SEEN_CYCLE_MODES,
   type QueuedShortsItem,
   type ShortsFeedMode,
   type ShortsFeedState,
 } from "./shortsFeed";
 
 const SHORTS_FEED_SAVE_DELAY_MS = 500;
+
+export type ShortsAfterVideoContext = {
+  mode: ShortsFeedMode;
+  isNewRound: boolean;
+  signal: AbortSignal;
+};
+
+export type UseShortsFeedOptions = {
+  /**
+   * Called before a `recommend` fetch or a new `random` round (`feedToken === ""`)
+   * to flush pending watch telemetry and return the optional `after` anchor.
+   */
+  prepareAfterVideoId?: (
+    context: ShortsAfterVideoContext
+  ) => string | undefined | Promise<string | undefined>;
+  /**
+   * Called once the user enters a batch whose snapshot started a new seen cycle
+   * (`cycleReset: true`).
+   */
+  onCycleReset?: (mode: ShortsFeedMode) => void;
+};
 
 /**
  * 短视频队列：向服务端 token/cursor feed 拉取批次，维护页面内的视频
@@ -26,7 +50,7 @@ export function useShortsFeed(
   activeIndex: number,
   onQueueReset: () => void,
   mode: ShortsFeedMode = "recommend",
-  visitId?: string
+  options: UseShortsFeedOptions = {}
 ) {
   // 已加入页面的视频队列（按出现顺序）
   const [items, setItems] = useState<QueuedShortsItem[]>([]);
@@ -55,8 +79,14 @@ export function useShortsFeed(
   const queueStartOffset = queueStartOffsetRef.current;
   const pendingPersistedFeedRef = useRef<{ feed: ShortsFeedState; mode: ShortsFeedMode } | null>(null);
   const persistedFeedWriteTimerRef = useRef<number | null>(null);
+  const sessionClearedRef = useRef(false);
   const onQueueResetRef = useRef(onQueueReset);
   onQueueResetRef.current = onQueueReset;
+  const prepareAfterVideoIdRef = useRef(options.prepareAfterVideoId);
+  prepareAfterVideoIdRef.current = options.prepareAfterVideoId;
+  const onCycleResetRef = useRef(options.onCycleReset);
+  onCycleResetRef.current = options.onCycleReset;
+  const pendingCycleResetTokenRef = useRef<string | null>(null);
 
   const cancelPendingPersistedFeed = useCallback(() => {
     if (persistedFeedWriteTimerRef.current !== null) {
@@ -78,6 +108,7 @@ export function useShortsFeed(
 
   const schedulePersistedFeed = useCallback(
     (feed: ShortsFeedState) => {
+      if (sessionClearedRef.current) return;
       pendingPersistedFeedRef.current = { feed, mode };
       if (persistedFeedWriteTimerRef.current !== null) {
         window.clearTimeout(persistedFeedWriteTimerRef.current);
@@ -88,6 +119,17 @@ export function useShortsFeed(
       );
     },
     [flushPersistedFeed, mode]
+  );
+
+  // 会话失效（401/登出）时立刻取消未落盘的防抖写入，防止 500ms 计时器或跳转
+  // 登录页触发的卸载 cleanup 把旧账号书签重新写回 localStorage。
+  useEffect(
+    () =>
+      subscribeSessionCleanup(() => {
+        sessionClearedRef.current = true;
+        cancelPendingPersistedFeed();
+      }),
+    [cancelPendingPersistedFeed]
   );
 
   // 路由离开和页面进入后台时补写最后一个已观看游标，既避开切屏热路径，
@@ -109,14 +151,34 @@ export function useShortsFeed(
     setLoading(true);
     setLoadError(false);
     try {
+      let sawCycleReset = false;
       const outcome = await requestShortsBatch({
         feed: requestFeedRef.current,
         count: hasLoadedBatchRef.current ? BATCH_SIZE : INITIAL_BATCH_SIZE,
-        fetchNext: (token, cursor, count) =>
-          fetchShortsNext(token, cursor, count, mode, {
+        fetchNext: async (token, cursor, count) => {
+          const isNewRound = !token;
+          let after: string | undefined;
+          if (
+            (mode === "recommend" || (mode === "random" && isNewRound)) &&
+            prepareAfterVideoIdRef.current
+          ) {
+            const prepared = await prepareAfterVideoIdRef.current({
+              mode,
+              isNewRound,
+              signal: controller.signal,
+            });
+            if (controller.signal.aborted || generation !== requestGenerationRef.current) {
+              throw new DOMException("Aborted", "AbortError");
+            }
+            after = prepared?.trim() || undefined;
+          }
+          const response = await fetchShortsNext(token, cursor, count, mode, {
             signal: controller.signal,
-            visitId,
-          }),
+            after,
+          });
+          if (response.cycleReset) sawCycleReset = true;
+          return response;
+        },
         isFeedExpiredError: (error) => error instanceof ShortsFeedExpiredError,
         commitFeed: (feed, event) => {
           if (generation !== requestGenerationRef.current) return;
@@ -130,6 +192,16 @@ export function useShortsFeed(
       if (generation !== requestGenerationRef.current) return;
       hasLoadedBatchRef.current = true;
 
+      if (sawCycleReset) {
+        // 后端重置本轮已看时会同时作废该账号另一 seen-cycle 模式的快照，
+        // 提前清理其本地书签，避免切 Tab 时多撞一次 410。
+        for (const seenMode of SHORTS_SEEN_CYCLE_MODES) {
+          if (seenMode !== mode) {
+            clearShortsFeedState(seenMode);
+          }
+        }
+      }
+
       if (outcome.kind === "empty") {
         setEmpty(true);
         // 当前栏目在旧队列播放期间可能已无可用视频。丢弃旧队列并停止换轮，
@@ -138,11 +210,16 @@ export function useShortsFeed(
         setItems([]);
         persistedFeedHighPositionRef.current = -1;
         queueStartOffsetRef.current = 0;
+        pendingCycleResetTokenRef.current = null;
         setRoundComplete(false);
         requestFeedRef.current = EMPTY_SHORTS_FEED;
         cancelPendingPersistedFeed();
         clearShortsFeedState(mode);
         return;
+      }
+
+      if (sawCycleReset) {
+        pendingCycleResetTokenRef.current = outcome.response.feedToken || null;
       }
 
       setEmpty(false);
@@ -159,7 +236,7 @@ export function useShortsFeed(
         setLoading(false);
       }
     }
-  }, [cancelPendingPersistedFeed, mode, visitId]);
+  }, [cancelPendingPersistedFeed, mode]);
 
   const trimQueueBefore = useCallback((count: number) => {
     const removeCount = Math.max(0, Math.floor(count));
@@ -169,6 +246,24 @@ export function useShortsFeed(
     );
     queueStartOffsetRef.current += removeCount;
   }, []);
+
+  const updateItemReaction = useCallback(
+    (videoId: string, patch: { reaction: VideoReaction; likes: number }) => {
+      setItems((previous) => {
+        let changed = false;
+        const next = previous.map((item) => {
+          if (item.id !== videoId) return item;
+          if (item.reaction === patch.reaction && (item.likes ?? 0) === patch.likes) {
+            return item;
+          }
+          changed = true;
+          return { ...item, reaction: patch.reaction, likes: patch.likes };
+        });
+        return changed ? next : previous;
+      });
+    },
+    []
+  );
 
   // 更换的是队列，播放器和已获音频授权的 media element 继续存活。
   useLayoutEffect(() => {
@@ -182,6 +277,7 @@ export function useShortsFeed(
     requestFeedRef.current = loadShortsFeedState(mode);
     persistedFeedHighPositionRef.current = -1;
     queueStartOffsetRef.current = 0;
+    pendingCycleResetTokenRef.current = null;
     modeRef.current = mode;
     onQueueResetRef.current();
     setItems([]);
@@ -209,6 +305,14 @@ export function useShortsFeed(
     if (empty || queueMode !== mode) return;
     const active = items[activeIndex];
     if (!active) return;
+
+    if (
+      pendingCycleResetTokenRef.current !== null &&
+      active.feedToken === pendingCycleResetTokenRef.current
+    ) {
+      pendingCycleResetTokenRef.current = null;
+      onCycleResetRef.current?.(mode);
+    }
 
     const activeQueuePosition = queueStartOffset + activeIndex;
     if (activeQueuePosition > persistedFeedHighPositionRef.current) {
@@ -245,5 +349,13 @@ export function useShortsFeed(
     schedulePersistedFeed,
   ]);
 
-  return { items, loading, empty, loadError, loadMore, trimQueueBefore };
+  return {
+    items,
+    loading,
+    empty,
+    loadError,
+    loadMore,
+    trimQueueBefore,
+    updateItemReaction,
+  };
 }

@@ -15,9 +15,10 @@ import {
 } from "@91/client/shorts";
 import {
   prewarmShorts,
-  setVideoVisitReaction,
+  setVideoReaction,
   type ShortsItem,
 } from "@/data/videos";
+import type { VideoReaction } from "@/lib/videoReaction";
 import {
   attachVideoSource,
   disposeVideoSource,
@@ -49,12 +50,26 @@ import {
 import { useShortsFeed } from "@/shorts/useShortsFeed";
 import {
   getShortsQueueTrimCount,
-  loadOrCreateShortsVisitId,
+  isShortsSeenCycleMode,
+  isVisibleShortsFeedTab,
   readShortsFeedMode,
   shortsQueueItemKey,
   withShortsFeedMode,
   type ShortsFeedMode,
 } from "@/shorts/shortsFeed";
+import {
+  createShortsReactionQueue,
+  type ShortsReactionListener,
+  type ShortsReactionSnapshot,
+} from "@/shorts/shortsReactionQueue";
+import {
+  createShortsRecommendationAnchorState,
+  readShortsAnchorVideoId,
+  recordShortsAnchorReaction,
+  recordShortsAnchorWatchEvent,
+  resetShortsRecommendationAnchor,
+} from "@/shorts/shortsRecommendationAnchor";
+import { usePlaybackTelemetry } from "@/lib/usePlaybackTelemetry";
 import { useShortsKeyboard } from "@/shorts/useShortsKeyboard";
 import { useShortsDesktopLayout } from "@/shorts/useShortsDesktopLayout";
 import { useShortsAudio } from "@/shorts/useShortsAudio";
@@ -86,6 +101,22 @@ import "@/styles/shorts-desktop.css";
 // 半径留足 3 屏，确保媒体池中相邻及回看插槽不会因离开视口过早卸载。
 const SLIDE_CONTENT_WINDOW_RADIUS = 3;
 const ROLLING_PREWARM_LOOKAHEAD = 2;
+
+type ShortsReactionMeta = {
+  mode: ShortsFeedMode;
+  session: number;
+};
+
+function shortsEmptyText(mode: ShortsFeedMode): string {
+  switch (mode) {
+    case "liked":
+      return "还没有喜欢的视频";
+    case "hot":
+      return "暂无最热视频";
+    default:
+      return "当前库中没有视频";
+  }
+}
 
 export default function ShortsPage() {
   const { ready, ...navigation } = useShortsNavigation();
@@ -139,7 +170,8 @@ function ShortsPlayback({
   onModeChange: (mode: ShortsFeedMode, restoreFocus?: boolean) => void;
 }) {
   const { isAdmin } = useAuth();
-  const [visitId] = useState(loadOrCreateShortsVisitId);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   const [activeIndex, setActiveIndex] = useState(0);
   const { muted, setMuted, playWithAudioFallback } = useShortsAudio();
   const isDesktop = useShortsDesktopLayout();
@@ -200,6 +232,7 @@ function ShortsPlayback({
   const loopDebugProbeRef = useRef<ShortsLoopDebugProbe | null>(null);
 
   const activeIndexRef = useRef(0);
+  const activeVideoIdRef = useRef("");
   const browseDirectionRef = useRef<-1 | 1>(1);
   const userPausedIndexRef = useRef<number | null>(null);
   const queueTrimInProgressRef = useRef(false);
@@ -259,12 +292,62 @@ function ShortsPlayback({
     []
   );
 
-  // 本地乐观点赞状态表（覆盖后端初始下发的 item.reaction），保证跨切屏/刷新一致。
-  const reactionOverridesRef = useRef<Map<string, boolean>>(new Map());
+  // 按视频串行合并的三态互动队列，并在确认后把权威状态写回当前队列 items，避免跨轮或切 Tab 时旧缓存遮蔽服务端新计数。
+  const anchorStateRef = useRef(createShortsRecommendationAnchorState());
+  const queueSessionRef = useRef(0);
+  const updateItemReactionRef = useRef<
+    ((videoId: string, patch: { reaction: VideoReaction; likes: number }) => void) | null
+  >(null);
+  const reactionQueueRef = useRef<
+    ReturnType<typeof createShortsReactionQueue<ShortsReactionMeta>> | null
+  >(null);
+  if (!reactionQueueRef.current) {
+    reactionQueueRef.current = createShortsReactionQueue<ShortsReactionMeta>({
+      submit: setVideoReaction,
+      onConfirmed: (videoId, result, previousConfirmed, meta) => {
+        updateItemReactionRef.current?.(videoId, {
+          reaction: result.reaction,
+          likes: result.likes,
+        });
+        if (meta?.mode === "recommend" && meta.session === queueSessionRef.current) {
+          recordShortsAnchorReaction(
+            anchorStateRef.current,
+            videoId,
+            result.reaction,
+            previousConfirmed
+          );
+        }
+      },
+    });
+  }
   const viewedIdsRef = useRef<Set<string>>(new Set());
   const prewarmedIdsRef = useRef<Set<string>>(new Set());
+  const dislikeAdvanceTimerRef = useRef<number | null>(null);
+
+  const cancelDislikeAdvance = useCallback(() => {
+    if (dislikeAdvanceTimerRef.current !== null) {
+      window.clearTimeout(dislikeAdvanceTimerRef.current);
+      dislikeAdvanceTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => cancelDislikeAdvance, [cancelDislikeAdvance]);
+
+  const telemetry = usePlaybackTelemetry({
+    onEventsFlushed: (events) => {
+      if (modeRef.current !== "recommend") return;
+      for (const ev of events) {
+        recordShortsAnchorWatchEvent(anchorStateRef.current, ev.videoId, ev.kind);
+      }
+    },
+  });
 
   const handleQueueReset = useCallback(() => {
+    queueSessionRef.current += 1;
+    cancelDislikeAdvance();
+    telemetry.flush({ keepalive: false, finalizeCurrent: true });
+    resetShortsRecommendationAnchor(anchorStateRef.current);
+
     const root = containerRef.current;
     const observer = slideObserverRef.current;
     root?.querySelectorAll("[data-shorts-slide]").forEach((slide) => observer?.unobserve(slide));
@@ -275,6 +358,7 @@ function ShortsPlayback({
     playerPoolRef.current?.resetForQueueClear();
     slotRefCallbacks.current.clear();
     activeIndexRef.current = 0;
+    activeVideoIdRef.current = "";
     browseDirectionRef.current = 1;
     userPausedIndexRef.current = null;
     viewportResizeAnchorIndexRef.current = null;
@@ -288,22 +372,61 @@ function ShortsPlayback({
     setCacheableSourceIds(new Set());
     setCacheWindowHighIndex(-1);
     setHudText(null);
-  }, [useDocumentScroll]);
+  }, [cancelDislikeAdvance, telemetry.flush, useDocumentScroll]);
 
-  const { items, loading, empty, loadError, loadMore, trimQueueBefore } = useShortsFeed(
+  const {
+    items,
+    loading,
+    empty,
+    loadError,
+    loadMore,
+    trimQueueBefore,
+    updateItemReaction,
+  } = useShortsFeed(
     activeIndex,
     handleQueueReset,
     mode,
-    visitId
+    {
+      prepareAfterVideoId: async ({ mode: requestMode, isNewRound, signal }) => {
+        // Flush finalized watch events and wait briefly for persistence so
+        // the next snapshot/ranking reflects recently watched videos without racing.
+        await telemetry.flush({ keepalive: false, maxWaitMs: 1000, signal });
+        if (isNewRound) {
+          // On a new-round snapshot (`feedToken === ""`), the backend reuses `after`
+          // as `excludeVideoID` so the still-playing last clip (whose watch event is
+          // not finalized yet) neither creates a single-item micro-round nor replays
+          // immediately at index 0 of the next cycle. This intentionally takes
+          // precedence over the positive-only anchor for that single boundary call.
+          const currentId = activeVideoIdRef.current;
+          if (currentId && !anchorStateRef.current.dislikedIds.has(currentId)) {
+            return currentId;
+          }
+        }
+        return requestMode === "recommend"
+          ? readShortsAnchorVideoId(anchorStateRef.current)
+          : undefined;
+      },
+      onCycleReset: () => {
+        showHud("本轮已看完");
+      },
+    }
   );
+  updateItemReactionRef.current = updateItemReaction;
 
   const activeItemKey = items[activeIndex] ? shortsQueueItemKey(items[activeIndex]) : "";
   const activeItemKeyRef = useRef(activeItemKey);
   activeItemKeyRef.current = activeItemKey;
+  const activeVideoId = items[activeIndex]?.id ?? "";
+  activeVideoIdRef.current = activeVideoId;
+  const activeDurationSeconds = items[activeIndex]?.durationSeconds;
 
   useLayoutEffect(() => {
     activeIndexRef.current = activeIndex;
   }, [activeIndex]);
+
+  useLayoutEffect(() => {
+    telemetry.activate(activeVideoId, activeDurationSeconds);
+  }, [activeDurationSeconds, activeVideoId, telemetry.activate]);
 
   const commitActiveIndex = useCallback((nextIndex: number) => {
     const previousIndex = activeIndexRef.current;
@@ -467,34 +590,33 @@ function ShortsPlayback({
     if (index === activeIndexRef.current) setActiveReadyForPreload(false);
   }, []);
 
-  // 统一使用幂等 reaction 接口，并由持久化 visitId 保持刷新后点赞态一致。
-  const handleLikeToggle = useCallback(
-    async (videoId: string, liked: boolean): Promise<number | null> => {
-      const previous = reactionOverridesRef.current.get(videoId);
-      reactionOverridesRef.current.set(videoId, liked);
-      try {
-        const result = await setVideoVisitReaction(
-          videoId,
-          visitId,
-          liked ? "like" : "none"
-        );
-        reactionOverridesRef.current.set(videoId, result.reaction === "like");
-        return result.likes;
-      } catch {
-        if (previous === undefined) reactionOverridesRef.current.delete(videoId);
-        else reactionOverridesRef.current.set(videoId, previous);
-        return null;
-      }
-    },
-    [visitId]
+  // 统一通过按视频串行队列提交账号级三态 reaction，入队时记录当时的模式与会话世代，避免跨 Tab 迟到确认污染推荐锚点。
+  const handleReactionChange = useCallback(
+    (
+      videoId: string,
+      nextReaction: VideoReaction,
+      baseline: ShortsReactionSnapshot
+    ) =>
+      reactionQueueRef.current!.enqueue(videoId, nextReaction, baseline, {
+        mode: modeRef.current,
+        session: queueSessionRef.current,
+      }),
+    []
   );
 
-  const hasLiked = useCallback(
-    (videoId: string, serverReaction?: ShortsItem["reaction"]) => {
-      const override = reactionOverridesRef.current.get(videoId);
-      if (override !== undefined) return override;
-      return serverReaction === "like";
-    },
+  const getReactionState = useCallback(
+    (
+      videoId: string,
+      serverReaction?: ShortsItem["reaction"],
+      serverLikes?: number
+    ): ShortsReactionSnapshot =>
+      reactionQueueRef.current!.read(videoId, serverReaction, serverLikes),
+    []
+  );
+
+  const subscribeReactionState = useCallback(
+    (videoId: string, listener: ShortsReactionListener) =>
+      reactionQueueRef.current!.subscribe(videoId, listener),
     []
   );
 
@@ -802,6 +924,25 @@ function ShortsPlayback({
     };
   }, [useDocumentScroll, usePagerGestures]);
 
+  const handleDislikeSuccess = useCallback(
+    (itemKey: string) => {
+      cancelDislikeAdvance();
+      if (!isShortsSeenCycleMode(modeRef.current)) return;
+      dislikeAdvanceTimerRef.current = window.setTimeout(() => {
+        dislikeAdvanceTimerRef.current = null;
+        if (activeItemKeyRef.current !== itemKey) return;
+        const root = containerRef.current;
+        if (!root) return;
+        const current = [
+          ...root.querySelectorAll<HTMLElement>("[data-shorts-slide]"),
+        ].find((element) => element.dataset.feedKey === itemKey);
+        const nextSlide = adjacentShortsSlide(current ?? null, 1);
+        if (nextSlide) goToSlide(nextSlide);
+      }, 500);
+    },
+    [cancelDislikeAdvance, goToSlide]
+  );
+
   const handleHideSuccess = useCallback(
     (itemKey: string) => {
       setTimeout(() => {
@@ -928,7 +1069,8 @@ function ShortsPlayback({
         className={`shorts-feed${usePagerGestures ? " is-pager-driven" : ""}`}
         id="shorts-feed"
         role="tabpanel"
-        aria-labelledby={`shorts-tab-${mode}`}
+        aria-labelledby={isVisibleShortsFeedTab(mode) ? `shorts-tab-${mode}` : undefined}
+        aria-label={isVisibleShortsFeedTab(mode) ? undefined : "短视频列表"}
         ref={containerRef}
       >
         <div className="shorts-feed__track" ref={trackRef}>
@@ -960,7 +1102,7 @@ function ShortsPlayback({
             <div className="shorts-empty">
               <AdminEmptyVisual
                 variant="empty"
-                text={mode === "hot" ? "暂无最热视频" : "当前库中没有视频"}
+                text={shortsEmptyText(mode)}
                 className="shorts-empty__visual"
               />
             </div>
@@ -1015,8 +1157,11 @@ function ShortsPlayback({
                 isFullscreen={isFullscreen}
                 onRequestFullscreen={requestFullscreen}
                 onClearScreenChange={setClearScreen}
-                onLikeToggle={handleLikeToggle}
-                hasLiked={hasLiked}
+                onReactionChange={handleReactionChange}
+                getReactionState={getReactionState}
+                subscribeReactionState={subscribeReactionState}
+                onDislikeSuccess={handleDislikeSuccess}
+                onCancelDislikeAdvance={cancelDislikeAdvance}
                 registerKeyboardLikeHandler={registerKeyboardLikeHandler}
                 canHide={isAdmin}
                 onHideSuccess={handleHideSuccess}
@@ -1027,6 +1172,7 @@ function ShortsPlayback({
                 onUserPausedChange={setUserPausedForIndex}
                 isVideoPausedByUser={isVideoPausedByUser}
                 viewedIdsRef={viewedIdsRef}
+                telemetry={telemetry.callbacks}
                 onRouteClick={handleRouteClick}
                 showHud={showHud}
                 onShareCopied={handleShareCopied}
