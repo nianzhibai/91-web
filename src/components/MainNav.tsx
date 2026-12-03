@@ -155,8 +155,26 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
   const linkProps = useNavLinkProps(() => setOpen(false));
   useNativeBackHandler(open, () => setOpen(false), "menu");
 
-  const [home, ...pages] = primary;
-  const menuItems = [home, shortsNavItem, ...pages, ...admin];
+  // The logo already links home, so the narrow-screen menu skips that entry.
+  const menuItems = [
+    shortsNavItem,
+    ...primary.filter((item) => item !== homeNavItem),
+  ];
+
+  const renderMenuItem = ({ to, label, icon: Icon }: NavItem) => (
+    <li key={to} role="none">
+      <NavLink
+        {...linkProps(to)}
+        role="menuitem"
+        className={({ isActive }) =>
+          `main-nav__link ${isActive ? "is-active" : ""}`
+        }
+      >
+        <Icon size={16} />
+        {label}
+      </NavLink>
+    </li>
+  );
 
   const handleLogout = async () => {
     try {
@@ -229,20 +247,15 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
         </div>
 
         <ul ref={menuRef} className="main-nav__list" role="menubar">
-          {menuItems.map(({ to, label, icon: Icon }) => (
-            <li key={to} role="none">
-              <NavLink
-                {...linkProps(to)}
-                role="menuitem"
-                className={({ isActive }) =>
-                  `main-nav__link ${isActive ? "is-active" : ""}`
-                }
-              >
-                <Icon size={16} />
-                {label}
-              </NavLink>
-            </li>
-          ))}
+          {menuItems.map(renderMenuItem)}
+          {admin.length > 0 && (
+            <>
+              <li role="none">
+                <Divider className="main-nav__divider" />
+              </li>
+              {admin.map(renderMenuItem)}
+            </>
+          )}
           {status === "authed" && !isAdmin && (
             <li role="none">
               <Button

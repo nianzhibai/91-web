@@ -89,7 +89,15 @@ test("short video navigation uses the supplied Font Awesome icon", () => {
 
 test("short videos open from the header on wide screens and the menu on narrow ones", () => {
   assert.match(mainNavSource, /primary: \[homeNavItem, videoNavItem\]/);
-  assert.match(mainNavSource, /const menuItems = \[home, shortsNavItem, \.\.\.pages, \.\.\.admin\];/);
+  assert.match(
+    mainNavSource,
+    /const menuItems = \[\s*shortsNavItem,\s*\.\.\.primary\.filter\(\(item\) => item !== homeNavItem\),\s*\];/
+  );
+  // Admin-only entries sit below a divider in the narrow-screen menu.
+  assert.match(
+    mainNavSource,
+    /\{admin\.length > 0 && \([\s\S]*?<Divider className="main-nav__divider" \/>[\s\S]*?\{admin\.map\(renderMenuItem\)\}/
+  );
   assert.match(
     mainNavSource,
     /<div className="main-nav__actions">\s*<NavLink \{\.\.\.linkProps\(shortsNavItem\.to\)\} className="main-nav__action">/
