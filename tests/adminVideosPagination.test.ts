@@ -373,6 +373,7 @@ test("admin videos track preview regeneration after it is accepted", () => {
   assert.match(videosPageSource, /onRegenPreview=\{\(\) => handleRegen\(editingVideo\)\}/);
   assert.match(videosPageSource, /className="admin-video-preview-button"/);
   assert.match(videosPageSource, /void videos\.invalidate\(\)/);
+  assert.doesNotMatch(videosPageSource, /已触发预览视频重生/);
 });
 
 test("admin videos keep generating status after page refresh", () => {

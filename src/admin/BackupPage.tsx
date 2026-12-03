@@ -498,7 +498,6 @@ export function BackupPage() {
     try {
       await api.createBackup(backupSelection);
       setCreateOpen(false);
-      show("备份任务已开始", "success");
       await backups.invalidate();
     } catch (error) {
       setCreateError(error instanceof Error ? error.message : "创建备份失败");
@@ -522,7 +521,6 @@ export function BackupPage() {
     try {
       await api.cancelBackup();
       setCancelBackupOpen(false);
-      show("正在取消备份任务", "info");
       await backups.invalidate();
     } catch (error) {
       setCancelBackupError(error instanceof Error ? error.message : "取消失败");
@@ -590,7 +588,6 @@ export function BackupPage() {
       setSendTarget(null);
       setSendURL("");
       setSendToken("");
-      show("服务器发送任务已创建", "success");
       await outgoing.invalidate();
     } catch (error) {
       setSendError(error instanceof Error ? error.message : "创建服务器发送任务失败");
@@ -602,7 +599,6 @@ export function BackupPage() {
   async function handleCancelTransfer(id: string) {
     try {
       await api.cancelBackupTransfer(id);
-      show("正在取消服务器发送任务", "info");
       await outgoing.invalidate();
     } catch (error) {
       show(error instanceof Error ? error.message : "取消服务器发送失败", "error");
@@ -637,7 +633,6 @@ export function BackupPage() {
   async function handleRetryTransfer(id: string) {
     try {
       await api.retryBackupTransfer(id);
-      show("服务器发送任务已重新排队", "success");
       await outgoing.invalidate();
     } catch (error) {
       show(error instanceof Error ? error.message : "重试服务器发送失败", "error");

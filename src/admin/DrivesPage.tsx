@@ -279,10 +279,7 @@ export function DrivesPage() {
           setMaintenanceStatus(resp.status);
         }
         show(resp.message || DRIVE_BUSY_MESSAGE, "info");
-        refreshDriveList();
-        return;
       }
-      show("已触发扫描，可稍后刷新视频列表查看", "success");
       refreshDriveList();
     } catch (e) {
       show(e instanceof Error ? e.message : "触发失败", "error");
@@ -305,9 +302,7 @@ export function DrivesPage() {
     try {
       const resp = await api.runScanAllJob();
       setMaintenanceStatus(resp.status);
-      if (resp.accepted) {
-        show("已触发全部网盘扫描，完成新视频处理后将执行视频去重", "success");
-      } else {
+      if (!resp.accepted) {
         show(resp.message || MAINTENANCE_BUSY_MESSAGE, "info");
       }
     } catch (e) {
