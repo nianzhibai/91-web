@@ -445,8 +445,9 @@ test("desktop left-key seeking and held right-key playback keep distinct semanti
   );
   assert.match(
     shortsOverlaysSource,
-    /\{\(fastActive \|\| keyboardFastPlayback\) && \([\s\S]*?2 倍速播放中/
+    /\{\(fastActive \|\| keyboardFastPlayback\) && \([\s\S]*?2 倍速/
   );
+  assert.doesNotMatch(shortsCssSource, /\.shorts-slide__rate-hint::before|shorts-ping/);
   assert.match(
     shortsPlaybackSource,
     /const writeProgressDisplay = useCallback\([\s\S]*?progressTrackRef\.current\?\.style\.setProperty\("--progress", String\(ratio\)\);/
