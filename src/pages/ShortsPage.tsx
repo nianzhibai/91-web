@@ -106,6 +106,7 @@ const ROLLING_PREWARM_LOOKAHEAD = 2;
 type ShortsReactionMeta = {
   mode: ShortsFeedMode;
   session: number;
+  seq: number;
 };
 
 function shortsEmptyText(mode: ShortsFeedMode): string {
@@ -315,7 +316,8 @@ function ShortsPlayback({
             anchorStateRef.current,
             videoId,
             result.reaction,
-            previousConfirmed
+            previousConfirmed,
+            meta.seq
           );
         }
       },
@@ -335,18 +337,9 @@ function ShortsPlayback({
   useEffect(() => cancelDislikeAdvance, [cancelDislikeAdvance]);
 
   const telemetry = usePlaybackTelemetry({
-    nextEventSequence: () => nextShortsAnchorSequence(anchorStateRef.current),
-    onEventsFlushed: (events, finalizedSequences) => {
+    onFinalize: (ev) => {
       if (modeRef.current !== "recommend") return;
-      for (let idx = 0; idx < events.length; idx += 1) {
-        const ev = events[idx];
-        recordShortsAnchorWatchEvent(
-          anchorStateRef.current,
-          ev.videoId,
-          ev.kind,
-          finalizedSequences[idx]
-        );
-      }
+      recordShortsAnchorWatchEvent(anchorStateRef.current, ev.videoId, ev.kind);
     },
   });
 
@@ -398,7 +391,7 @@ function ShortsPlayback({
       prepareAfterVideoId: async ({ mode: requestMode, isNewRound, signal }) => {
         // Flush finalized watch events and wait briefly for persistence so
         // the next snapshot/ranking reflects recently watched videos without racing.
-        await telemetry.flush({ keepalive: false, maxWaitMs: 1000, signal });
+        await telemetry.flush({ keepalive: false, maxWaitMs: 500, signal });
         if (isNewRound) {
           // On a new-round snapshot (`feedToken === ""`), the backend reuses `after`
           // as `excludeVideoID` so the still-playing last clip (whose watch event is
@@ -598,7 +591,7 @@ function ShortsPlayback({
     if (index === activeIndexRef.current) setActiveReadyForPreload(false);
   }, []);
 
-  // 统一通过按视频串行队列提交账号级三态 reaction，入队时记录当时的模式与会话世代，避免跨 Tab 迟到确认污染推荐锚点。
+  // 统一通过按视频串行队列提交账号级三态 reaction，入队时记录当时的模式、会话世代与行为序号，避免跨 Tab 或慢网迟到确认污染推荐锚点。
   const handleReactionChange = useCallback(
     (
       videoId: string,
@@ -608,6 +601,7 @@ function ShortsPlayback({
       reactionQueueRef.current!.enqueue(videoId, nextReaction, baseline, {
         mode: modeRef.current,
         session: queueSessionRef.current,
+        seq: nextShortsAnchorSequence(anchorStateRef.current),
       }),
     []
   );

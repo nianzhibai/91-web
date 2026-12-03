@@ -9,6 +9,7 @@ export type ShortsRecommendationAnchorState = {
   anchorSeq: number;
   nextSeq: number;
   consecutiveSkips: number;
+  lastSkipClearedVideoId: string;
   likedIds: Set<string>;
   dislikedIds: Set<string>;
 };
@@ -21,9 +22,10 @@ export type ShortsRecommendationAnchorState = {
  * - Disliking the anchor clears it immediately.
  * - Consecutive skips after an anchor eventually clear it so the feed returns
  *   to broad exploration instead of clinging to a topic the user moved past.
- * - Tracks a monotonic sequence (`anchorSeq` / `nextSeq`) so batched watch
- *   telemetry that flushes seconds after a clip finished cannot overwrite or
- *   erode an anchor updated by a newer reaction or watch event.
+ * - Tracks a monotonic sequence (`anchorSeq` / `nextSeq`) captured at tap time
+ *   for reactions and at finalize time for watch events, so slow-network
+ *   reaction confirmations cannot overwrite a newer clip the user watched after
+ *   tapping.
  * - Note: on a new-round snapshot request (`feedToken === ""`), `ShortsPage`
  *   still passes the currently playing non-disliked video as `after` because
  *   the backend reuses `after` as `excludeVideoID` to avoid a single-item
@@ -35,6 +37,7 @@ export function createShortsRecommendationAnchorState(): ShortsRecommendationAnc
     anchorSeq: 0,
     nextSeq: 0,
     consecutiveSkips: 0,
+    lastSkipClearedVideoId: "",
     likedIds: new Set(),
     dislikedIds: new Set(),
   };
@@ -54,6 +57,7 @@ export function resetShortsRecommendationAnchor(
   state.anchorSeq = 0;
   state.nextSeq = 0;
   state.consecutiveSkips = 0;
+  state.lastSkipClearedVideoId = "";
   state.likedIds.clear();
   state.dislikedIds.clear();
 }
@@ -72,10 +76,18 @@ export function recordShortsAnchorReaction(
   if (reaction === "like") {
     state.likedIds.add(id);
     state.dislikedIds.delete(id);
-    if (eventSeq >= state.anchorSeq) {
+    // Allow a rapid like -> swipe whose own skip just cleared an older anchor
+    // before the PUT confirmed to still take effect, unless the user already
+    // moved past enough subsequent clips or watched something newer.
+    const clearedByOwnSwipe =
+      state.anchorVideoId === "" &&
+      state.lastSkipClearedVideoId === id &&
+      state.nextSeq - state.anchorSeq < SHORTS_ANCHOR_MAX_CONSECUTIVE_SKIPS;
+    if (eventSeq >= state.anchorSeq || clearedByOwnSwipe) {
       state.anchorVideoId = id;
-      state.anchorSeq = eventSeq;
+      state.anchorSeq = Math.max(state.anchorSeq, eventSeq);
       state.consecutiveSkips = 0;
+      state.lastSkipClearedVideoId = "";
     }
     return;
   }
@@ -87,6 +99,7 @@ export function recordShortsAnchorReaction(
       state.anchorVideoId = "";
       state.anchorSeq = Math.max(state.anchorSeq, eventSeq);
       state.consecutiveSkips = 0;
+      state.lastSkipClearedVideoId = "";
     }
     return;
   }
@@ -97,6 +110,7 @@ export function recordShortsAnchorReaction(
     state.anchorVideoId = "";
     state.anchorSeq = Math.max(state.anchorSeq, eventSeq);
     state.consecutiveSkips = 0;
+    state.lastSkipClearedVideoId = "";
   }
 }
 
@@ -115,6 +129,7 @@ export function recordShortsAnchorWatchEvent(
     state.anchorVideoId = id;
     state.anchorSeq = eventSeq;
     state.consecutiveSkips = 0;
+    state.lastSkipClearedVideoId = "";
     return;
   }
 
@@ -134,6 +149,7 @@ export function recordShortsAnchorWatchEvent(
     state.anchorVideoId = "";
     state.anchorSeq = eventSeq;
     state.consecutiveSkips = 0;
+    state.lastSkipClearedVideoId = id;
   }
 }
 

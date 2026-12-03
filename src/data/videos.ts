@@ -28,12 +28,9 @@ export const {
   prewarmShorts
 } = client.videos;
 
-/**
- * Sets the authenticated account's reaction (`none` | `like` | `dislike`).
- * Wraps the SDK call with an empty deprecated `visitId` so callers stay clean.
- */
+/** Sets the authenticated account's reaction (`none` | `like` | `dislike`). */
 export function setVideoReaction(id: string, reaction: VideoReaction) {
-  return client.videos.setReaction(id, "", reaction);
+  return client.videos.setReaction(id, reaction);
 }
 
 // Library management used by the upload, detail and shorts pages.

@@ -69,25 +69,19 @@ test("shorts positive anchor stays empty on cold start and updates from likes an
   assert.equal(state.nextSeq, 0);
 });
 
-test("delayed telemetry batch flushes cannot overwrite or erode a newer reaction anchor", async (t) => {
+test("SDK onFinalize updates anchor immediately and tap-time reaction seq prevents slow-network clobbering", async (t) => {
   const anchorState = createShortsRecommendationAnchorState();
   let telemetryApi!: ReturnType<typeof usePlaybackTelemetry>;
+  const sent: string[] = [];
 
   function Probe() {
     telemetryApi = usePlaybackTelemetry({
-      nextEventSequence: () => nextShortsAnchorSequence(anchorState),
-      onEventsFlushed: (events, finalizedSequences) => {
-        for (let idx = 0; idx < events.length; idx += 1) {
-          const ev = events[idx];
-          recordShortsAnchorWatchEvent(
-            anchorState,
-            ev.videoId,
-            ev.kind,
-            finalizedSequences[idx]
-          );
-        }
+      onFinalize: (ev) => {
+        recordShortsAnchorWatchEvent(anchorState, ev.videoId, ev.kind);
       },
-      send: () => undefined,
+      send: (events) => {
+        sent.push(...events.map((ev) => ev.videoId));
+      },
     });
     return null;
   }
@@ -100,57 +94,65 @@ test("delayed telemetry batch flushes cannot overwrite or erode a newer reaction
     view = render(createElement(Probe));
   });
 
-  // 1) Watch v1 completely (queued, not yet flushed), skip an unpresented v-stalled,
-  //    swipe to v2 and like v2 immediately -> delayed flush of v1 must keep v2 as anchor.
+  // 1) Finalizing a completed clip updates the anchor immediately via SDK onFinalize
+  //    (before any batch flush), so a later like on v2 is never overwritten by v1's flush.
   telemetryApi.activate("v1", 5);
   telemetryApi.callbacks.markPresented();
   telemetryApi.callbacks.onTimeUpdate(0.2, 5, true);
   telemetryApi.callbacks.onTimeUpdate(2.5, 5, true);
   telemetryApi.callbacks.onTimeUpdate(4.8, 5, true);
-  telemetryApi.activate("v-stalled", 5); // never presented -> emits no event
+  telemetryApi.activate("v-stalled", 5); // unpresented -> emits nothing
   telemetryApi.activate("v2", 5);
-  recordShortsAnchorReaction(anchorState, "v2", "like", "none");
+  assert.equal(sent.length, 0);
+  assert.equal(readShortsAnchorVideoId(anchorState), "v1");
+
+  const v2LikeSeq = nextShortsAnchorSequence(anchorState);
+  recordShortsAnchorReaction(anchorState, "v2", "like", "none", v2LikeSeq);
+  assert.equal(readShortsAnchorVideoId(anchorState), "v2");
+  await telemetryApi.flush({ keepalive: false });
+  assert.deepEqual(sent, ["v1"]);
   assert.equal(readShortsAnchorVideoId(anchorState), "v2");
 
-  await telemetryApi.flush({ keepalive: false });
-  assert.equal(readShortsAnchorVideoId(anchorState), "v2");
+  // 2) Slow-network reaction: tap like on v2, swipe to v3 and watch v3 completely,
+  //    then v2's slow PUT confirms later -> v3 stays the active anchor.
+  const slowLikeSeq = nextShortsAnchorSequence(anchorState);
+  telemetryApi.callbacks.markPresented();
+  telemetryApi.activate("v3", 5);
+  telemetryApi.callbacks.markPresented();
+  telemetryApi.callbacks.onTimeUpdate(0.2, 5, true);
+  telemetryApi.callbacks.onTimeUpdate(2.5, 5, true);
+  telemetryApi.callbacks.onTimeUpdate(4.8, 5, true);
+  telemetryApi.activate("v4", 5);
+  assert.equal(readShortsAnchorVideoId(anchorState), "v3");
 
-  // 2) Two earlier skips queued before liking v5 must not count as skip fatigue against v5.
-  telemetryApi.callbacks.markPresented(); // v2 skip finalized when moving to v3
-  telemetryApi.activate("v3", 10);
+  recordShortsAnchorReaction(anchorState, "v2", "like", "none", slowLikeSeq);
+  assert.equal(readShortsAnchorVideoId(anchorState), "v3");
+
+  // 3) Rapid like-then-swipe before PUT confirms: old anchor v3 has 1 skip (v4),
+  //    user taps like on v5 and swipes away immediately (v5's own skip clears v3),
+  //    then v5's PUT confirms -> v5 still becomes anchor.
   telemetryApi.callbacks.markPresented();
-  telemetryApi.activate("v4", 10);
+  telemetryApi.activate("v5", 10); // v4 skip #1 against v3
+  assert.equal(readShortsAnchorVideoId(anchorState), "v3");
+  const v5LikeSeq = nextShortsAnchorSequence(anchorState);
   telemetryApi.callbacks.markPresented();
-  telemetryApi.activate("v5", 10);
-  recordShortsAnchorReaction(anchorState, "v5", "like", "none");
+  telemetryApi.activate("v6", 10); // v5 skip #2 clears v3 before PUT returns
+  assert.equal(readShortsAnchorVideoId(anchorState), undefined);
+  recordShortsAnchorReaction(anchorState, "v5", "like", "none", v5LikeSeq);
   assert.equal(readShortsAnchorVideoId(anchorState), "v5");
 
-  await telemetryApi.flush({ keepalive: false });
-  assert.equal(readShortsAnchorVideoId(anchorState), "v5");
-  assert.equal(anchorState.consecutiveSkips, 0);
-
-  // 3) Unliking v5 after v5's predecessor finished must not resurrect older completed clips.
-  telemetryApi.activate("v6", 5);
+  // 4) If the user keeps skipping past >= SHORTS_ANCHOR_MAX_CONSECUTIVE_SKIPS clips
+  //    after a rapid like-then-swipe before the PUT returns, the stale like does not resurrect.
   telemetryApi.callbacks.markPresented();
-  telemetryApi.callbacks.onTimeUpdate(0.1, 5, true);
-  telemetryApi.callbacks.onTimeUpdate(2.4, 5, true);
-  telemetryApi.callbacks.onTimeUpdate(4.9, 5, true);
-  telemetryApi.activate("v7", 5);
-  recordShortsAnchorReaction(anchorState, "v7", "like", "none");
-  recordShortsAnchorReaction(anchorState, "v7", "none", "like");
-  assert.equal(readShortsAnchorVideoId(anchorState), undefined);
-  await telemetryApi.flush({ keepalive: false });
-  assert.equal(readShortsAnchorVideoId(anchorState), undefined);
-
-  // 4) Skips finalized AFTER a like still clear the anchor once threshold is reached.
-  recordShortsAnchorReaction(anchorState, "v7", "like", "none");
+  telemetryApi.activate("v7", 10); // v6 skip #1 against v5
+  const v7LikeSeq = nextShortsAnchorSequence(anchorState);
   telemetryApi.callbacks.markPresented();
-  telemetryApi.activate("v8", 10); // v7 skip is ignored (liked)
+  telemetryApi.activate("v8", 10); // v7 skip #2 clears v5
   telemetryApi.callbacks.markPresented();
-  telemetryApi.activate("v9", 10); // v8 skip #1
+  telemetryApi.activate("v9", 10); // v8 skip
   telemetryApi.callbacks.markPresented();
-  telemetryApi.activate("v10", 10); // v9 skip #2 -> clears v7 anchor
-  await telemetryApi.flush({ keepalive: false });
+  telemetryApi.activate("v10", 10); // v9 skip
+  recordShortsAnchorReaction(anchorState, "v7", "like", "none", v7LikeSeq);
   assert.equal(readShortsAnchorVideoId(anchorState), undefined);
 });
 

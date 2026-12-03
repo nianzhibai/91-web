@@ -11,16 +11,9 @@ export type PlaybackTelemetryCallbacks = {
 export type UsePlaybackTelemetryOptions = {
   /** Event origin (`"shorts"` by default on the server, or `"detail"` for the video detail page). */
   source?: ShortsWatchEventInput["source"];
-  /**
-   * Optional monotonic sequence generator sampled when each presented clip
-   * finalizes into the collector queue, delivered back to `onEventsFlushed`
-   * in batch order so consumers can order batched flushes against live events.
-   */
-  nextEventSequence?: () => number;
-  onEventsFlushed?: (
-    events: readonly ShortsWatchEventInput[],
-    finalizedSequences: readonly (number | undefined)[]
-  ) => void;
+  /** Synchronous callback invoked when the SDK finalizes a watch session into an event. */
+  onFinalize?: (event: Readonly<ShortsWatchEventInput>) => void;
+  onEventsFlushed?: (events: readonly ShortsWatchEventInput[]) => void;
   send?: (
     events: ShortsWatchEventInput[],
     options: { keepalive: boolean }
@@ -56,37 +49,22 @@ export function usePlaybackTelemetry(options: UsePlaybackTelemetryOptions = {}) 
   const telemetryRef = useRef<ReturnType<typeof createShortsTelemetry> | null>(null);
   const inFlightRef = useRef<Set<Promise<void>>>(new Set());
   const lastActivatedRef = useRef<{ videoId: string; durationSeconds?: number } | null>(null);
-  const activeVideoIdRef = useRef("");
-  const activePresentedRef = useRef(false);
-  const pendingFinalizedSeqsRef = useRef<Array<number | undefined>>([]);
-  const nextEventSequenceRef = useRef(options.nextEventSequence);
-  nextEventSequenceRef.current = options.nextEventSequence;
+  const onFinalizeRef = useRef(options.onFinalize);
+  onFinalizeRef.current = options.onFinalize;
   const onEventsFlushedRef = useRef(options.onEventsFlushed);
   onEventsFlushedRef.current = options.onEventsFlushed;
   const sendRef = useRef(options.send);
   sendRef.current = options.send;
 
-  const recordFinalizeIfPresented = useCallback(() => {
-    if (activeVideoIdRef.current && activePresentedRef.current) {
-      pendingFinalizedSeqsRef.current.push(nextEventSequenceRef.current?.());
-    }
-    activeVideoIdRef.current = "";
-    activePresentedRef.current = false;
-  }, []);
-
   useLayoutEffect(() => {
     const inFlight = inFlightRef.current;
-    activeVideoIdRef.current = "";
-    activePresentedRef.current = false;
-    pendingFinalizedSeqsRef.current = [];
     const collector = createShortsTelemetry({
       source,
+      onFinalize: (event) => {
+        onFinalizeRef.current?.(event);
+      },
       send: (events, sendOptions) => {
-        const finalizedSequences = pendingFinalizedSeqsRef.current.splice(
-          0,
-          events.length
-        );
-        onEventsFlushedRef.current?.(events, finalizedSequences);
+        onEventsFlushedRef.current?.(events);
         const transport = sendRef.current ?? reportShortsEvents;
         const result = transport(events, { keepalive: sendOptions.keepalive });
         if (result && typeof (result as Promise<unknown>).then === "function") {
@@ -109,17 +87,12 @@ export function usePlaybackTelemetry(options: UsePlaybackTelemetryOptions = {}) 
       collector.flush({ keepalive: true });
     };
     const handlePageHide = () => {
-      recordFinalizeIfPresented();
       collector.flush({ keepalive: true, finalizeCurrent: true });
     };
     const handlePageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
       const last = lastActivatedRef.current;
       if (last?.videoId) {
-        if (activeVideoIdRef.current !== last.videoId) {
-          recordFinalizeIfPresented();
-          activeVideoIdRef.current = last.videoId;
-        }
         collector.activate(last.videoId, last.durationSeconds);
       }
     };
@@ -131,29 +104,18 @@ export function usePlaybackTelemetry(options: UsePlaybackTelemetryOptions = {}) 
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pagehide", handlePageHide);
       window.removeEventListener("pageshow", handlePageShow);
-      recordFinalizeIfPresented();
       collector.dispose();
-      pendingFinalizedSeqsRef.current = [];
       if (telemetryRef.current === collector) {
         telemetryRef.current = null;
       }
     };
-  }, [recordFinalizeIfPresented, source]);
+  }, [source]);
 
-  const activate = useCallback(
-    (videoId: string, durationSeconds?: number) => {
-      const trimmed = videoId.trim();
-      lastActivatedRef.current = trimmed ? { videoId: trimmed, durationSeconds } : null;
-      const collector = telemetryRef.current;
-      if (!collector) return;
-      if (activeVideoIdRef.current !== trimmed) {
-        recordFinalizeIfPresented();
-        activeVideoIdRef.current = trimmed;
-      }
-      collector.activate(trimmed, durationSeconds);
-    },
-    [recordFinalizeIfPresented]
-  );
+  const activate = useCallback((videoId: string, durationSeconds?: number) => {
+    const trimmed = videoId.trim();
+    lastActivatedRef.current = trimmed ? { videoId: trimmed, durationSeconds } : null;
+    telemetryRef.current?.activate(trimmed, durationSeconds);
+  }, []);
 
   const flush = useCallback(
     (opts?: {
@@ -162,9 +124,6 @@ export function usePlaybackTelemetry(options: UsePlaybackTelemetryOptions = {}) 
       maxWaitMs?: number;
       signal?: AbortSignal;
     }): Promise<void> => {
-      if (opts?.finalizeCurrent) {
-        recordFinalizeIfPresented();
-      }
       telemetryRef.current?.flush(opts);
       const pending = [...inFlightRef.current];
       if (pending.length === 0) return Promise.resolve();
@@ -195,25 +154,15 @@ export function usePlaybackTelemetry(options: UsePlaybackTelemetryOptions = {}) 
         void settled.then(finish);
       });
     },
-    [recordFinalizeIfPresented]
+    []
   );
 
   const callbacks = useMemo<PlaybackTelemetryCallbacks>(
     () => ({
       markPresented: () => {
-        if (activeVideoIdRef.current) {
-          activePresentedRef.current = true;
-        }
         telemetryRef.current?.markPresented();
       },
       onTimeUpdate: (currentTimeSec, durationSec, playing = true) => {
-        if (
-          activeVideoIdRef.current &&
-          Number.isFinite(currentTimeSec) &&
-          currentTimeSec >= 0
-        ) {
-          activePresentedRef.current = true;
-        }
         telemetryRef.current?.onTimeUpdate(currentTimeSec, durationSec, playing);
       },
       onPause: () => {
