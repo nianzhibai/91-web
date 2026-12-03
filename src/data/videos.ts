@@ -1,4 +1,3 @@
-import { clearAllShortsFeedStates } from "../lib/shortsFeedModes";
 import { client } from "../client";
 import type { VideoDetail, VideoItem, VideoReaction } from "../types";
 import { subscribeSessionCleanup } from "../lib/sessionCleanup";
@@ -167,7 +166,6 @@ subscribeVideoDeletions((id) => {
 subscribeSessionCleanup(() => {
   prefetchedVideoDetailsByID.clear();
   prefetchedVideoRecommendationsByID.clear();
-  clearAllShortsFeedStates();
 });
 
 /**

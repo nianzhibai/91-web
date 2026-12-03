@@ -64,6 +64,7 @@ import {
 } from "@/shorts/shortsReactionQueue";
 import {
   createShortsRecommendationAnchorState,
+  nextShortsAnchorSequence,
   readShortsAnchorVideoId,
   recordShortsAnchorReaction,
   recordShortsAnchorWatchEvent,
@@ -334,10 +335,17 @@ function ShortsPlayback({
   useEffect(() => cancelDislikeAdvance, [cancelDislikeAdvance]);
 
   const telemetry = usePlaybackTelemetry({
-    onEventsFlushed: (events) => {
+    nextEventSequence: () => nextShortsAnchorSequence(anchorStateRef.current),
+    onEventsFlushed: (events, finalizedSequences) => {
       if (modeRef.current !== "recommend") return;
-      for (const ev of events) {
-        recordShortsAnchorWatchEvent(anchorStateRef.current, ev.videoId, ev.kind);
+      for (let idx = 0; idx < events.length; idx += 1) {
+        const ev = events[idx];
+        recordShortsAnchorWatchEvent(
+          anchorStateRef.current,
+          ev.videoId,
+          ev.kind,
+          finalizedSequences[idx]
+        );
       }
     },
   });

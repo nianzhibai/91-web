@@ -142,6 +142,49 @@ test("VideoActions rolls back on failure and still allows later background sync"
   assert.equal(likeBtn().getAttribute("aria-pressed"), "true");
 });
 
+test("VideoActions failure rollback preserves a background refresh that landed mid-request", async (t) => {
+  let rejectRequest!: (error: Error) => void;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (() =>
+    new Promise<Response>((_, reject) => {
+      rejectRequest = reject;
+    })) as typeof fetch;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const renderActions = (video: VideoDetail) =>
+    createElement(
+      ToastProvider,
+      null,
+      createElement(VideoActions, {
+        video,
+        onDeleteVideo: () => undefined,
+        canDelete: false,
+      })
+    );
+
+  const view = render(renderActions(sampleDetail({ reaction: "none", likes: 5, dislikes: 2 })));
+  const likeBtn = () => screen.getByRole("button", { name: /点赞/ });
+  const dislikeBtn = () => screen.getByRole("button", { name: /点踩/ });
+
+  fireEvent.click(likeBtn());
+  assert.equal(likeBtn().getAttribute("aria-pressed"), "true");
+
+  // Background detail refresh arrives before the failed PUT settles.
+  view.rerender(renderActions(sampleDetail({ reaction: "dislike", likes: 8, dislikes: 4 })));
+
+  await act(async () => {
+    rejectRequest(new Error("network down"));
+    await Promise.resolve();
+  });
+
+  assert.equal(likeBtn().getAttribute("aria-pressed"), "false");
+  assert.equal(dislikeBtn().getAttribute("aria-pressed"), "true");
+  assert.match(likeBtn().textContent ?? "", /8/);
+  assert.match(dislikeBtn().textContent ?? "", /4/);
+});
+
 test("session cleanup clears detail/recommendation prefetches and all shorts feed bookmarks", async (t) => {
   const originalFetch = globalThis.fetch;
   const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");

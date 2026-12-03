@@ -6,6 +6,8 @@ export const SHORTS_ANCHOR_MAX_CONSECUTIVE_SKIPS = 2;
 
 export type ShortsRecommendationAnchorState = {
   anchorVideoId: string;
+  anchorSeq: number;
+  nextSeq: number;
   consecutiveSkips: number;
   likedIds: Set<string>;
   dislikedIds: Set<string>;
@@ -19,6 +21,9 @@ export type ShortsRecommendationAnchorState = {
  * - Disliking the anchor clears it immediately.
  * - Consecutive skips after an anchor eventually clear it so the feed returns
  *   to broad exploration instead of clinging to a topic the user moved past.
+ * - Tracks a monotonic sequence (`anchorSeq` / `nextSeq`) so batched watch
+ *   telemetry that flushes seconds after a clip finished cannot overwrite or
+ *   erode an anchor updated by a newer reaction or watch event.
  * - Note: on a new-round snapshot request (`feedToken === ""`), `ShortsPage`
  *   still passes the currently playing non-disliked video as `after` because
  *   the backend reuses `after` as `excludeVideoID` to avoid a single-item
@@ -27,16 +32,27 @@ export type ShortsRecommendationAnchorState = {
 export function createShortsRecommendationAnchorState(): ShortsRecommendationAnchorState {
   return {
     anchorVideoId: "",
+    anchorSeq: 0,
+    nextSeq: 0,
     consecutiveSkips: 0,
     likedIds: new Set(),
     dislikedIds: new Set(),
   };
 }
 
+export function nextShortsAnchorSequence(
+  state: ShortsRecommendationAnchorState
+): number {
+  state.nextSeq += 1;
+  return state.nextSeq;
+}
+
 export function resetShortsRecommendationAnchor(
   state: ShortsRecommendationAnchorState
 ) {
   state.anchorVideoId = "";
+  state.anchorSeq = 0;
+  state.nextSeq = 0;
   state.consecutiveSkips = 0;
   state.likedIds.clear();
   state.dislikedIds.clear();
@@ -46,16 +62,21 @@ export function recordShortsAnchorReaction(
   state: ShortsRecommendationAnchorState,
   videoId: string,
   reaction: VideoReaction,
-  previousReaction?: VideoReaction
+  previousReaction?: VideoReaction,
+  seq?: number
 ) {
   const id = videoId.trim();
   if (!id) return;
+  const eventSeq = seq ?? nextShortsAnchorSequence(state);
 
   if (reaction === "like") {
     state.likedIds.add(id);
     state.dislikedIds.delete(id);
-    state.anchorVideoId = id;
-    state.consecutiveSkips = 0;
+    if (eventSeq >= state.anchorSeq) {
+      state.anchorVideoId = id;
+      state.anchorSeq = eventSeq;
+      state.consecutiveSkips = 0;
+    }
     return;
   }
 
@@ -64,6 +85,7 @@ export function recordShortsAnchorReaction(
     state.dislikedIds.add(id);
     if (state.anchorVideoId === id) {
       state.anchorVideoId = "";
+      state.anchorSeq = Math.max(state.anchorSeq, eventSeq);
       state.consecutiveSkips = 0;
     }
     return;
@@ -73,6 +95,7 @@ export function recordShortsAnchorReaction(
   state.dislikedIds.delete(id);
   if (previousReaction === "like" && state.anchorVideoId === id) {
     state.anchorVideoId = "";
+    state.anchorSeq = Math.max(state.anchorSeq, eventSeq);
     state.consecutiveSkips = 0;
   }
 }
@@ -80,27 +103,36 @@ export function recordShortsAnchorReaction(
 export function recordShortsAnchorWatchEvent(
   state: ShortsRecommendationAnchorState,
   videoId: string,
-  kind: ShortsWatchEventKind
+  kind: ShortsWatchEventKind,
+  seq?: number
 ) {
   const id = videoId.trim();
   if (!id) return;
+  const eventSeq = seq ?? nextShortsAnchorSequence(state);
 
   if (kind === "complete" || kind === "partial") {
-    if (state.dislikedIds.has(id)) return;
+    if (state.dislikedIds.has(id) || eventSeq < state.anchorSeq) return;
     state.anchorVideoId = id;
+    state.anchorSeq = eventSeq;
     state.consecutiveSkips = 0;
     return;
   }
 
   // A rapid swipe immediately after liking a clip still finalizes as a watch
-  // `skip`; never count an explicitly liked clip as negative skip fatigue.
-  if (state.likedIds.has(id) || !state.anchorVideoId) {
+  // `skip`; never count an explicitly liked clip as negative skip fatigue, and
+  // ignore stale skips finalized before the current anchor was established.
+  if (
+    state.likedIds.has(id) ||
+    !state.anchorVideoId ||
+    eventSeq < state.anchorSeq
+  ) {
     return;
   }
 
   state.consecutiveSkips += 1;
   if (state.consecutiveSkips >= SHORTS_ANCHOR_MAX_CONSECUTIVE_SKIPS) {
     state.anchorVideoId = "";
+    state.anchorSeq = eventSeq;
     state.consecutiveSkips = 0;
   }
 }
