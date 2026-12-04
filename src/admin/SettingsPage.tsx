@@ -1,6 +1,7 @@
 import {
   Suspense,
   lazy,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -19,6 +20,10 @@ import {
 } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
+import {
+  NumberInput,
+  type NumberInputEntryError,
+} from "@astryxdesign/core/NumberInput";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Switch } from "@astryxdesign/core/Switch";
@@ -42,7 +47,9 @@ import { GPUAccelerationSettings } from "./settings/GPUAccelerationSettings";
 import {
   DEFAULT_DRAFT,
   MAX_GENERATION_CONCURRENCY,
+  MAX_LOG_MAX_TOTAL_SIZE_MB,
   MIN_GENERATION_CONCURRENCY,
+  MIN_LOG_MAX_TOTAL_SIZE_MB,
   applyVisualFields,
   changedVisualFields,
   isValidStartTime,
@@ -216,11 +223,29 @@ export function SettingsPage() {
   )?.id ?? "config-automation";
   const telegramSelected = activeTab === "visual" && activeSection === "config-telegram";
   const [sourceError, setSourceError] = useState("");
+  const [logMaxTotalSizeEntryError, setLogMaxTotalSizeEntryError] =
+    useState<NumberInputEntryError | null>(null);
+  const logMaxTotalSizeEntryErrorRef = useRef<NumberInputEntryError | null>(null);
+  const [logMaxTotalSizeInputKey, setLogMaxTotalSizeInputKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [saving, setSaving] = useState(false);
   const [pendingSave, setPendingSave] = useState<PendingSave | null>(null);
   const [saveError, setSaveError] = useState("");
+
+  const handleLogMaxTotalSizeEntryError = useCallback(
+    (error: NumberInputEntryError | null) => {
+      logMaxTotalSizeEntryErrorRef.current = error;
+      setLogMaxTotalSizeEntryError(error);
+    },
+    []
+  );
+
+  function resetLogMaxTotalSizeInput() {
+    logMaxTotalSizeEntryErrorRef.current = null;
+    setLogMaxTotalSizeEntryError(null);
+    setLogMaxTotalSizeInputKey((current) => current + 1);
+  }
 
   function setActiveSection(section: SectionID) {
     setSearchParams((current) => {
@@ -251,6 +276,11 @@ export function SettingsPage() {
     Number.isInteger(draft.generationConcurrency) &&
     draft.generationConcurrency >= MIN_GENERATION_CONCURRENCY &&
     draft.generationConcurrency <= MAX_GENERATION_CONCURRENCY;
+  const logMaxTotalSizeValid =
+    logMaxTotalSizeEntryError === null &&
+    Number.isInteger(draft.logMaxTotalSizeMB) &&
+    draft.logMaxTotalSizeMB >= MIN_LOG_MAX_TOTAL_SIZE_MB &&
+    draft.logMaxTotalSizeMB <= MAX_LOG_MAX_TOTAL_SIZE_MB;
   const timezoneIsBuiltIn = NIGHTLY_TIMEZONE_OPTIONS.some(
     (timezone) => timezone === draft.nightlyTimezone
   );
@@ -260,7 +290,8 @@ export function SettingsPage() {
     Boolean(sourceError) ||
     !timeValid ||
     !timezoneValid ||
-    !generationConcurrencyValid;
+    !generationConcurrencyValid ||
+    !logMaxTotalSizeValid;
   const statusClass = loading || saving
     ? "is-busy"
     : hasConfigError
@@ -286,6 +317,7 @@ export function SettingsPage() {
     try {
       const next = await api.getConfigYAML();
       if (silent && dirtyRef.current) return;
+      if (silent && logMaxTotalSizeEntryErrorRef.current !== null) return;
       try {
         const parsed = parseConfig(next.content);
         const snapshot = { ...next, visual: parsed.draft };
@@ -294,6 +326,7 @@ export function SettingsPage() {
         setWorkingYAML(next.content);
         setSourceTouched(false);
         setSourceError("");
+        resetLogMaxTotalSizeInput();
       } catch (parseError) {
         // Keep an externally damaged file editable. The runtime manager still
         // serves its last known-good snapshot while the source editor repairs
@@ -305,6 +338,7 @@ export function SettingsPage() {
         setWorkingYAML(next.content);
         setSourceTouched(true);
         setSourceError(message);
+        resetLogMaxTotalSizeInput();
         setActiveTab("source");
       }
       setPendingSave(null);
@@ -321,6 +355,7 @@ export function SettingsPage() {
   }, []);
 
   useAdminRouteRevalidation(() => {
+    if (logMaxTotalSizeEntryErrorRef.current !== null) return;
     if (!dirty) void load(true);
   });
 
@@ -363,6 +398,8 @@ export function SettingsPage() {
       !timeValid ||
       !timezoneValid ||
       !generationConcurrencyValid ||
+      !logMaxTotalSizeValid ||
+      logMaxTotalSizeEntryErrorRef.current !== null ||
       sourceError ||
       saving
     )
@@ -391,6 +428,7 @@ export function SettingsPage() {
         setWorkingYAML(latest.content);
         setDraft(visual);
         setSourceTouched(false);
+        resetLogMaxTotalSizeInput();
         return;
       }
       setSaveError("");
@@ -429,6 +467,7 @@ export function SettingsPage() {
       setDraft(visual);
       setSourceTouched(false);
       setSourceError("");
+      resetLogMaxTotalSizeInput();
       setPendingSave(null);
       // The status reads "已同步" once saved; only a pending restart needs saying.
       if (response.restartRequired) show("配置已保存，部分字段需重启服务后生效", "info");
@@ -453,6 +492,7 @@ export function SettingsPage() {
   function resetDraft() {
     if (!loaded) return;
     setWorkingYAML(loaded.content);
+    resetLogMaxTotalSizeInput();
     try {
       const parsed = parseConfig(loaded.content);
       setDraft(parsed.draft);
@@ -468,6 +508,9 @@ export function SettingsPage() {
 
   function handleTabChange(nextTab: EditorTab) {
     if (nextTab === activeTab) return;
+    if (nextTab === "source") {
+      resetLogMaxTotalSizeInput();
+    }
     if (nextTab === "visual") {
       try {
         const parsed = parseConfig(workingYAML);
@@ -703,7 +746,7 @@ export function SettingsPage() {
                   index="05"
                   icon={<Settings2 size={16} />}
                   title="其他配置"
-                  description="其他全局功能开关"
+                  description="其他全局配置"
                 >
                   <SettingsRow
                     label="搜索匹配目录"
@@ -718,6 +761,50 @@ export function SettingsPage() {
                         isDisabled={controlsDisabled}
                         onChange={(enabled) =>
                           updateVisualField("searchMatchDirectory", enabled)
+                        }
+                      />
+                    </div>
+                  </SettingsRow>
+                  <SettingsRow
+                    label="日志大小上限"
+                    htmlFor="log-max-total-size-mb"
+                    layout="inline"
+                  >
+                    <div className="admin-config-control admin-config-control--picker">
+                      <NumberInput
+                        key={logMaxTotalSizeInputKey}
+                        id="log-max-total-size-mb"
+                        label="日志大小上限"
+                        isLabelHidden
+                        size="sm"
+                        width={120}
+                        units="MB"
+                        placeholder={`${MIN_LOG_MAX_TOTAL_SIZE_MB}-${MAX_LOG_MAX_TOTAL_SIZE_MB}`}
+                        min={MIN_LOG_MAX_TOTAL_SIZE_MB}
+                        max={MAX_LOG_MAX_TOTAL_SIZE_MB}
+                        isIntegerOnly
+                        isWheelEnabled={false}
+                        value={draft.logMaxTotalSizeMB}
+                        isDisabled={controlsDisabled}
+                        status={
+                          !logMaxTotalSizeValid
+                            ? {
+                                type: "error",
+                                message: `请输入 ${MIN_LOG_MAX_TOTAL_SIZE_MB}-${MAX_LOG_MAX_TOTAL_SIZE_MB} 的整数`,
+                              }
+                            : undefined
+                        }
+                        onEntryErrorChange={handleLogMaxTotalSizeEntryError}
+                        onKeyDown={(event) => {
+                          if (
+                            event.key === "Enter" &&
+                            logMaxTotalSizeEntryErrorRef.current !== null
+                          ) {
+                            event.preventDefault();
+                          }
+                        }}
+                        onChange={(next) =>
+                          updateVisualField("logMaxTotalSizeMB", next)
                         }
                       />
                     </div>
@@ -750,7 +837,7 @@ export function SettingsPage() {
             size="sm"
             className="admin-config-actions__button"
             onClick={resetDraft}
-            isDisabled={controlsDisabled || !dirty}
+            isDisabled={controlsDisabled || (!dirty && logMaxTotalSizeEntryError === null)}
             tooltip="还原更改"
             label="还原更改"
             icon={<RefreshCw size={16} aria-hidden="true" />}
@@ -767,6 +854,7 @@ export function SettingsPage() {
               !timeValid ||
               !timezoneValid ||
               !generationConcurrencyValid ||
+              !logMaxTotalSizeValid ||
               Boolean(sourceError)
             }
             form={activeTab === "source" ? "config-source-form" : "config-visual-form"}
