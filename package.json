@@ -2,7 +2,7 @@
   "name": "91-web",
   "private": true,
   "license": "MIT",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "type": "module",
   "engines": {
     "node": "^24.22.1",
@@ -27,7 +27,7 @@
     "package": "npm run build && node scripts/package.mjs"
   },
   "dependencies": {
-    "@91/client": "file:vendor/91-client-1.1.0.tgz",
+    "@91/client": "file:vendor/91-client-2.0.0.tgz",
     "@astryxdesign/core": "^0.7.17",
     "@astryxdesign/theme-neutral": "^0.7.17",
     "@codemirror/lang-yaml": "^6.1.3",
