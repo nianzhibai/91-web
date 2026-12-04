@@ -89,8 +89,10 @@ test("configuration panel groups typed fields from the real YAML document", () =
   assert.match(pageSource, /label="时区配置"[\s\S]*?layout="inline"/);
   assert.match(pageSource, /<Selector[\s\S]*?id="nightly-timezone"/);
   assert.doesNotMatch(pageSource, /北京时间/);
-  assert.match(pageSource, /"Asia\/Shanghai"/);
-  assert.match(pageSource, /America\/Los_Angeles/);
+  assert.match(
+    pageSource,
+    /\{\s*value:\s*"Asia\/Shanghai",\s*label:\s*"Shanghai"\s*\}[\s\S]*?\{\s*value:\s*"America\/New_York",\s*label:\s*"New York"\s*\}[\s\S]*?\{\s*value:\s*"America\/Los_Angeles",\s*label:\s*"Los Angeles"\s*\}[\s\S]*?\{\s*value:\s*"Etc\/UTC",\s*label:\s*"UTC"\s*\}/
+  );
   assert.match(pageSource, /updateVisualField\("nightlyTimezone", next\)/);
   assert.doesNotMatch(pageSource, /24 小时制 · HH:mm/);
   assert.doesNotMatch(
