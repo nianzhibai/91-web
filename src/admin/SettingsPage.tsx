@@ -229,6 +229,7 @@ export function SettingsPage() {
   const [logMaxTotalSizeInputKey, setLogMaxTotalSizeInputKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [preparing, setPreparing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pendingSave, setPendingSave] = useState<PendingSave | null>(null);
   const [saveError, setSaveError] = useState("");
@@ -284,7 +285,7 @@ export function SettingsPage() {
   const timezoneIsBuiltIn = NIGHTLY_TIMEZONE_OPTIONS.some(
     (timezone) => timezone === draft.nightlyTimezone
   );
-  const controlsDisabled = loading || saving || loaded === null;
+  const controlsDisabled = loading || preparing || saving || loaded === null;
   const scheduleControlsDisabled = controlsDisabled || draft.nightlyDisabled;
   const hasConfigError =
     Boolean(sourceError) ||
@@ -401,6 +402,7 @@ export function SettingsPage() {
       !logMaxTotalSizeValid ||
       logMaxTotalSizeEntryErrorRef.current !== null ||
       sourceError ||
+      preparing ||
       saving
     )
       return;
@@ -413,7 +415,7 @@ export function SettingsPage() {
       return;
     }
 
-    setSaving(true);
+    setPreparing(true);
     try {
       const [latest] = await Promise.all([
         api.getConfigYAML(),
@@ -440,12 +442,12 @@ export function SettingsPage() {
     } catch (error) {
       show(error instanceof Error ? error.message : "准备配置差异失败", "error");
     } finally {
-      setSaving(false);
+      setPreparing(false);
     }
   }
 
   async function confirmSave() {
-    if (!pendingSave || !loaded || saving) return;
+    if (!pendingSave || !loaded || preparing || saving) return;
     setSaving(true);
     setSaveError("");
     try {
@@ -490,7 +492,7 @@ export function SettingsPage() {
   }
 
   function resetDraft() {
-    if (!loaded) return;
+    if (!loaded || preparing || saving) return;
     setWorkingYAML(loaded.content);
     resetLogMaxTotalSizeInput();
     try {
@@ -507,7 +509,7 @@ export function SettingsPage() {
   }
 
   function handleTabChange(nextTab: EditorTab) {
-    if (nextTab === activeTab) return;
+    if (nextTab === activeTab || preparing || saving) return;
     if (nextTab === "source") {
       resetLogMaxTotalSizeInput();
     }
@@ -587,7 +589,7 @@ export function SettingsPage() {
               label="配置编辑模式"
               size="sm"
               value={activeTab}
-              isDisabled={loading || saving}
+              isDisabled={loading || preparing || saving}
               onChange={(next) => handleTabChange(next as EditorTab)}
             >
               {/* Invalid YAML has no visual form; the source editor shows why. */}
@@ -847,7 +849,7 @@ export function SettingsPage() {
             variant={dirty ? "primary" : "ghost"}
             size="sm"
             className="admin-config-actions__button"
-            isLoading={saving}
+            isLoading={preparing || saving}
             isDisabled={
               controlsDisabled ||
               !dirty ||
