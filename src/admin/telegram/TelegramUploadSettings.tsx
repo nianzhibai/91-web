@@ -143,7 +143,7 @@ export function TelegramUploadSettings() {
       )}
       <form id="tg-upload-form" onSubmit={(event) => void save(event)}>
         <fieldset disabled={disabled}>
-          <div className="tg-fields">
+          <div className="tg-fields tg-fields--thirds">
             <Selector
               label="目标网盘"
               value={draft?.telegramUploadDriveId ?? ""}
@@ -191,26 +191,24 @@ export function TelegramUploadSettings() {
               }
               placeholder="Telegram"
             />
-            <div className="tg-field-wide">
-              <TextInput
-                label="上传代理"
-                value={draft?.telegramUploadProxy ?? ""}
-                isDisabled={disabled || !draft?.telegramUploadDriveId}
-                width="100%"
-                onChange={(next) =>
-                  setDraft(
-                    (current) =>
-                      current && {
-                        ...current,
-                        telegramUploadProxy: next,
-                      },
-                  )
-                }
-                placeholder="支持 HTTP/HTTPS 和 SOCKS5/SOCKS5H"
-                autoComplete="off"
-                hasSpellCheck={false}
-              />
-            </div>
+            <TextInput
+              label="上传代理"
+              value={draft?.telegramUploadProxy ?? ""}
+              isDisabled={disabled || !draft?.telegramUploadDriveId}
+              width="100%"
+              onChange={(next) =>
+                setDraft(
+                  (current) =>
+                    current && {
+                      ...current,
+                      telegramUploadProxy: next,
+                    },
+                )
+              }
+              placeholder="留空直连"
+              autoComplete="off"
+              hasSpellCheck={false}
+            />
           </div>
         </fieldset>
       </form>

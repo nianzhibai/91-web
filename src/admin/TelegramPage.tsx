@@ -9,6 +9,7 @@ import {
   ArrowUpRight,
   FileVideo,
   History,
+  Link2,
   Radio,
 } from "lucide-react";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
@@ -25,6 +26,7 @@ import { useTelegramAvailability } from "./telegram/useTelegramAvailability";
 import { useTelegramStatus } from "./telegram/TelegramStatusProvider";
 import { useAdminResource } from "./useAdminResource";
 import { TelegramUploadSettings } from "./telegram/TelegramUploadSettings";
+import { YTDLPPanel } from "./telegram/YTDLPPanel";
 import "@/styles/telegram.css";
 
 const RECENT_IMPORT_LIMIT = 32;
@@ -91,7 +93,7 @@ function TelegramWorkspace() {
   const active = useAdminRouteActive();
   const { show } = useToast();
   const statusResource = useTelegramStatus();
-  const jobsResource = useAdminResource((signal) => api.listTelegramImports(RECENT_IMPORT_LIMIT, signal), {
+  const jobsResource = useAdminResource((signal) => api.listBotImports(RECENT_IMPORT_LIMIT, signal), {
     queryKey: "telegram-imports", active, initialData: [],
     intervalMs: (items) => items.some((job) => activeImportStates.has(job.state)) ? 5000 : 15_000,
   });
@@ -244,8 +246,9 @@ function TelegramWorkspace() {
             </div>
           )}
         </section>
-        <TelegramUploadSettings />
+        <YTDLPPanel />
       </div>
+      <TelegramUploadSettings />
       <section className="tg-panel" aria-labelledby="tg-jobs">
         <div className="tg-heading">
           <h3 id="tg-jobs">
@@ -284,11 +287,12 @@ function TelegramWorkspace() {
           {pagedJobs.map((job) => (
             <article key={job.id} className="tg-job">
               <div className="tg-job-icon" aria-hidden="true">
-                <FileVideo size={20} />
+                {job.sourceKind === "ytdlp" ? <Link2 size={20} /> : <FileVideo size={20} />}
               </div>
               <div className="tg-job-content">
                 <h4 className="tg-job-title">{job.title || "未命名视频"}</h4>
                 <div className="tg-metrics">
+                  {job.sourceKind === "ytdlp" && <span>{job.sourceLabel || "外部链接"}</span>}
                   <span>{formatBytes(job.totalBytes)}</span>
                   <span>{dateLabel(job.createdAt)}</span>
                   {job.senderId && <span>用户{job.senderId}</span>}

@@ -133,10 +133,6 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.tg-field-wide {
-  grid-column: 1 / -1;
-}
-
 .tg-actions {
   display: flex;
   align-items: center;
@@ -148,6 +144,54 @@
   color: var(--text-default);
   text-decoration: underline;
   font-size: 13px;
+}
+.tg-ytdlp-panel .tg-connection-metrics {
+  margin-top: 16px;
+}
+.tg-ytdlp-panel .tg-connection-metrics dd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tg-ytdlp-panel .tg-connection-metrics dd.tg-metric-action {
+  overflow: visible;
+}
+.tg-cookie-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tg-cookie-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.tg-cookie-list li:last-child {
+  border-bottom: 0;
+}
+.tg-cookie-list strong {
+  color: var(--text-default);
+  font-weight: var(--weight-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tg-cookie-editor {
+  display: grid;
+  gap: 16px;
+}
+.tg-cookie-editor textarea {
+  min-height: 160px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.tg-cookie-file {
+  margin-right: auto;
 }
 .tg-panel-footer {
   padding-top: 16px;
@@ -220,6 +264,7 @@
   margin: 4px 0 0;
   font-size: var(--font-xs);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .tg-metrics > span + span::before {
   content: "·";
@@ -344,9 +389,9 @@
 .tg-spin {
   animation: spin 1s linear infinite;
 }
-@media (min-width: 1200px) {
+@media (min-width: 1024px) {
   .tg-overview {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 640px) {

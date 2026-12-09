@@ -132,10 +132,30 @@ export const {
   getTelegramStatus,
   testTelegram,
   resumeTelegram,
-  listTelegramImports,
+  listImportJobs,
   cancelImport,
-  retryImport
+  retryImport,
+  getYTDLPStatus,
+  checkYTDLPUpdate,
+  updateYTDLP,
+  saveYTDLPCookie,
+  deleteYTDLPCookie
 } = admin;
+
+/** Imports received by the Telegram bot: native videos and `yt-dlp` links, newest first. */
+export async function listBotImports(limit: number, signal?: AbortSignal) {
+  const lists = await Promise.all(
+    (["telegram", "ytdlp"] as const).map((source) => listImportJobs({ source, limit }, signal)),
+  );
+  return lists
+    .flat()
+    .sort((left, right) => {
+      const a = BigInt(left.sequence || "0");
+      const b = BigInt(right.sequence || "0");
+      return a === b ? 0 : a > b ? -1 : 1;
+    })
+    .slice(0, limit);
+}
 
 export async function createTag(label: string) {
   const result = await admin.createTag(label);

@@ -370,9 +370,11 @@ test("query and on-demand clients forward cancellation and retain their query pa
     api.listVideos({ page: 2, size: 10, keyword: "test" }, controller.signal),
     api.listBlacklist({ page: 2, size: 10, keyword: "test" }, controller.signal),
     api.listTags(controller.signal), api.listUsers(controller.signal), api.listBannedIPs(controller.signal),
-    api.getBlacklistSourceDeleteStatus(controller.signal), api.listTelegramImports(32, controller.signal),
+    api.getBlacklistSourceDeleteStatus(controller.signal), api.listBotImports(32, controller.signal),
   ]);
-  assert.equal(paths.length, 7);
+  assert.equal(paths.length, 8);
+  assert.ok(paths.includes("/admin/api/import-jobs?source=telegram&limit=32"));
+  assert.ok(paths.includes("/admin/api/import-jobs?source=ytdlp&limit=32"));
   assert.ok(paths.includes("/admin/api/videos?page=2&size=10&keyword=test"));
   assert.ok(paths.includes("/admin/api/blacklist?page=2&size=10&keyword=test"));
 });
@@ -849,4 +851,14 @@ test("saved Telegram settings cancel stale runtime reads without changing naviga
   assert.equal(reads.length, 4);
   await act(async () => reads[3].resolve(Response.json(telegramStatus(true))));
   assert.equal(navigation.enabled, false);
+});
+
+test("bot imports merge Telegram and yt-dlp jobs by sequence, newest first", async (t) => {
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    const source = new URL(input, "http://localhost").searchParams.get("source");
+    const sequences = source === "telegram" ? ["9", "4", "1"] : ["12", "7"];
+    return Response.json(sequences.map((sequence) => ({ id: `${source}-${sequence}`, sequence })));
+  });
+  const jobs = await api.listBotImports(4);
+  assert.deepEqual(jobs.map((job) => job.id), ["ytdlp-12", "telegram-9", "ytdlp-7", "telegram-4"]);
 });

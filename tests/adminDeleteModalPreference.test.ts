@@ -18,6 +18,10 @@ const sources = {
     "utf8"
   ),
   logs: readFileSync(new URL("../src/admin/LogsPage.tsx", import.meta.url), "utf8"),
+  ytdlpPanel: readFileSync(
+    new URL("../src/admin/telegram/YTDLPPanel.tsx", import.meta.url),
+    "utf8"
+  ),
   videoDetail: readFileSync(
     new URL("../src/pages/VideoDetailPage.tsx", import.meta.url),
     "utf8"
@@ -47,6 +51,7 @@ test("delete and clear confirmation dialogs omit warning icons", () => {
     [sources.videos, 'title="删除源文件"'],
     [sources.videos, 'title="批量删除拉黑视频源文件"'],
     [sources.logs, 'title="清空日志"'],
+    [sources.ytdlpPanel, 'title="删除 Cookies"'],
   ] as const;
 
   for (const [source, marker] of destructiveDialogs) {
