@@ -226,6 +226,12 @@ export function SettingsPage() {
   const [logMaxTotalSizeEntryError, setLogMaxTotalSizeEntryError] =
     useState<NumberInputEntryError | null>(null);
   const logMaxTotalSizeEntryErrorRef = useRef<NumberInputEntryError | null>(null);
+  const [telegramEntryErrors, setTelegramEntryErrors] = useState<
+    Partial<Record<VisualField, NumberInputEntryError>>
+  >({});
+  const telegramEntryErrorsRef = useRef<
+    Partial<Record<VisualField, NumberInputEntryError>>
+  >({});
   const [logMaxTotalSizeInputKey, setLogMaxTotalSizeInputKey] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -242,9 +248,29 @@ export function SettingsPage() {
     []
   );
 
+  const handleTelegramEntryError = useCallback(
+    (field: VisualField, error: NumberInputEntryError | null) => {
+      const next = { ...telegramEntryErrorsRef.current };
+      if (error === null) delete next[field];
+      else next[field] = error;
+      telegramEntryErrorsRef.current = next;
+      setTelegramEntryErrors(next);
+    },
+    []
+  );
+
+  function hasNumberEntryError() {
+    return (
+      logMaxTotalSizeEntryErrorRef.current !== null ||
+      Object.keys(telegramEntryErrorsRef.current).length > 0
+    );
+  }
+
   function resetLogMaxTotalSizeInput() {
     logMaxTotalSizeEntryErrorRef.current = null;
     setLogMaxTotalSizeEntryError(null);
+    telegramEntryErrorsRef.current = {};
+    setTelegramEntryErrors({});
     setLogMaxTotalSizeInputKey((current) => current + 1);
   }
 
@@ -287,12 +313,14 @@ export function SettingsPage() {
   );
   const controlsDisabled = loading || preparing || saving || loaded === null;
   const scheduleControlsDisabled = controlsDisabled || draft.nightlyDisabled;
+  const hasTelegramEntryError = Object.keys(telegramEntryErrors).length > 0;
   const hasConfigError =
     Boolean(sourceError) ||
     !timeValid ||
     !timezoneValid ||
     !generationConcurrencyValid ||
-    !logMaxTotalSizeValid;
+    !logMaxTotalSizeValid ||
+    hasTelegramEntryError;
   const statusClass = loading || saving
     ? "is-busy"
     : hasConfigError
@@ -318,7 +346,7 @@ export function SettingsPage() {
     try {
       const next = await api.getConfigYAML();
       if (silent && dirtyRef.current) return;
-      if (silent && logMaxTotalSizeEntryErrorRef.current !== null) return;
+      if (silent && hasNumberEntryError()) return;
       try {
         const parsed = parseConfig(next.content);
         const snapshot = { ...next, visual: parsed.draft };
@@ -356,7 +384,7 @@ export function SettingsPage() {
   }, []);
 
   useAdminRouteRevalidation(() => {
-    if (logMaxTotalSizeEntryErrorRef.current !== null) return;
+    if (hasNumberEntryError()) return;
     if (!dirty) void load(true);
   });
 
@@ -400,7 +428,7 @@ export function SettingsPage() {
       !timezoneValid ||
       !generationConcurrencyValid ||
       !logMaxTotalSizeValid ||
-      logMaxTotalSizeEntryErrorRef.current !== null ||
+      hasNumberEntryError() ||
       sourceError ||
       preparing ||
       saving
@@ -738,7 +766,14 @@ export function SettingsPage() {
               {activeSection === "config-frontend" && (
                 <FrontendSettingsSection />
               )}
-              <TelegramSettingsSection active={telegramSelected} disabled={controlsDisabled} draft={draft} onChange={updateVisualField} />
+              <TelegramSettingsSection
+                active={telegramSelected}
+                disabled={controlsDisabled}
+                draft={draft}
+                inputResetKey={logMaxTotalSizeInputKey}
+                onEntryErrorChange={handleTelegramEntryError}
+                onChange={updateVisualField}
+              />
               {activeSection === "config-other" && (
                 <SettingsSection
                   id="config-other"
@@ -836,7 +871,10 @@ export function SettingsPage() {
             size="sm"
             className="admin-config-actions__button"
             onClick={resetDraft}
-            isDisabled={controlsDisabled || (!dirty && logMaxTotalSizeEntryError === null)}
+            isDisabled={
+              controlsDisabled ||
+              (!dirty && logMaxTotalSizeEntryError === null && !hasTelegramEntryError)
+            }
             tooltip="还原更改"
             label="还原更改"
             icon={<RefreshCw size={16} aria-hidden="true" />}
@@ -850,11 +888,7 @@ export function SettingsPage() {
             isDisabled={
               controlsDisabled ||
               !dirty ||
-              !timeValid ||
-              !timezoneValid ||
-              !generationConcurrencyValid ||
-              !logMaxTotalSizeValid ||
-              Boolean(sourceError)
+              hasConfigError
             }
             form={activeTab === "source" ? "config-source-form" : "config-visual-form"}
             tooltip="预览并保存配置"
