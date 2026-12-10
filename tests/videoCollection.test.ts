@@ -105,7 +105,7 @@ test("desktop rail tabs render as filter chips over the shared TabList", () => {
     return found;
   };
   const chip = declarations('.vd-rail__tabs [role="tab"]');
-  assert.equal(chip.get("border-radius"), "var(--radius-pill)");
+  assert.equal(chip.get("border-radius"), "var(--radius-sm)");
   assert.equal(chip.get("background-color"), "var(--bg-hover)");
   const selected = declarations('.vd-rail__tabs [role="tab"][aria-selected="true"]');
   assert.equal(selected.get("background-color"), "var(--accent)");

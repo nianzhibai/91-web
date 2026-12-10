@@ -545,7 +545,7 @@
   pointer-events: none;
 }
 
-/* Rail views read as filter chips (filled pills, the selected one in the
+/* Rail views read as filter chips (filled, softly rounded, the selected one in the
  * accent like the tag chips) over the shared TabList, which keeps the tabs
  * semantics and arrow-key navigation. Selectors use ARIA state, not Astryx's
  * generated classes. */
@@ -557,7 +557,7 @@
 .vd-rail__tabs [role="tab"] {
   min-height: 32px;
   padding: 0 14px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background-color: var(--bg-hover);
   color: var(--text-default);
   transition: color var(--transition-fast), background-color var(--transition-fast);
@@ -568,7 +568,7 @@
   color: var(--text-on-accent);
 }
 
-/* The hover layer follows the pill shape; the underline indicator is not used. */
+/* The hover layer follows the chip shape; the underline indicator is not used. */
 .vd-rail__tabs [role="tab"] > span:first-child {
   border-radius: inherit;
 }
