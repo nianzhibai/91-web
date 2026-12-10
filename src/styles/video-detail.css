@@ -182,7 +182,7 @@
   gap: 6px;
   height: var(--vd-meta-chip-height);
   padding: 0 10px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--bg-hover);
   border: 0;
   color: var(--text-default);
