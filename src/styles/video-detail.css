@@ -423,7 +423,6 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-bottom: var(--space-3);
 }
 
 .vd-info__section-title {
@@ -452,11 +451,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-}
-
-.vd-info__tags-empty {
-  color: var(--text-faint);
-  font-size: var(--font-sm);
+  margin-top: var(--space-3);
 }
 
 .vd-tag {

@@ -258,3 +258,24 @@ test("retained TagCloud refreshes after tag cache invalidation when route become
   assert.ok(screen.getByRole("link", { name: "动作" }));
   assert.ok(screen.getByRole("link", { name: "科幻" }));
 });
+
+test("video info panel omits empty-tag placeholder and hides the section when read-only", () => {
+  const untaggedVideo = {
+    id: "v-empty",
+    title: "无标签视频",
+    tags: [],
+  } as unknown as VideoDetail;
+
+  const editable = render(
+    createElement(VideoInfoPanel, {
+      video: untaggedVideo,
+      async onTagsChange() {},
+    })
+  );
+  assert.equal(screen.queryByText("暂无标签"), null);
+  assert.ok(screen.getByRole("button", { name: "编辑标签" }));
+  assert.equal(editable.container.querySelector(".vd-info__tags-list"), null);
+
+  editable.rerender(createElement(VideoInfoPanel, { video: untaggedVideo }));
+  assert.equal(editable.container.firstChild, null);
+});

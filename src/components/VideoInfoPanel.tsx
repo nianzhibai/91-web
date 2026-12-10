@@ -157,6 +157,10 @@ export function VideoInfoPanel({
     }
   }
 
+  if (tags.length === 0 && !onTagsChange) {
+    return null;
+  }
+
   return (
     <section className="vd-info" aria-label="视频信息">
       <div className="vd-info__tags">
@@ -178,17 +182,13 @@ export function VideoInfoPanel({
             </Button>
           )}
         </div>
-        <div className="vd-info__tags-list">
-          {tags.length === 0 ? (
-            <Text type="supporting" color="secondary" className="vd-info__tags-empty">
-              暂无标签
-            </Text>
-          ) : (
-            tags.map((t) => (
+        {tags.length > 0 && (
+          <div className="vd-info__tags-list">
+            {tags.map((t) => (
               <Badge key={t} variant="neutral" label={t} />
-            ))
-          )}
-        </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <Dialog
