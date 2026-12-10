@@ -908,7 +908,7 @@
  * the group splits into two pills (see the 480px block). */
 .vd-skeleton__reactions {
   display: flex;
-  width: 136px;
+  width: 130px;
 }
 
 .vd-skeleton__reaction {
@@ -926,7 +926,7 @@
   .vd-skeleton__reaction + .vd-skeleton__reaction::before {
     content: "";
     position: absolute;
-    left: 0;
+    left: -1px;
     top: 10px;
     bottom: 10px;
     width: 1px;
@@ -940,7 +940,7 @@
 
 /* Admin only, at the far end like the real delete button. */
 .vd-skeleton__pill--delete {
-  width: 76px;
+  width: 84px;
   margin-left: auto;
 }
 
@@ -1139,9 +1139,18 @@
     padding: 0 18px;
   }
 
-  /* Touch-sized pills, as the real actions grow to 44px here. */
+  /* Touch-sized pills, as the real actions grow to 44px here; the wider
+   * side padding widens the real reactions and delete button too. */
   .vd-skeleton__pill {
     height: 44px;
+  }
+
+  .vd-skeleton__reactions {
+    width: 137px;
+  }
+
+  .vd-skeleton__pill--delete {
+    width: 88px;
   }
 
   .vd-info__tags {
@@ -1208,8 +1217,10 @@
     grid-template-columns: 1fr 1fr;
   }
 
+  /* Split pills match share and delete's 44px touch height. */
   .vd-actions__pill {
     justify-content: center;
+    height: 44px;
     padding: 0 var(--space-3);
   }
 
