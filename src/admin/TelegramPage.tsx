@@ -6,11 +6,13 @@ import {
   CircleAlert,
   Circle,
   Loader2,
-  ArrowUpRight,
-  FileVideo,
+  Clock3,
+  HardDrive,
   History,
   Link2,
   Radio,
+  RotateCw,
+  UserRound,
 } from "lucide-react";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
@@ -20,7 +22,9 @@ import * as api from "./api";
 import { AdminPagination } from "./AdminPagination";
 import { useAdminRouteActive } from "./AdminRouteCache";
 import { useToast } from "@/components/ToastContext";
+import { TelegramIcon } from "@/components/icons/TelegramIcon";
 import { formatBytes } from "./storageFormat";
+import { formatRecentTime } from "@/lib/format";
 import { importStageLabel } from "./telegram/config";
 import { useTelegramAvailability } from "./telegram/useTelegramAvailability";
 import { useTelegramStatus } from "./telegram/TelegramStatusProvider";
@@ -284,69 +288,128 @@ function TelegramWorkspace() {
           )
         )}
         <div className="tg-jobs" hidden={loading}>
-          {pagedJobs.map((job) => (
-            <article key={job.id} className="tg-job">
-              <div className="tg-job-icon" aria-hidden="true">
-                {job.sourceKind === "ytdlp" ? <Link2 size={20} /> : <FileVideo size={20} />}
-              </div>
-              <div className="tg-job-content">
-                <h4 className="tg-job-title">{job.title || "未命名视频"}</h4>
-                <div className="tg-metrics">
-                  {job.sourceKind === "ytdlp" && <span>{job.sourceLabel || "外部链接"}</span>}
-                  <span>{formatBytes(job.totalBytes)}</span>
-                  <span>{dateLabel(job.createdAt)}</span>
-                  {job.senderId && <span>用户{job.senderId}</span>}
-                  {job.retryCount > 0 && <span>已重试 {job.retryCount} 次</span>}
+          {pagedJobs.map((job) => {
+            const isLink = job.sourceKind === "ytdlp";
+            const SourceIcon = isLink ? Link2 : TelegramIcon;
+            const createdAt = formatRecentTime(job.createdAt);
+            const transferring =
+              job.state === "downloading" && job.totalBytes > 0 && job.bytesDownloaded > 0;
+            const percent = transferring
+              ? Math.min(100, Math.max(0, (job.bytesDownloaded / job.totalBytes) * 100))
+              : 0;
+            return (
+              <article key={job.id} className="tg-job">
+                <div className="tg-job-source" aria-hidden="true">
+                  <SourceIcon size={isLink ? 18 : 20} />
                 </div>
-                {job.error && <p className="tg-error">{job.error}</p>}
-              </div>
-              <Badge
-                variant={telegramJobBadgeVariant(job.state)}
-                label={importStageLabel(job)}
-              />
-              {(job.videoHref || job.canCancel || job.canRetry) && (
-                <div className="tg-actions tg-job-actions">
-                  {job.videoHref && (
-                    <Button
-                      href={job.videoHref}
-                      variant="secondary"
-                      size="sm"
-                      label="打开视频"
-                      icon={<ArrowUpRight size={14} aria-hidden="true" />}
+                <div className="tg-job-body">
+                  <div className="tg-job-head">
+                    <h4 className="tg-job-title" title={job.title || undefined}>
+                      {job.title || "未命名视频"}
+                    </h4>
+                    <Badge
+                      variant={telegramJobBadgeVariant(job.state)}
+                      label={importStageLabel(job)}
                     />
+                  </div>
+                  <ul className="tg-job-meta">
+                    <li className="tg-job-origin">
+                      {isLink ? job.sourceLabel || "外部链接" : "Telegram"}
+                    </li>
+                    {job.totalBytes > 0 && !transferring && (
+                      <li>
+                        <HardDrive size={13} aria-hidden="true" />
+                        {formatBytes(job.totalBytes)}
+                      </li>
+                    )}
+                    {createdAt && (
+                      <li>
+                        <Clock3 size={13} aria-hidden="true" />
+                        <time dateTime={job.createdAt} title={dateLabel(job.createdAt)}>
+                          {createdAt}
+                        </time>
+                      </li>
+                    )}
+                    {job.senderId && (
+                      <li title="发送者 Telegram ID">
+                        <UserRound size={13} aria-hidden="true" />
+                        {job.senderId}
+                      </li>
+                    )}
+                    {job.retryCount > 0 && (
+                      <li className="tg-job-retry">
+                        <RotateCw size={13} aria-hidden="true" />
+                        已重试 {job.retryCount} 次
+                      </li>
+                    )}
+                  </ul>
+                  {transferring && (
+                    <div className="tg-job-progress">
+                      <div
+                        className="tg-job-progress-track"
+                        role="progressbar"
+                        aria-label="下载进度"
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={Math.round(percent)}
+                      >
+                        <span style={{ width: `${percent}%` }} />
+                      </div>
+                      <span>
+                        {formatBytes(job.bytesDownloaded)} / {formatBytes(job.totalBytes)}
+                      </span>
+                    </div>
                   )}
-                  {job.canCancel && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      label="取消"
-                      isDisabled={!!busy}
-                      isLoading={busy === job.id}
-                      onClick={() =>
-                        void run(job.id, async () => {
-                          await api.cancelImport(job.id);
-                        }, "jobs")
-                      }
-                    />
-                  )}
-                  {job.canRetry && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      label="重试"
-                      isDisabled={!!busy}
-                      isLoading={busy === job.id}
-                      onClick={() =>
-                        void run(job.id, async () => {
-                          await api.retryImport(job.id);
-                        }, "jobs")
-                      }
-                    />
+                  {job.error && (
+                    <p className="tg-job-error">
+                      <CircleAlert size={14} aria-hidden="true" />
+                      <span>{job.error}</span>
+                    </p>
                   )}
                 </div>
-              )}
-            </article>
-          ))}
+                {(job.videoHref || job.canCancel || job.canRetry) && (
+                  <div className="tg-job-actions">
+                    {job.videoHref && (
+                      <Button
+                        href={job.videoHref}
+                        variant="secondary"
+                        size="sm"
+                        label="打开视频"
+                      />
+                    )}
+                    {job.canCancel && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        label="取消"
+                        isDisabled={!!busy}
+                        isLoading={busy === job.id}
+                        onClick={() =>
+                          void run(job.id, async () => {
+                            await api.cancelImport(job.id);
+                          }, "jobs")
+                        }
+                      />
+                    )}
+                    {job.canRetry && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        label="重试"
+                        isDisabled={!!busy}
+                        isLoading={busy === job.id}
+                        onClick={() =>
+                          void run(job.id, async () => {
+                            await api.retryImport(job.id);
+                          }, "jobs")
+                        }
+                      />
+                    )}
+                  </div>
+                )}
+              </article>
+            );
+          })}
         </div>
       </section>
       {totalPages > 1 && (

@@ -25,7 +25,6 @@
   flex-wrap: wrap;
 }
 .tg-note,
-.tg-metrics,
 .tg-empty,
 .tg-connection-metrics {
   color: var(--text-muted);
@@ -264,20 +263,6 @@
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
 }
-.tg-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 0;
-  margin: 4px 0 0;
-  font-size: var(--font-xs);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.tg-metrics > span + span::before {
-  content: "·";
-  margin: 0 8px;
-  color: var(--text-disabled);
-}
 .tg-error {
   color: var(--danger);
   font-size: 13px;
@@ -289,7 +274,7 @@
 }
 .tg-job {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto auto;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
   border-top: 1px solid var(--border-subtle);
@@ -298,87 +283,126 @@
 .tg-job:last-child {
   padding-bottom: 0;
 }
-.tg-job-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  color: var(--text-muted);
-  background: var(--bg-hover);
-  border-radius: var(--radius-pill);
-  padding: 3px 10px;
-  font-size: var(--font-xs);
-  font-weight: var(--weight-medium);
-  line-height: 1.5;
-  white-space: nowrap;
-}
-.tg-job-status::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-.tg-job-status--completed {
-  color: var(--success);
-  background: var(--success-soft);
-}
-.tg-job-status--failed {
-  color: var(--danger);
-  background: var(--danger-soft);
-}
-/* In-flight work is the state worth noticing at a glance. */
-.tg-job-status:is(.tg-job-status--downloading, .tg-job-status--validating, .tg-job-status--saving) {
-  color: var(--info);
-  background: var(--info-soft);
-}
-.tg-job-status:is(.tg-job-status--downloading, .tg-job-status--validating, .tg-job-status--saving)::before {
-  animation: tg-pulse 1.4s ease-in-out infinite;
-}
-@keyframes tg-pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-.tg-job-icon {
+.tg-job-source {
   display: grid;
   place-items: center;
+  align-self: start;
   width: 40px;
   height: 40px;
-  background: var(--bg-hover);
-  border: 0;
   border-radius: 10px;
+  background: var(--bg-hover);
   color: var(--text-muted);
 }
-.tg-job-content {
+.tg-job-body {
+  display: grid;
+  gap: 6px;
   min-width: 0;
 }
+.tg-job-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.tg-job-head > :last-child {
+  flex-shrink: 0;
+}
 .tg-job-title {
+  min-width: 0;
   margin: 0;
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: var(--font-base);
   font-weight: var(--weight-medium);
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tg-job-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
+.tg-job-meta li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.tg-job-meta svg {
+  flex-shrink: 0;
+  color: var(--text-faint);
+}
+.tg-job-meta .tg-job-origin {
+  max-width: 100%;
+  padding: 0 8px;
+  border-radius: var(--radius-xs);
+  background: var(--bg-hover);
+  color: var(--text-default);
+  font-weight: var(--weight-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tg-job-meta .tg-job-retry,
+.tg-job-meta .tg-job-retry svg {
+  color: var(--warning);
+}
+.tg-job-progress {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  max-width: 480px;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: var(--font-xs);
+  font-variant-numeric: tabular-nums;
+}
+.tg-job-progress-track {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-active);
+  overflow: hidden;
+}
+.tg-job-progress-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--info);
+  transition: width var(--transition-normal);
+}
+.tg-job-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--font-xs);
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
+.tg-job-error svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
 .tg-job-actions {
-  margin: 0;
+  display: flex;
+  align-items: center;
   justify-content: flex-end;
-}
-.tg-job-actions a {
-  text-decoration: none;
-  font-size: 12px;
-}
-.tg-job progress {
-  display: block;
-  width: 100%;
-  height: 6px;
-  margin-top: 12px;
-  accent-color: var(--success);
-}
-.tg-job .tg-note > svg {
-  vertical-align: -2px;
-  margin-right: 6px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .tg-empty {
   padding: 32px 0;
@@ -421,55 +445,36 @@
     font-size: min(13px, 4cqi);
     white-space: nowrap;
   }
-  .tg-metrics {
-    gap: 4px 12px;
-  }
   .tg-job {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-    align-items: start;
-    padding-top: 16px;
   }
-  .tg-job-icon {
+  .tg-job-source {
     display: none;
   }
-  .tg-job-content {
-    display: contents;
+  .tg-job-head {
+    align-items: flex-start;
+    justify-content: space-between;
   }
   .tg-job-title {
-    grid-column: 1;
-    grid-row: 1;
-    align-self: center;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .tg-job-status {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
-  }
-  .tg-job .tg-metrics {
-    grid-column: 1;
-    grid-row: 2;
-    min-width: 0;
-    margin: 0;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
     overflow-wrap: anywhere;
   }
-  .tg-job-content > :is(.tg-note, .tg-error) {
-    grid-column: 1 / -1;
-    margin: 0;
+  .tg-job-meta {
+    gap: 4px 12px;
+  }
+  .tg-job-progress {
+    max-width: none;
   }
   .tg-job-actions {
-    grid-column: 2;
-    grid-row: 2;
-    align-self: center;
-    flex-direction: column;
-    align-items: flex-end;
+    justify-content: flex-start;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tg-job-status::before {
-    animation: none;
+  .tg-job-progress-track > span {
+    transition: none;
   }
 }
