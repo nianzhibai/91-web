@@ -146,8 +146,10 @@ body {
     border-radius: var(--radius-xs);
   }
 
-  button:focus-visible,
-  a:focus-visible {
+  /* Astryx marks a control whose wrapper draws the ring (Selector's trigger,
+   * Token) with `data-astryx-focus-owner`; ringing it too nests a second ring. */
+  button:focus-visible:not([data-astryx-focus-owner]),
+  a:focus-visible:not([data-astryx-focus-owner]) {
     box-shadow: var(--focus-ring);
     outline: none;
   }
