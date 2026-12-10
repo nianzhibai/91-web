@@ -2,7 +2,7 @@
  * Video card / grid
  * ========================================================= */
 .video-grid {
-  --video-grid-gap: 28px;
+  --video-grid-gap: 20px;
   --video-grid-column-gap: 20px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -501,7 +501,7 @@
 
 /* Fades in after 120ms, like the detail skeleton, so fast loads skip it. */
 .video-grid-loading {
-  --video-grid-gap: 28px;
+  --video-grid-gap: 20px;
   --video-grid-column-gap: 20px;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
