@@ -134,7 +134,7 @@ export const site91Theme = {
     "--color-on-accent": "light-dark(#ffffff, #0c0c0e)",
     "--color-on-success": "light-dark(#ffffff, #111111)",
     "--color-on-error": "light-dark(#ffffff, #111111)",
-    "--color-on-warning": "#111111",
+    "--color-on-warning": "light-dark(#ffffff, #111111)",
     "--color-info": "light-dark(#2f62b3, #7fb0f5)",
     "--color-info-muted": "light-dark(rgba(47, 98, 179, 0.09), rgba(127, 176, 245, 0.12))",
     "--color-on-info": "light-dark(#ffffff, #111111)",

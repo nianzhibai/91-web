@@ -77,6 +77,9 @@ export const siteTheme = defineTheme({
     "--color-warning-muted": ["rgba(150, 98, 15, 0.09)", "rgba(232, 183, 101, 0.12)"],
     "--color-text-warning": ["#96620f", "#e8b765"],
     "--color-on-warning-muted": ["#7a5a22", "#e8b765"],
+    // The light warning tone is a dark amber, so solid warning surfaces need
+    // light text like the other status tones (the default assumes a pale yellow).
+    "--color-on-warning": ["#ffffff", "#111111"],
 
     "--color-error": ["#c42a43", "#f2727f"],
     "--color-error-muted": ["rgba(196, 42, 67, 0.08)", "rgba(242, 114, 127, 0.12)"],
