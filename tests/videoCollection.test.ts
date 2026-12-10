@@ -94,6 +94,29 @@ test("collection items load lazily through one shared resource", () => {
   assert.match(dataSource, /collection\.total !== collection\.items\.length/);
 });
 
+test("desktop rail tabs render as filter chips over the shared TabList", () => {
+  const styles = postcss.parse(stylesSource);
+  const declarations = (selector: string) => {
+    const found = new Map<string, string>();
+    styles.walkRules((rule) => {
+      if (!rule.selectors.includes(selector)) return;
+      rule.walkDecls((decl) => { found.set(decl.prop, decl.value); });
+    });
+    return found;
+  };
+  const chip = declarations('.vd-rail__tabs [role="tab"]');
+  assert.equal(chip.get("border-radius"), "var(--radius-pill)");
+  assert.equal(chip.get("background-color"), "var(--bg-hover)");
+  const selected = declarations('.vd-rail__tabs [role="tab"][aria-selected="true"]');
+  assert.equal(selected.get("background-color"), "var(--accent)");
+  assert.equal(selected.get("color"), "var(--text-on-accent)");
+  assert.equal(
+    declarations('.vd-rail__tabs [role="tab"] > span:last-child').get("display"),
+    "none",
+    "the underline indicator is hidden"
+  );
+});
+
 test("desktop recommendation rail always uses tabs while mobile keeps its heading", () => {
   assert.match(
     detailSource,

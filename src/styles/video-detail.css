@@ -537,12 +537,44 @@
 }
 
 .vd-rail__tabs {
-  /* Row padding provides the gap below the shared tab underline. */
-  margin-bottom: 0;
+  /* Adds to the first row's 8px padding for a 16px gap below the chips. */
+  margin-bottom: var(--space-2);
 }
 
 .vd-rail__tabs--loading {
   pointer-events: none;
+}
+
+/* Rail views read as filter chips (filled pills, the selected one in the
+ * accent like the tag chips) over the shared TabList, which keeps the tabs
+ * semantics and arrow-key navigation. Selectors use ARIA state, not Astryx's
+ * generated classes. */
+.vd-rail__tabs [role="tablist"] {
+  gap: var(--space-2);
+  padding-bottom: 0;
+}
+
+.vd-rail__tabs [role="tab"] {
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background-color: var(--bg-hover);
+  color: var(--text-default);
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.vd-rail__tabs [role="tab"][aria-selected="true"] {
+  background-color: var(--accent);
+  color: var(--text-on-accent);
+}
+
+/* The hover layer follows the pill shape; the underline indicator is not used. */
+.vd-rail__tabs [role="tab"] > span:first-child {
+  border-radius: inherit;
+}
+
+.vd-rail__tabs [role="tab"] > span:last-child {
+  display: none;
 }
 
 .vd-rail__head.vd-rail__head--mobile-only {
