@@ -291,16 +291,6 @@ export function TelegramSettingsSection({
                 />
               </div>
               <div className="tg-switch-row">
-                <span>接收外部视频链接</span>
-                <Switch
-                  label="接收外部视频链接"
-                  isLabelHidden
-                  value={draft.telegramAcceptExternalLinks}
-                  isDisabled={fieldDisabled}
-                  onChange={(next) => onChange("telegramAcceptExternalLinks", next)}
-                />
-              </div>
-              <div className="tg-switch-row">
                 <span>使用原站封面</span>
                 <Switch
                   label="使用原站封面"

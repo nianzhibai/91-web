@@ -9,11 +9,10 @@ test("yt-dlp defaults mirror the backend when the section is absent", () => {
     for (const [field, value] of Object.entries(YTDLP_DEFAULTS)) {
       assert.equal(draft[field as keyof typeof YTDLP_DEFAULTS], value, field);
     }
-    assert.equal(draft.telegramAcceptExternalLinks, true);
   }
 });
 
-test("yt-dlp settings and external link acceptance round-trip through the shared draft", () => {
+test("yt-dlp settings round-trip through the shared draft", () => {
   for (const source of ["# keep\npreview: { enabled: true }\n", "{}\n", "ytdlp:\n", "ytdlp: { enabled: false }\n"]) {
     const before = parseConfig(source).draft;
     const draft = {
@@ -25,15 +24,12 @@ test("yt-dlp settings and external link acceptance round-trip through the shared
       ytdlpMaxDurationSeconds: 3600,
       ytdlpConcurrency: 3,
       ytdlpUseSourceThumbnail: false,
-      telegramAcceptExternalLinks: false,
     };
     const output = applyVisualFields(source, draft, changedVisualFields(before, draft));
     assert.deepEqual(parseConfig(output).draft, draft);
     const document = configDocument(output);
     assert.equal(document.getIn(["ytdlp", "max_duration"]), 3600);
     assert.equal(document.getIn(["ytdlp", "max_height"]), 0);
-    assert.equal(document.getIn(["telegram", "accept_external_links"]), false);
-    assert.equal(document.hasIn(["ytdlp", "accept_external_links"]), false);
     if (source.startsWith("# keep")) assert.ok(output.startsWith("# keep\npreview: { enabled: true }\n"));
   }
 });
@@ -82,5 +78,4 @@ test("yt-dlp YAML rejects mismatched types, fractional integers, and out-of-rang
   ]) {
     assert.throws(() => parseConfig(source), /ytdlp/);
   }
-  assert.throws(() => parseConfig("telegram: { accept_external_links: 'yes' }"), /telegram/);
 });

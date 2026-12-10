@@ -18,7 +18,6 @@ export const TELEGRAM_DEFAULTS = {
   telegramUploadDriveId: "",
   telegramUploadDirectory: "Telegram",
   telegramUploadProxy: "",
-  telegramAcceptExternalLinks: true,
 };
 
 export type TelegramDraft = typeof TELEGRAM_DEFAULTS;
@@ -40,7 +39,6 @@ export const TELEGRAM_YAML_KEYS: Record<TelegramField, string> = {
   telegramUploadDriveId: "upload_drive_id",
   telegramUploadDirectory: "upload_directory",
   telegramUploadProxy: "upload_proxy",
-  telegramAcceptExternalLinks: "accept_external_links",
 };
 export const TELEGRAM_FIELDS = Object.keys(
   TELEGRAM_YAML_KEYS,
