@@ -340,7 +340,7 @@ test("admin video management separates source navigation from the modal advanced
   assert.doesNotMatch(adminCss, /admin-videos-filter__select/);
   assert.match(adminCss, /\.admin-video-advanced-toggle\s*\{/);
   assert.match(currentFilter, /width\s*:\s*100%/);
-  assert.match(videoGrid, /grid-template-columns\s*:\s*repeat\(auto-fill,\s*minmax\(min\(100%,\s*340px\),\s*1fr\)\)/);
+  assert.match(videoGrid, /grid-template-columns\s*:\s*minmax\(0,\s*1fr\)/);
   assert.match(currentActions, /grid-column\s*:\s*2/);
   assert.match(currentActions, /justify-self\s*:\s*start/);
   assert.match(currentActions, /display\s*:\s*inline-flex/);
@@ -572,8 +572,12 @@ test("desktop current video list uses a CPA-style responsive card grid", () => {
   assert.doesNotMatch(videosPageSource, /<th>标题<\/th>|<th>作者<\/th>|<th>时长<\/th>|<th>预览视频<\/th>/);
   assert.doesNotMatch(videosPageSource, /data-label="预览视频"[\s\S]*?<PreviewStatus/);
   assert.match(grid, /display\s*:\s*grid/);
-  assert.match(grid, /grid-template-columns\s*:\s*repeat\(auto-fill,\s*minmax\(min\(100%,\s*340px\),\s*1fr\)\)/);
+  assert.match(grid, /grid-template-columns\s*:\s*minmax\(0,\s*1fr\)/);
   assert.match(grid, /gap\s*:\s*16px/);
+  assert.match(
+    adminCss,
+    /@container admin-video-grid \(min-width:\s*696px\)[\s\S]*?repeat\(2,\s*minmax\(0,\s*1fr\)\)[\s\S]*?@container admin-video-grid \(min-width:\s*1052px\)[\s\S]*?repeat\(3,\s*minmax\(0,\s*1fr\)\)[\s\S]*?@container admin-video-grid \(min-width:\s*1408px\)[\s\S]*?repeat\(4,\s*minmax\(0,\s*1fr\)\)[\s\S]*?@container admin-video-grid \(min-width:\s*2120px\)[\s\S]*?repeat\(6,\s*minmax\(0,\s*1fr\)\)/
+  );
   assert.match(card, /display\s*:\s*flex/);
   assert.match(card, /flex-direction\s*:\s*column/);
   assert.match(card, /padding\s*:\s*16px/);

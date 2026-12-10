@@ -23,7 +23,7 @@ test("admin empty visual places the requested image above its text", () => {
 });
 
 test("normal videos keep responsive capacities while blacklist pages contain twenty items", () => {
-  assert.match(videosPageSource, /const DESKTOP_CURRENT_VIDEOS_PAGE_SIZE = 16;/);
+  assert.match(videosPageSource, /const DESKTOP_CURRENT_VIDEOS_PAGE_SIZE = 24;/);
   assert.match(videosPageSource, /const MOBILE_CURRENT_VIDEOS_PAGE_SIZE = 10;/);
   assert.match(videosPageSource, /const DESKTOP_BLACKLIST_PAGE_SIZE = 20;/);
   assert.match(videosPageSource, /const MOBILE_BLACKLIST_PAGE_SIZE = 20;/);
@@ -46,6 +46,44 @@ test("normal videos keep responsive capacities while blacklist pages contain twe
     /const activeListQueryKey = JSON\.stringify\(\[\s*page,\s*pageSize,\s*searchKeyword,\s*sourceDriveId,\s*sourceCrawlerId,\s*sourceKind,\s*appliedFilters,?\s*\]\);/
   );
   assert.match(videosPageSource, /api\.listVideos\(\{[\s\S]*?page,[\s\S]*?size: pageSize,[\s\S]*?keyword: searchKeyword,[\s\S]*?driveId: sourceDriveId,[\s\S]*?crawlerId: sourceCrawlerId,[\s\S]*?\.\.\.appliedFilters/);
+});
+
+test("every video card grid column step divides the desktop page size into full rows", () => {
+  const desktopSizeMatch = videosPageSource.match(/const DESKTOP_CURRENT_VIDEOS_PAGE_SIZE = (\d+);/);
+  assert.ok(desktopSizeMatch, "Expected DESKTOP_CURRENT_VIDEOS_PAGE_SIZE constant");
+  const desktopPageSize = Number(desktopSizeMatch[1]);
+
+  assert.match(
+    adminCss,
+    /\.admin-videos-current \.admin-videos-results,\s*\.admin-video-card-grid-shell\s*\{[^}]*container:\s*admin-video-grid \/ inline-size;/s
+  );
+  assert.match(
+    videosPageSource,
+    /function VideoCardGridLoadingState\(\)[\s\S]*?className="admin-video-card-grid-shell"[\s\S]*?className="admin-video-card-grid admin-video-card-grid--skeleton/
+  );
+
+  const steps = Array.from(
+    adminCss.matchAll(
+      /@container admin-video-grid \(min-width:\s*(\d+)px\)\s*\{\s*\.admin-video-card-grid\s*\{\s*grid-template-columns:\s*repeat\((\d+),\s*minmax\(0,\s*1fr\)\);\s*\}\s*\}/g
+    ),
+    (match) => ({ minWidth: Number(match[1]), columns: Number(match[2]) })
+  );
+
+  assert.deepEqual(
+    steps.map((step) => step.columns),
+    [2, 3, 4, 6]
+  );
+  for (const step of steps) {
+    assert.equal(
+      desktopPageSize % step.columns,
+      0,
+      `desktop page size ${desktopPageSize} must divide evenly into ${step.columns} columns`
+    );
+    assert.ok(
+      step.minWidth > 640,
+      `multi-column breakpoint ${step.minWidth}px must stay above COMPACT_MOBILE_QUERY (640px)`
+    );
+  }
 });
 
 test("normal videos keep source navigation separate from composable advanced filters", () => {
@@ -303,7 +341,7 @@ test("current videos keep their skeleton while blacklist initial loading stays i
     Array.from(videosPageSource.matchAll(/const showInitialLoading = \(displayedPage === null \|\| (?:listItems|list)\.length === 0\) && !loadError && listQueryPending;/g)).length,
     2
   );
-  assert.match(videosPageSource, /const CURRENT_VIDEO_SKELETON_CARD_COUNT = 6;/);
+  assert.match(videosPageSource, /const CURRENT_VIDEO_SKELETON_CARD_COUNT = 12;/);
   assert.match(
     videosPageSource,
     /function VideoCardGridLoadingState\(\)[\s\S]*?className="admin-video-card-grid admin-video-card-grid--skeleton admin-skeleton-deferred"[\s\S]*?role="status"[\s\S]*?aria-busy="true"[\s\S]*?Array\.from\(\{ length: CURRENT_VIDEO_SKELETON_CARD_COUNT \}[\s\S]*?<Skeleton[\s\S]*?className="admin-video-card-skeleton"/

@@ -3126,6 +3126,13 @@ body.admin-mobile-nav-open {
   min-width: 0;
 }
 
+.admin-videos-current .admin-videos-results,
+.admin-video-card-grid-shell {
+  container: admin-video-grid / inline-size;
+  width: 100%;
+  min-width: 0;
+}
+
 .admin-videos-results__content {
   transition: opacity var(--transition-fast);
 }
@@ -3136,12 +3143,39 @@ body.admin-mobile-nav-open {
   user-select: none;
 }
 
+/* Column counts (1/2/3/4/6) all divide DESKTOP_CURRENT_VIDEOS_PAGE_SIZE (24),
+ * keeping non-final pages in full rows across resizes without refetching.
+ * Each breakpoint keeps card width >= 340px with the 16px column gap. */
 .admin-video-card-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   gap: 16px;
   min-width: 0;
+}
+
+@container admin-video-grid (min-width: 696px) {
+  .admin-video-card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container admin-video-grid (min-width: 1052px) {
+  .admin-video-card-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container admin-video-grid (min-width: 1408px) {
+  .admin-video-card-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@container admin-video-grid (min-width: 2120px) {
+  .admin-video-card-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 
 .admin-video-card-grid--skeleton {

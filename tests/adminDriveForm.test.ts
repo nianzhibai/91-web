@@ -597,7 +597,10 @@ test("crawler management is a separate admin section", () => {
     adminCss,
     /\.admin-crawler-detail__grid\s*\{[^}]*grid-template-columns\s*:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\);[^}]*grid-auto-rows\s*:\s*1fr;[^}]*align-items\s*:\s*stretch/s
   );
-  assert.doesNotMatch(adminCss, /grid-template-columns\s*:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/);
+  assert.doesNotMatch(
+    adminCss,
+    /\.admin-crawler-detail__grid\s*\{[^}]*grid-template-columns\s*:\s*repeat\(6,\s*minmax\(0,\s*1fr\)\)/s
+  );
   assert.doesNotMatch(adminCss, /\.admin-crawler-detail__grid \.admin-gen-col\s*\{[^}]*grid-column\s*:\s*span 2/s);
   assert.doesNotMatch(adminCss, /min-height\s*:\s*148px/);
   assert.doesNotMatch(adminCss, /\.admin-crawler-detail__grid \.admin-gen-col:nth-child\(1\)/);

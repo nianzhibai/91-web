@@ -82,11 +82,11 @@ import {
   TELEGRAM_LOCAL_SOURCE_LABEL,
 } from "./videoSourceNames";
 
-const DESKTOP_CURRENT_VIDEOS_PAGE_SIZE = 16;
+const DESKTOP_CURRENT_VIDEOS_PAGE_SIZE = 24;
 const MOBILE_CURRENT_VIDEOS_PAGE_SIZE = 10;
 const DESKTOP_BLACKLIST_PAGE_SIZE = 20;
 const MOBILE_BLACKLIST_PAGE_SIZE = 20;
-const CURRENT_VIDEO_SKELETON_CARD_COUNT = 6;
+const CURRENT_VIDEO_SKELETON_CARD_COUNT = 12;
 const REGEN_PREVIEW_STATUS = "generating";
 const REGEN_PREVIEW_POLL_INTERVAL_MS = 2000;
 const REGEN_PREVIEW_TRACK_TIMEOUT_MS = 30 * 60 * 1000;
@@ -1810,21 +1810,23 @@ function ErrorState({ message, onRetry }: { message: string; onRetry: () => void
 
 function VideoCardGridLoadingState() {
   return (
-    <div
-      className="admin-video-card-grid admin-video-card-grid--skeleton admin-skeleton-deferred"
-      role="status"
-      aria-label="视频加载中"
-      aria-busy="true"
-    >
-      {Array.from({ length: CURRENT_VIDEO_SKELETON_CARD_COUNT }, (_, index) => (
-        <Skeleton
-          key={index}
-          className="admin-video-card-skeleton"
-          height={180}
-          radius={3}
-          index={index}
-        />
-      ))}
+    <div className="admin-video-card-grid-shell">
+      <div
+        className="admin-video-card-grid admin-video-card-grid--skeleton admin-skeleton-deferred"
+        role="status"
+        aria-label="视频加载中"
+        aria-busy="true"
+      >
+        {Array.from({ length: CURRENT_VIDEO_SKELETON_CARD_COUNT }, (_, index) => (
+          <Skeleton
+            key={index}
+            className="admin-video-card-skeleton"
+            height={180}
+            radius={3}
+            index={index}
+          />
+        ))}
+      </div>
     </div>
   );
 }
