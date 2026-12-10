@@ -486,8 +486,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 30px;
-  padding: 0 var(--space-3);
+  height: 28px;
+  /* A snug hover pill around the content; the right margin makes up the
+   * rest of `.vd-actions__btn`'s side padding so the label still lines up
+   * with the delete action stacked above it. */
+  padding: 0 var(--space-2);
+  margin-right: calc(var(--space-4) - var(--space-2));
   border-radius: var(--radius-pill);
   background: transparent;
   border: 1px solid transparent;
@@ -1220,6 +1224,13 @@
     padding: 0;
     justify-content: center;
     flex: 0 0 auto;
+  }
+
+  /* Delete is a filled circle flush with the edge here, so the edit label
+   * sits flush too (like the collection count below); its hover pill
+   * bleeds past the edge by its padding and border. */
+  .vd-info__tags-edit {
+    margin-right: calc(-1 * (var(--space-2) + 1px));
   }
 
   /* 推荐栏：横向紧凑列表。 */

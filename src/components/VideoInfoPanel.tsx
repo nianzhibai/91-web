@@ -166,7 +166,7 @@ export function VideoInfoPanel({
       <div className="vd-info__tags">
         <div className="vd-info__section-head">
           <span className="vd-info__section-title">
-            <Tag size={15} strokeWidth={2} aria-hidden="true" />
+            <Tag size={14} strokeWidth={2} aria-hidden="true" />
             标签
           </span>
           {onTagsChange && (
@@ -175,7 +175,7 @@ export function VideoInfoPanel({
               size="sm"
               className="vd-info__tags-edit"
               onClick={openTagEditor}
-              icon={<Pencil size={13} aria-hidden="true" />}
+              icon={<Pencil size={14} aria-hidden="true" />}
               label="编辑标签"
             >
               <span>编辑</span>
