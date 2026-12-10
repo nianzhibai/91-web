@@ -6,6 +6,7 @@ const videoGridSource = readFileSync(
   new URL("../src/components/VideoGrid.tsx", import.meta.url),
   "utf8"
 );
+const cardSource = readFileSync(new URL("../src/components/VideoCard.tsx", import.meta.url), "utf8");
 const videoCardCss = readFileSync(
   new URL("../src/styles/video-card.css", import.meta.url),
   "utf8"
@@ -61,4 +62,14 @@ test("video skeleton mirrors thumbnail, title, and metadata structure", () => {
   assert.match(skeleton, /--skeleton-shimmer-base\s*:\s*var\(--bg-skeleton\)/);
   assert.match(skeleton, /--skeleton-shimmer-highlight\s*:\s*var\(--bg-elevated\)/);
   assert.doesNotMatch(videoCardCss, /is-compact/);
+});
+
+test("video card titles show one line so each grid row's metadata lines up", () => {
+  const title = standaloneRuleBody(videoCardCss, ".video-title");
+  assert.match(title, /overflow:\s*hidden;\s*white-space:\s*nowrap;\s*text-overflow:\s*ellipsis;/);
+  assert.doesNotMatch(title, /line-clamp/);
+  // The skeleton keeps the card's height: its meta bar sits below one title line.
+  assert.match(standaloneRuleBody(videoCardCss, ".skeleton-card__title"), /margin-bottom:\s*calc\(1lh - 16px\);/);
+  // The full title stays available as the hover tooltip.
+  assert.match(cardSource, /<h3 className="video-title" title=\{video\.title\}>/);
 });
