@@ -1,6 +1,9 @@
 import { useEffect } from "react";
 import type { VideoItem } from "@/types";
+import { useResponsiveGridColumns } from "@/lib/responsive";
+import { useRouteActivity } from "@/lib/routeActivity";
 import { scheduleVideoDetailPagePreload } from "@/lib/videoDetailRoute";
+import { fullRowItemCount } from "@/lib/virtualGrid";
 import { VideoCard } from "./VideoCard";
 
 type Props = {
@@ -20,11 +23,15 @@ export function VideoGrid({
   highPriorityCount = 0,
   skeletonCount = 8,
 }: Props) {
+  const routeActive = useRouteActivity();
+  const columns = useResponsiveGridColumns(routeActive && Boolean(loading));
+
   useEffect(() => {
     scheduleVideoDetailPagePreload();
   }, []);
 
   if (loading) {
+    const visibleSkeletonCount = fullRowItemCount(skeletonCount, columns, true);
     return (
       <div
         className="video-grid-loading"
@@ -32,7 +39,7 @@ export function VideoGrid({
         role="status"
         aria-label="正在加载视频列表"
       >
-        {Array.from({ length: skeletonCount }).map((_, i) => (
+        {Array.from({ length: visibleSkeletonCount }).map((_, i) => (
           <div key={i} className="skeleton-card" aria-hidden="true">
             <span className="skeleton-card__thumb" />
             <div className="skeleton-card__body">

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Virtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import {
+  fullRowItemCount,
   matchingVirtualGridSnapshot,
   parseVirtualGridSnapshot,
   shouldLoadMore,
@@ -152,4 +153,19 @@ test("the load-more trigger comes from the render window and stops at the end", 
     false,
     "an exhausted list must stop triggering loads"
   );
+});
+
+test("a feed with more to load shows only whole rows", () => {
+  // Desktop batches of 20 hold back 2 on 3-column layouts; any non-multiple trims cleanly.
+  assert.equal(fullRowItemCount(12, 5, true), 10);
+  assert.equal(fullRowItemCount(12, 4, true), 12);
+  assert.equal(fullRowItemCount(20, 3, true), 18);
+  assert.equal(fullRowItemCount(24, 5, true), 20);
+});
+
+test("an exhausted or sub-row feed shows every item", () => {
+  assert.equal(fullRowItemCount(12, 5, false), 12);
+  assert.equal(fullRowItemCount(3, 5, true), 3);
+  assert.equal(fullRowItemCount(0, 5, true), 0);
+  assert.equal(fullRowItemCount(7, 0, true), 7, "invalid column counts fall back to one column");
 });

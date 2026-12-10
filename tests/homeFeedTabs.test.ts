@@ -78,7 +78,7 @@ test("switching tabs replaces the history entry and restarts at the top", () => 
 test("each home tab scrolls infinitely through its own feed source", () => {
   assert.match(
     homePageSource,
-    /feed === "latest"\s*\? homeLatestFeedSource\(batchSize\)\s*:\s*homeRecommendationFeedSource\(\)/
+    /feed === "latest"\s*\? homeLatestFeedSource\(batchSize\)\s*:\s*homeRecommendationFeedSource\(batchSize\)/
   );
   assert.match(
     homePageSource,

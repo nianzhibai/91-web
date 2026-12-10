@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  HOME_RECOMMENDATION_BATCH_SIZE,
   fetchInfiniteFeedRange,
   homeLatestFeedSource,
   homeRecommendationFeedSource,
@@ -231,22 +230,23 @@ test("a feed with another batch still requires a snapshot token", async (t) => {
 
 test("the random recommendation feed is a restorable shuffled snapshot", async (t) => {
   const requested = stubFetch(t, () =>
-    feedResponse({ total: 300, nextCursor: 48 })
+    feedResponse({ total: 300, nextCursor: 60 })
   );
-  const source = homeRecommendationFeedSource();
+  const source = homeRecommendationFeedSource(20);
 
   assert.equal(source.key, "home:recommend");
-  assert.equal(source.batchSize, HOME_RECOMMENDATION_BATCH_SIZE);
+  assert.equal(source.key, homeRecommendationFeedSource(14).key);
+  assert.equal(source.batchSize, 20);
   await source.fetchBatch(
-    { cursor: { feedToken: "snapshot-token", position: 36 }, size: 12 },
+    { cursor: { feedToken: "snapshot-token", position: 40 }, size: 20 },
     { signal: new AbortController().signal }
   );
 
   const query = new URLSearchParams(requested[0].path.split("?")[1]);
   assert.equal(query.get("kind"), "recommend");
   assert.equal(query.get("feedToken"), "snapshot-token");
-  assert.equal(query.get("cursor"), "36");
-  assert.equal(query.get("count"), "12");
+  assert.equal(query.get("cursor"), "40");
+  assert.equal(query.get("count"), "20");
   assert.doesNotMatch(requested[0].path, /\/api\/home/);
 });
 
@@ -300,10 +300,10 @@ test("aborting a discarded feed request reaches the actual fetch", async (t) => 
       });
     });
   });
-  const source = homeRecommendationFeedSource();
+  const source = homeRecommendationFeedSource(20);
   const controller = new AbortController();
   const request = source.fetchBatch(
-    { cursor: { feedToken: "", position: 0 }, size: 12 },
+    { cursor: { feedToken: "", position: 0 }, size: 20 },
     { signal: controller.signal }
   );
   controller.abort(new DOMException("discarded", "AbortError"));

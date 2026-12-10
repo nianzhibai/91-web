@@ -3,21 +3,18 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
   type Ref,
 } from "react";
 import { useWindowVirtualizer } from "@tanstack/react-virtual";
+import { useResponsiveGridColumns } from "@/lib/responsive";
 import {
-  SINGLE_COLUMN_GRID_QUERY,
-  TABLET_GRID_QUERY,
-  WIDE_GRID_QUERY,
-} from "@/lib/responsive";
-import {
+  fullRowItemCount,
   matchingVirtualGridSnapshot,
   shouldLoadMore,
-  virtualGridColumns,
   virtualRowCount,
   virtualRowRange,
   type VirtualGridHandle,
@@ -59,41 +56,8 @@ type Props = {
   snapshotRef?: Ref<VirtualGridHandle>;
 };
 
-function readResponsiveGridColumns(): number {
-  if (typeof window === "undefined") return 4;
-  return virtualGridColumns({
-    mobile: window.matchMedia(SINGLE_COLUMN_GRID_QUERY).matches,
-    tablet: window.matchMedia(TABLET_GRID_QUERY).matches,
-    wide: window.matchMedia(WIDE_GRID_QUERY).matches,
-  });
-}
-
-function useResponsiveGridColumns(active: boolean): number {
-  const [columns, setColumns] = useState(readResponsiveGridColumns);
-
-  useLayoutEffect(() => {
-    if (!active) return;
-    const mobile = window.matchMedia(SINGLE_COLUMN_GRID_QUERY);
-    const tablet = window.matchMedia(TABLET_GRID_QUERY);
-    const wide = window.matchMedia(WIDE_GRID_QUERY);
-    const update = () => setColumns(readResponsiveGridColumns());
-    mobile.addEventListener("change", update);
-    tablet.addEventListener("change", update);
-    wide.addEventListener("change", update);
-    // Catch viewport changes that happened while the listing was inactive.
-    update();
-    return () => {
-      mobile.removeEventListener("change", update);
-      tablet.removeEventListener("change", update);
-      wide.removeEventListener("change", update);
-    };
-  }, [active]);
-
-  return columns;
-}
-
 export function VirtualVideoGrid({
-  videos,
+  videos: loadedVideos,
   eagerCount = 0,
   highPriorityCount = 0,
   overscanRows = DEFAULT_OVERSCAN_ROWS,
@@ -109,6 +73,11 @@ export function VirtualVideoGrid({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const containerWidthRef = useRef(0);
   const columns = useResponsiveGridColumns(routeActive);
+  const visibleCount = fullRowItemCount(loadedVideos.length, columns, hasMore);
+  const videos = useMemo(
+    () => visibleCount === loadedVideos.length ? loadedVideos : loadedVideos.slice(0, visibleCount),
+    [loadedVideos, visibleCount]
+  );
   const restoredSnapshot = matchingVirtualGridSnapshot(initialSnapshot, {
     viewportWidth: typeof window === "undefined" ? 0 : window.innerWidth,
     columns,

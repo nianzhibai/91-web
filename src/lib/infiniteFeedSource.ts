@@ -119,13 +119,13 @@ export function listingFeedSource(query: ListingFeedQuery): InfiniteFeedSource {
   });
 }
 
-export const HOME_RECOMMENDATION_BATCH_SIZE = 12;
-
-export function homeRecommendationFeedSource(): InfiniteFeedSource {
+export function homeRecommendationFeedSource(
+  pageSize: number
+): InfiniteFeedSource {
   return snapshotFeedSource({
     key: "home:recommend",
     kind: "recommend",
-    batchSize: HOME_RECOMMENDATION_BATCH_SIZE,
+    batchSize: pageSize,
   });
 }
 

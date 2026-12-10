@@ -10,6 +10,10 @@ const virtualGridSource = readFileSync(
   new URL("../src/components/VirtualVideoGrid.tsx", import.meta.url),
   "utf8"
 );
+const responsiveSource = readFileSync(
+  new URL("../src/lib/responsive.ts", import.meta.url),
+  "utf8"
+);
 const infiniteFeedStatusSource = readFileSync(
   new URL("../src/components/InfiniteFeedStatus.tsx", import.meta.url),
   "utf8"
@@ -128,8 +132,8 @@ test("a retained listing disconnects its window virtualizer while inactive", () 
     /useWindowVirtualizer\(\{[\s\S]*?getScrollElement,[\s\S]*?directDomUpdates: true/
   );
   assert.match(
-    virtualGridSource,
-    /function useResponsiveGridColumns\(active: boolean\)[\s\S]*?if \(!active\) return/
+    responsiveSource,
+    /export function useResponsiveGridColumns\(active = true\)[\s\S]*?if \(!active\) return/
   );
   assert.match(
     virtualGridSource,
@@ -164,7 +168,7 @@ test("the scrollbar grows with loaded content and keeps only a fixed tail row", 
 test("layout measurement stays off the per-frame scroll path", () => {
   assert.match(virtualGridSource, /ref=\{virtualizer\.measureElement\}/);
   assert.match(virtualGridSource, /data-index=\{virtualRow\.index\}/);
-  assert.match(virtualGridSource, /useState\(readResponsiveGridColumns\)/);
+  assert.match(responsiveSource, /useState\(readResponsiveGridColumns\)/);
   assert.match(virtualGridSource, /const columns = useResponsiveGridColumns\(routeActive\)/);
   assert.match(virtualGridSource, /const nextMargin = rect\.top \+ window\.scrollY;/);
   assert.match(virtualGridSource, /new ResizeObserver\(\(\[entry\]\) =>/);

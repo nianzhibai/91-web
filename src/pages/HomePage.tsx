@@ -62,7 +62,7 @@ export default function HomePage() {
     () =>
       feed === "latest"
         ? homeLatestFeedSource(batchSize)
-        : homeRecommendationFeedSource(),
+        : homeRecommendationFeedSource(batchSize),
     [batchSize, feed]
   );
   const filterFeedSource = useMemo(

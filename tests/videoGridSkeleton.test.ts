@@ -1,6 +1,14 @@
+import { act, render } from "./helpers/dom";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { createElement } from "react";
+import { VideoGrid } from "../src/components/VideoGrid.tsx";
+import {
+  SINGLE_COLUMN_GRID_QUERY,
+  TABLET_GRID_QUERY,
+  WIDE_GRID_QUERY,
+} from "../src/lib/responsive.ts";
 
 const videoGridSource = readFileSync(
   new URL("../src/components/VideoGrid.tsx", import.meta.url),
@@ -72,4 +80,66 @@ test("video card titles show one line so each grid row's metadata lines up", () 
   assert.match(standaloneRuleBody(videoCardCss, ".skeleton-card__title"), /margin-bottom:\s*calc\(1lh - 16px\);/);
   // The full title stays available as the hover tooltip.
   assert.match(cardSource, /<h3 className="video-title" title=\{video\.title\}>/);
+});
+
+test("video skeleton grid aligns its cards to whole rows across breakpoints", (t) => {
+  const originalMatchMedia = window.matchMedia;
+  const activeQueries = new Set<string>();
+  const lists = new Map<string, MediaQueryList>();
+  window.matchMedia = ((query: string) => {
+    let list = lists.get(query);
+    if (!list) {
+      const target = new EventTarget();
+      list = Object.assign(target, {
+        media: query,
+        onchange: null,
+        addListener() {},
+        removeListener() {},
+      }) as MediaQueryList;
+      Object.defineProperty(list, "matches", {
+        get: () => activeQueries.has(query),
+      });
+      lists.set(query, list);
+    }
+    return list;
+  }) as typeof window.matchMedia;
+  t.after(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  const setMatches = (queries: string[]) => {
+    const changed = new Set([...activeQueries, ...queries]);
+    activeQueries.clear();
+    for (const query of queries) activeQueries.add(query);
+    act(() => {
+      for (const query of changed) {
+        lists.get(query)?.dispatchEvent(new Event("change"));
+      }
+    });
+  };
+
+  // Default desktop (4 columns): 20 fills 5 whole rows.
+  const view = render(
+    createElement(VideoGrid, { videos: [], loading: true, skeletonCount: 20 })
+  );
+  assert.equal(view.container.querySelectorAll(".skeleton-card").length, 20);
+
+  // Tablet (3 columns): 20 trims to 18 (6 whole rows).
+  setMatches([TABLET_GRID_QUERY]);
+  assert.equal(view.container.querySelectorAll(".skeleton-card").length, 18);
+
+  // Wide desktop (5 columns): 20 fills 4 whole rows; 12 trims to 10.
+  setMatches([WIDE_GRID_QUERY]);
+  assert.equal(view.container.querySelectorAll(".skeleton-card").length, 20);
+  view.rerender(
+    createElement(VideoGrid, { videos: [], loading: true, skeletonCount: 12 })
+  );
+  assert.equal(view.container.querySelectorAll(".skeleton-card").length, 10);
+
+  // Mobile (1 column): 14 stays 14.
+  setMatches([SINGLE_COLUMN_GRID_QUERY, TABLET_GRID_QUERY]);
+  view.rerender(
+    createElement(VideoGrid, { videos: [], loading: true, skeletonCount: 14 })
+  );
+  assert.equal(view.container.querySelectorAll(".skeleton-card").length, 14);
 });

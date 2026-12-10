@@ -78,6 +78,19 @@ export function virtualGridColumns(input: {
   return 4;
 }
 
+/**
+ * Items to show while a feed is still loading: only whole rows, so a partial
+ * row never sits above the loading tail. The held-back items appear with the
+ * next batch; once the feed is exhausted every item shows, and a feed shorter
+ * than one row shows as is.
+ */
+export function fullRowItemCount(itemCount: number, columns: number, hasMore: boolean): number {
+  const items = toCount(itemCount);
+  const perRow = Math.max(1, toCount(columns) || 1);
+  if (!hasMore || items < perRow) return items;
+  return items - (items % perRow);
+}
+
 /** 虚拟单元是"整行"，行数决定 virtualizer 的 count。 */
 export function virtualRowCount(itemCount: number, columns: number): number {
   const items = toCount(itemCount);
