@@ -18,6 +18,7 @@ import {
   Settings2,
   SlidersHorizontal,
 } from "lucide-react";
+import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import {
@@ -136,6 +137,13 @@ const SECTION_META: Array<{
   { id: "config-frontend", title: "前端配置", icon: Monitor },
   { id: "config-other", title: "其他配置", icon: Settings2 },
 ];
+
+const STATUS_BADGE_VARIANT = {
+  "is-busy": "neutral",
+  "is-error": "error",
+  "is-dirty": "warning",
+  "is-saved": "success",
+} as const satisfies Record<string, BadgeVariant>;
 
 type ConfigPageMetaProps = {
   statusClass: string;
@@ -865,11 +873,14 @@ export function SettingsPage() {
           role="status"
           aria-live="polite"
         >
-          <span className={`admin-config-actions__status ${statusClass}`}>{statusText}</span>
+          <Badge
+            className="admin-config-actions__status"
+            variant={STATUS_BADGE_VARIANT[statusClass]}
+            label={statusText}
+          />
           <IconButton
             variant="ghost"
             size="sm"
-            className="admin-config-actions__button"
             onClick={resetDraft}
             isDisabled={
               controlsDisabled ||
@@ -883,7 +894,6 @@ export function SettingsPage() {
             type="submit"
             variant={dirty ? "primary" : "ghost"}
             size="sm"
-            className="admin-config-actions__button"
             isLoading={preparing || saving}
             isDisabled={
               controlsDisabled ||

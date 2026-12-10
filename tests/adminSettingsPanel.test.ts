@@ -356,10 +356,13 @@ test("configuration panel follows the CLIProxy configuration workspace UI", () =
   assert.match(adminCss, /\.admin-config-diff-hunk__header/);
   assert.match(adminCss, /\.admin-config-diff-line\.is-addition/);
   assert.match(adminCss, /\.admin-config-diff-line\.is-deletion/);
+  // The save bar shares the floating bulk toolbar surface instead of its own styling.
   assert.match(
     adminCss,
-    /\.admin-config-actions\s*\{[^}]*position:\s*fixed[^}]*width:\s*fit-content/s
+    /\.admin-tags-bulk-toolbar,\s*\.admin-config-actions\s*\{[^}]*position:\s*fixed[^}]*width:\s*max-content[^}]*backdrop-filter:\s*blur\(14px\)/s
   );
+  assert.doesNotMatch(adminCss, /\.admin-config-actions__(?:status\.is-|button|dirty-dot)/);
+  assert.match(pageSource, /<Badge\s+className="admin-config-actions__status"\s+variant=\{STATUS_BADGE_VARIANT\[statusClass\]\}/);
   assert.match(
     adminCss,
     /@media \(max-width: 768px\)[\s\S]*?\.admin-config-row\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/s
