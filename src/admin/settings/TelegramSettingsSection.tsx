@@ -7,7 +7,7 @@ import { Selector } from "@astryxdesign/core/Selector";
 import { Switch } from "@astryxdesign/core/Switch";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { TelegramIcon } from "@/components/icons/TelegramIcon";
-import { SettingsSection } from "./SettingsSection";
+import { SettingsRow, SettingsSection } from "./SettingsSection";
 import type { SettingsDraft, VisualField } from "./configYaml";
 import {
   MAX_YTDLP_CONCURRENCY,
@@ -121,17 +121,18 @@ export function TelegramSettingsSection({
         description="管理机器人连接与视频接收"
       >
         <fieldset disabled={fieldDisabled}>
-          <div className="tg-enable-row">
-            <div>
-              <span id="telegram-enabled-label">启用 Telegram</span>
-            </div>
-            <Switch
-              label="启用 Telegram"
-              isLabelHidden
-              value={draft.telegramEnabled}
-              isDisabled={fieldDisabled}
-              onChange={(next) => onChange("telegramEnabled", next)}
-            />
+          <div className="tg-switch-rows tg-enable-row">
+            <SettingsRow label="启用 Telegram" layout="inline">
+              <div className="admin-config-control admin-config-control--switch">
+                <Switch
+                  label="启用 Telegram"
+                  isLabelHidden
+                  value={draft.telegramEnabled}
+                  isDisabled={fieldDisabled}
+                  onChange={(next) => onChange("telegramEnabled", next)}
+                />
+              </div>
+            </SettingsRow>
           </div>
           <section
             className="tg-setting-group"
@@ -280,26 +281,28 @@ export function TelegramSettingsSection({
           >
             <h3 id="tg-ytdlp-title">外链解析</h3>
             <div className="tg-switch-rows">
-              <div className="tg-switch-row">
-                <span>启用 yt-dlp</span>
-                <Switch
-                  label="启用 yt-dlp"
-                  isLabelHidden
-                  value={draft.ytdlpEnabled}
-                  isDisabled={fieldDisabled}
-                  onChange={(next) => onChange("ytdlpEnabled", next)}
-                />
-              </div>
-              <div className="tg-switch-row">
-                <span>使用原站封面</span>
-                <Switch
-                  label="使用原站封面"
-                  isLabelHidden
-                  value={draft.ytdlpUseSourceThumbnail}
-                  isDisabled={fieldDisabled}
-                  onChange={(next) => onChange("ytdlpUseSourceThumbnail", next)}
-                />
-              </div>
+              <SettingsRow label="启用 yt-dlp" layout="inline">
+                <div className="admin-config-control admin-config-control--switch">
+                  <Switch
+                    label="启用 yt-dlp"
+                    isLabelHidden
+                    value={draft.ytdlpEnabled}
+                    isDisabled={fieldDisabled}
+                    onChange={(next) => onChange("ytdlpEnabled", next)}
+                  />
+                </div>
+              </SettingsRow>
+              <SettingsRow label="使用原站封面" layout="inline">
+                <div className="admin-config-control admin-config-control--switch">
+                  <Switch
+                    label="使用原站封面"
+                    isLabelHidden
+                    value={draft.ytdlpUseSourceThumbnail}
+                    isDisabled={fieldDisabled}
+                    onChange={(next) => onChange("ytdlpUseSourceThumbnail", next)}
+                  />
+                </div>
+              </SettingsRow>
             </div>
             <div className="tg-fields tg-fields--thirds">
               <Selector

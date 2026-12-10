@@ -14,8 +14,7 @@
   align-content: start;
   gap: 20px;
 }
-.tg-heading,
-.tg-enable-row {
+.tg-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -99,10 +98,6 @@
 .tg-enable-row {
   padding-bottom: 20px;
 }
-
-.tg-enable-row .tg-note {
-  margin-top: 4px;
-}
 .tg-setting-group {
   border-top: 1px solid var(--border-subtle);
   padding-top: 20px;
@@ -110,20 +105,15 @@
 .tg-setting-group + .tg-setting-group {
   margin-top: 24px;
 }
+/* Switches reuse the shared `SettingsRow` cards, on the same columns as the
+ * fields below them. */
 .tg-switch-rows {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px 20px;
-  margin-top: 16px;
+  gap: 16px 20px;
 }
-.tg-switch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  color: var(--text-default);
-  font-size: 13px;
+.tg-setting-group .tg-switch-rows {
+  margin-top: 16px;
 }
 .tg-fields {
   display: grid;
