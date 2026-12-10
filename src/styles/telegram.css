@@ -8,6 +8,7 @@
 }
 .admin-page.telegram-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   /* This workspace follows its content, even inside the full-height route cache. */
   flex: 0 0 auto;
   align-content: start;
@@ -53,8 +54,10 @@
 }
 .tg-overview {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   align-items: stretch;
+  min-width: 0;
 }
 .tg-panel {
   background: var(--bg-surface);
@@ -233,6 +236,7 @@
 }
 .tg-connection-metrics {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   margin: 0;
 }
@@ -240,6 +244,7 @@
   display: flex;
   justify-content: space-between;
   gap: 16px;
+  min-width: 0;
   padding-bottom: 10px;
   border-bottom: 1px solid var(--border-subtle);
 }
@@ -249,9 +254,11 @@
 }
 .tg-connection-metrics dt {
   flex-shrink: 0;
+  white-space: nowrap;
 }
 .tg-connection-metrics dd {
   margin: 0;
+  min-width: 0;
   color: var(--text-default);
   text-align: right;
   overflow-wrap: anywhere;
@@ -404,7 +411,7 @@
   }
   .tg-fields,
   .tg-switch-rows {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
   .tg-field--single-line {

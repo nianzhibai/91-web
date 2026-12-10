@@ -20,6 +20,23 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
+export function formatJSRuntime(runtime?: string, version?: string): string {
+  const name = runtime?.trim() ?? "";
+  if (!name) return "—";
+
+  const firstLine = version?.trim().split(/\r?\n/, 1)[0]?.trim() ?? "";
+  if (!firstLine) return name;
+
+  const escapedName = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // Runtimes like Deno/QuickJS echo their own name and target triple in `--version`.
+  const normalized = firstLine
+    .replace(new RegExp(`^${escapedName}(?:\\s+version)?(?:\\s+|$)`, "i"), "")
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .trim();
+
+  return normalized ? `${name} ${normalized}` : name;
+}
+
 export function YTDLPPanel() {
   const active = useAdminRouteActive();
   const { show } = useToast();
@@ -173,9 +190,7 @@ export function YTDLPPanel() {
         <div>
           <dt>JS 运行时</dt>
           <dd title={status?.jsRuntimePath}>
-            {status?.jsRuntime
-              ? [status.jsRuntime, status.jsRuntimeVersion].filter(Boolean).join(" ")
-              : "—"}
+            {formatJSRuntime(status?.jsRuntime, status?.jsRuntimeVersion)}
           </dd>
         </div>
         <div>

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createElement } from "react";
 import { MemoryRouter } from "react-router";
@@ -10,7 +11,7 @@ window.scrollTo = () => {};
 window.Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
 window.Range.prototype.getBoundingClientRect = () => new window.DOMRect();
 
-const { YTDLPPanel } = await import("../src/admin/telegram/YTDLPPanel");
+const { YTDLPPanel, formatJSRuntime } = await import("../src/admin/telegram/YTDLPPanel");
 const { SettingsPage } = await import("../src/admin/SettingsPage");
 
 function ytdlpStatus(overrides: Record<string, unknown> = {}) {
@@ -391,4 +392,63 @@ test("yt-dlp limit fields clamp out-of-range entries to the backend bounds", asy
   assert.ok(diff.includes("max_duration: 86400"));
   assert.ok(diff.includes(`max_file_size_bytes: ${16 * 1024 ** 3}`));
   assert.ok(diff.includes("max_playlist_items: 50"));
+});
+
+test("YTDLPPanel deduplicates verbose JS runtime versions and drops build triples", async (t) => {
+  assert.equal(
+    formatJSRuntime("deno", "deno 2.9.9 (stable, release, x86_64-unknown-linux-gnu)"),
+    "deno 2.9.9",
+  );
+  assert.equal(formatJSRuntime("deno", "2.3.0"), "deno 2.3.0");
+  assert.equal(formatJSRuntime("deno", "deno"), "deno");
+  assert.equal(formatJSRuntime("node", "v22.14.0"), "node v22.14.0");
+  assert.equal(formatJSRuntime("quickjs", "QuickJS version 2025-04-26"), "quickjs 2025-04-26");
+  assert.equal(
+    formatJSRuntime("deno", "deno 2.9.9 (stable, release, x86_64-unknown-linux-gnu)\nv8 14.5"),
+    "deno 2.9.9",
+  );
+  assert.equal(formatJSRuntime("deno", ""), "deno");
+  assert.equal(formatJSRuntime("", "2.9.9"), "—");
+
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    if (String(input).endsWith("/ytdlp/status")) {
+      return Response.json(
+        ytdlpStatus({
+          jsRuntime: "deno",
+          jsRuntimePath: "/usr/local/bin/deno",
+          jsRuntimeVersion: "deno 2.9.9 (stable, release, x86_64-unknown-linux-gnu)",
+        }),
+      );
+    }
+    throw new Error(`Unexpected fetch: ${input}`);
+  });
+
+  const view = await mountYTDLPPanel();
+  const runtimeLabel = view.getByText("JS 运行时");
+  const runtimeValue = runtimeLabel.parentElement?.querySelector("dd");
+  assert.equal(runtimeValue?.textContent, "deno 2.9.9");
+  assert.equal(runtimeValue?.getAttribute("title"), "/usr/local/bin/deno");
+});
+
+test("telegram metrics grid constrains rows so long yt-dlp values ellipsize inside the panel", () => {
+  const telegramCss = readFileSync(new URL("../src/styles/telegram.css", import.meta.url), "utf8");
+  const ruleBody = (selector: string) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const matches = Array.from(
+      telegramCss.matchAll(new RegExp(`(?:^|\\n)${escaped}\\s*\\{([^}]*)\\}`, "g")),
+    );
+    assert.ok(matches.length > 0, `Expected CSS rule for ${selector}`);
+    return matches.map((match) => match[1]).join("\n");
+  };
+
+  assert.match(ruleBody(".tg-overview"), /grid-template-columns\s*:\s*minmax\(0,\s*1fr\)/);
+  assert.match(ruleBody(".tg-overview"), /min-width\s*:\s*0/);
+  assert.match(ruleBody(".tg-connection-metrics"), /grid-template-columns\s*:\s*minmax\(0,\s*1fr\)/);
+  assert.match(ruleBody(".tg-connection-metrics > div"), /min-width\s*:\s*0/);
+  assert.match(ruleBody(".tg-connection-metrics dt"), /white-space\s*:\s*nowrap/);
+  assert.match(ruleBody(".tg-connection-metrics dd"), /min-width\s*:\s*0/);
+  assert.match(
+    telegramCss,
+    /\.admin-page\.telegram-page\s*\{[^}]*display\s*:\s*grid;[^}]*grid-template-columns\s*:\s*minmax\(0,\s*1fr\)/s,
+  );
 });
