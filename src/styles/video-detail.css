@@ -137,6 +137,10 @@
 /* ---------- Header (meta + title) ---------- */
 .vd-header {
   --vd-meta-chip-height: 26px;
+  /* Loading bars: on desktop the title bar matches the title's text (1em,
+   * resolved on the title) and the meta bar is 2px thinner. */
+  --vd-skeleton-title-height: 1em;
+  --vd-skeleton-meta-height: 16px;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -874,18 +878,18 @@
 /* Title: a bold full-width bar as tall as the title's text, centred in its line box. */
 .vd-skeleton__title {
   width: 100%;
-  height: 1em;
-  margin-block: calc((1lh - 1em) / 2);
+  height: var(--vd-skeleton-title-height);
+  margin-block: calc((1lh - var(--vd-skeleton-title-height)) / 2);
   border-radius: 4px;
 }
 
 .vd-skeleton__text {
-  height: 14px;
+  height: var(--vd-skeleton-meta-height);
 }
 
 .vd-skeleton__meta {
   width: min(60%, 300px);
-  margin-block: calc((var(--vd-meta-chip-height) - 14px) / 2);
+  margin-block: calc((var(--vd-meta-chip-height) - var(--vd-skeleton-meta-height)) / 2);
 }
 
 .vd-skeleton__actions {
@@ -1092,6 +1096,8 @@
 
   .vd-header {
     --vd-meta-chip-height: 22px;
+    /* Both loading bars at 16px on tablets and phones. */
+    --vd-skeleton-title-height: 16px;
   }
 
   .vd-header__title {

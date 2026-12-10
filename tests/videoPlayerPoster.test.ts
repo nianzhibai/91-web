@@ -298,10 +298,10 @@ test("detail loading skeleton sketches the metadata as one short bar", () => {
     detailLoadingSource,
     /vd-skeleton__title" \/>\s*<span className="vd-skeleton__bone vd-skeleton__text vd-skeleton__meta" \/>/
   );
-  assert.match(detailCss, /\.vd-skeleton__text\s*\{[^}]*height:\s*14px;/s);
+  assert.match(detailCss, /\.vd-skeleton__text\s*\{[^}]*height:\s*var\(--vd-skeleton-meta-height\);/s);
   assert.match(
     detailCss,
-    /\.vd-skeleton__meta\s*\{[^}]*width:\s*min\(60%, 300px\);[^}]*margin-block:\s*calc\(\(var\(--vd-meta-chip-height\) - 14px\) \/ 2\);/s
+    /\.vd-skeleton__meta\s*\{[^}]*width:\s*min\(60%, 300px\);[^}]*margin-block:\s*calc\(\(var\(--vd-meta-chip-height\) - var\(--vd-skeleton-meta-height\)\) \/ 2\);/s
   );
   // Text bars use the listing skeleton's small radius, not pill ends.
   assert.match(
@@ -327,8 +327,9 @@ test("detail loading title bar is a full-width bold bar on the shared responsive
   assert.equal(titleRules.length, 1);
   // As tall as the title's text, centred in its line box, with a small radius.
   assert.match(titleRules[0][1], /width:\s*100%;/);
-  assert.match(titleRules[0][1], /height:\s*1em;/);
-  assert.match(titleRules[0][1], /margin-block:\s*calc\(\(1lh - 1em\) \/ 2\);/);
+  assert.match(titleRules[0][1], /height:\s*var\(--vd-skeleton-title-height\);/);
+  assert.match(titleRules[0][1], /margin-block:\s*calc\(\(1lh - var\(--vd-skeleton-title-height\)\) \/ 2\);/);
+  assert.match(detailCss, /\.vd-header\s*\{[^}]*--vd-skeleton-title-height:\s*1em;/s);
   assert.match(titleRules[0][1], /border-radius:\s*4px;/);
   assert.match(detailLoadingSource, /className="vd-header__title vd-skeleton__bone vd-skeleton__title"/);
 });
