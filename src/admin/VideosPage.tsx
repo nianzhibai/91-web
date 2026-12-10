@@ -9,6 +9,8 @@ import {
 import { useSearchParams } from "react-router";
 import {
   Ban,
+  ChevronLeft,
+  ChevronRight,
   Edit,
   GitCompareArrows,
   GitMerge,
@@ -46,6 +48,7 @@ import {
 } from "./videoDeletion";
 import { useToast } from "@/components/ToastContext";
 import { COMPACT_MOBILE_QUERY, useMediaQuery } from "@/lib/responsive";
+import { useHorizontalScroller } from "@/lib/useHorizontalScroller";
 import { Modal } from "./Modal";
 import { ConfirmModal } from "./ConfirmModal";
 import { formatBytes } from "./storageFormat";
@@ -353,31 +356,64 @@ function VideoSourceNavigation({
     );
   }
 
+  const sourceScroller = useHorizontalScroller<HTMLDivElement>({
+    activeSelector: ".admin-video-source-tab.is-active",
+    revealKey: `${activeView}|${activeSourceKey}|${sourceItems.length}`,
+  });
+
   return (
     <div className="admin-video-source-nav">
-      <div className="admin-video-source-tabs" role="group" aria-label="视频来源筛选">
-        {sourceItems.map((source) => {
-          const selected = activeView === "current" && activeSourceKey === source.key;
-          return (
-            <ToggleButton
-              key={source.key}
-              size="sm"
-              isPressed={selected}
-              className={`admin-video-source-tab${selected ? " is-active" : ""}`}
-              icon={
-                <VideoSourceNavigationIcon
-                  drive={source.drive}
-                  crawler={source.crawler}
-                  upload={source.upload}
-                  telegram={source.telegram}
-                  all={source.all}
-                />
-              }
-              label={source.label}
-              onPressedChange={() => onSelectSource(source.key)}
-            />
-          );
-        })}
+      <div
+        className="admin-video-source-scroller"
+        data-overflow-start={sourceScroller.overflow.start ? "" : undefined}
+        data-overflow-end={sourceScroller.overflow.end ? "" : undefined}
+      >
+        {sourceScroller.overflow.start && (
+          <IconButton
+            variant="ghost"
+            size="sm"
+            tabIndex={-1}
+            className="admin-video-source-scroller__arrow is-start"
+            label="向左滚动来源"
+            icon={<ChevronLeft size={16} aria-hidden="true" />}
+            onClick={() => sourceScroller.scrollByPage(-1)}
+          />
+        )}
+        <div ref={sourceScroller.ref} className="admin-video-source-tabs" role="group" aria-label="视频来源筛选">
+          {sourceItems.map((source) => {
+            const selected = activeView === "current" && activeSourceKey === source.key;
+            return (
+              <ToggleButton
+                key={source.key}
+                size="sm"
+                isPressed={selected}
+                className={`admin-video-source-tab${selected ? " is-active" : ""}`}
+                icon={
+                  <VideoSourceNavigationIcon
+                    drive={source.drive}
+                    crawler={source.crawler}
+                    upload={source.upload}
+                    telegram={source.telegram}
+                    all={source.all}
+                  />
+                }
+                label={source.label}
+                onPressedChange={() => onSelectSource(source.key)}
+              />
+            );
+          })}
+        </div>
+        {sourceScroller.overflow.end && (
+          <IconButton
+            variant="ghost"
+            size="sm"
+            tabIndex={-1}
+            className="admin-video-source-scroller__arrow is-end"
+            label="向右滚动来源"
+            icon={<ChevronRight size={16} aria-hidden="true" />}
+            onClick={() => sourceScroller.scrollByPage(1)}
+          />
+        )}
       </div>
       <div className="admin-video-source-nav__views" role="group" aria-label="视频管理视图">
         <ToggleButton

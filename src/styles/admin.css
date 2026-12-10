@@ -3716,24 +3716,99 @@ body.admin-mobile-nav-open {
   background: transparent;
 }
 
-.admin-video-source-tabs {
+/* The pill track lives on the wrapper so edge masks on the scroller only hide tabs.
+ * An edge with hidden tabs fades out and carries an arrow drawn over the fading tabs,
+ * so the arrow takes no space of its own. */
+.admin-video-source-scroller {
+  --source-fade: 44px;
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 4px;
   justify-self: start;
   width: fit-content;
   max-width: 100%;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 3px;
-  border: 0;
   border-radius: var(--radius-pill);
   background: var(--bg-hover);
 }
 
+.admin-video-source-tabs {
+  --source-fade-start: 0px;
+  --source-fade-end: 0px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  /* Revealed or focused tabs settle clear of the edge fade. */
+  scroll-padding-inline: calc(var(--source-fade) + 8px);
+  scrollbar-width: none;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--radius-pill);
+}
+
 .admin-video-source-tabs::-webkit-scrollbar {
   display: none;
+}
+
+.admin-video-source-scroller[data-overflow-start] .admin-video-source-tabs {
+  --source-fade-start: var(--source-fade);
+}
+
+.admin-video-source-scroller[data-overflow-end] .admin-video-source-tabs {
+  --source-fade-end: var(--source-fade);
+}
+
+.admin-video-source-scroller:is([data-overflow-start], [data-overflow-end]) .admin-video-source-tabs {
+  /* The outer part stays clear so the arrow drawn there remains legible. */
+  -webkit-mask-image: linear-gradient(to right,
+    transparent calc(var(--source-fade-start) * 0.45), #000 var(--source-fade-start),
+    #000 calc(100% - var(--source-fade-end)), transparent calc(100% - var(--source-fade-end) * 0.45));
+  mask-image: linear-gradient(to right,
+    transparent calc(var(--source-fade-start) * 0.45), #000 var(--source-fade-start),
+    #000 calc(100% - var(--source-fade-end)), transparent calc(100% - var(--source-fade-end) * 0.45));
+}
+
+.admin-video-source-scroller__arrow {
+  position: absolute;
+  /* Center on the track: the button's own size token fixes its height, so edge insets drift. */
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  width: 28px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  transition: color var(--transition-fast);
+}
+
+.admin-video-source-scroller__arrow.is-start {
+  left: 3px;
+}
+
+.admin-video-source-scroller__arrow.is-end {
+  right: 3px;
+}
+
+/* The arrow stays a bare glyph over the tabs: no hover or press surface.
+ * Arrows only render on hover-capable pointers (see the touch rule below). */
+@media (hover: hover) and (pointer: fine) {
+  .admin-video-source-scroller__arrow:is(:hover, :active, :focus-visible) {
+    background: transparent;
+  }
+
+  .admin-video-source-scroller__arrow:hover {
+    color: var(--text-strong);
+  }
+}
+
+/* Touch users swipe the strip; the edge fade alone signals more content. */
+@media (hover: none) {
+  .admin-video-source-scroller__arrow {
+    display: none;
+  }
 }
 
 .admin-video-source-tab {
@@ -3744,7 +3819,7 @@ body.admin-mobile-nav-open {
   flex-shrink: 0;
   gap: 7px;
   height: 32px;
-  padding: 0 14px;
+  padding: 0 12px;
   border: none;
   border-radius: var(--radius-pill);
   background: transparent;

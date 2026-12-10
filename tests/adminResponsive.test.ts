@@ -664,7 +664,7 @@ test("desktop video management toolbar keeps its layout and reuses the home sear
   assert.match(sourceTabs, /overflow-x\s*:\s*auto/);
   assert.match(sourceTabs, /min-width\s*:\s*0/);
   assert.match(sourceTabs, /border-radius\s*:\s*var\(--radius-pill\)/);
-  assert.match(sourceTab, /padding\s*:\s*0\s+14px/);
+  assert.match(sourceTab, /padding\s*:\s*0\s+12px/);
   assert.match(ruleBody(adminCss, ".admin-video-source-tab.is-active"), /background\s*:\s*var\(--accent\)/);
   assert.match(blacklistEntry, /white-space\s*:\s*nowrap/);
 });
