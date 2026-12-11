@@ -54,7 +54,7 @@ test("app has standalone display metadata for iPhone home-screen launch", () => 
   assert.match(indexHtml, /<link rel="manifest" href="\/manifest\.webmanifest" \/>/);
   assert.match(
     indexHtml,
-    /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon-v4\.png" \/>/
+    /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon-v5\.png" \/>/
   );
   assert.match(indexHtml, /<meta name="apple-mobile-web-app-capable" content="yes" \/>/);
   assert.match(indexHtml, /<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" \/>/);

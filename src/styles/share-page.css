@@ -43,9 +43,9 @@
 }
 
 .share-page__brand img {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
 }
 
 .share-page__main {

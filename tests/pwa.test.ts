@@ -2,6 +2,7 @@ import "./helpers/dom";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
+import { inflateSync } from "node:zlib";
 import { initializePwaEnvironment } from "../src/lib/pwa";
 import { bindVideoMediaSession } from "../src/lib/mediaSession";
 import { bindPlaybackWakeLock } from "../src/lib/wakeLock";
@@ -50,6 +51,56 @@ test("manifest declares stable id, theme colors, shortcuts and existing relative
       assert.ok(existsSync(new URL(`../public/${icon.src}`, import.meta.url)));
     }
   }
+});
+
+function inspectPngCorner(url: URL): { colorType: number; pixel: number[] } {
+  const data = readFileSync(url);
+  const idatChunks: Buffer[] = [];
+  let colorType = -1;
+  let offset = 8;
+  while (offset < data.length) {
+    const length = data.readUInt32BE(offset);
+    const type = data.toString("ascii", offset + 4, offset + 8);
+    const payload = data.subarray(offset + 8, offset + 8 + length);
+    if (type === "IHDR") colorType = payload[9];
+    if (type === "IDAT") idatChunks.push(payload);
+    offset += 12 + length;
+  }
+  const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : 0;
+  assert.ok(bpp > 0, `unexpected PNG colorType ${colorType} in ${url.pathname}`);
+  const inflated = inflateSync(Buffer.concat(idatChunks));
+  // At (0, 0), left/up/up-left neighbors are 0 under every PNG scanline filter.
+  return { colorType, pixel: Array.from(inflated.subarray(1, 1 + bpp)) };
+}
+
+test("standard/brand icons use transparent RGBA while maskable and touch icons match manifest background", () => {
+  const expectedBg = [
+    Number.parseInt(manifest.background_color.slice(1, 3), 16),
+    Number.parseInt(manifest.background_color.slice(3, 5), 16),
+    Number.parseInt(manifest.background_color.slice(5, 7), 16),
+  ];
+
+  for (const icon of manifest.icons.filter((entry) => entry.purpose === "any")) {
+    const { colorType, pixel } = inspectPngCorner(new URL(`../public/${icon.src}`, import.meta.url));
+    assert.equal(colorType, 6, `${icon.src} should be RGBA`);
+    assert.equal(pixel[3], 0, `${icon.src} should have transparent corners`);
+  }
+
+  const brandIcon = inspectPngCorner(new URL("../src/assets/brand-icon.png", import.meta.url));
+  assert.equal(brandIcon.colorType, 6, "brand-icon.png should be RGBA");
+  assert.equal(brandIcon.pixel[3], 0, "brand-icon.png should have transparent corners");
+
+  for (const icon of manifest.icons.filter((entry) => entry.purpose === "maskable")) {
+    const { colorType, pixel } = inspectPngCorner(new URL(`../public/${icon.src}`, import.meta.url));
+    assert.equal(colorType, 2, `${icon.src} should be opaque RGB`);
+    assert.deepEqual(pixel, expectedBg, `${icon.src} backdrop should match manifest background_color`);
+  }
+
+  const touchHref = /<link rel="apple-touch-icon"[^>]*href="\/([^"]+)"/.exec(indexHtml)?.[1];
+  assert.ok(touchHref, "index.html should declare apple-touch-icon");
+  const touchIcon = inspectPngCorner(new URL(`../public/${touchHref}`, import.meta.url));
+  assert.equal(touchIcon.colorType, 2, `${touchHref} should be opaque RGB`);
+  assert.deepEqual(touchIcon.pixel, expectedBg, `${touchHref} backdrop should match manifest background_color`);
 });
 
 test("theme tokens and standalone stylesheets handle color-scheme and light status bar contrast", () => {
