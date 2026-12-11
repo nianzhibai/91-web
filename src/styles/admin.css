@@ -7208,10 +7208,6 @@ body.admin-mobile-nav-open {
 /* =========================================================
  * Full backup / migration restore
  * ========================================================= */
-.backup-page {
-  width: min(100%, 1180px);
-  margin-inline: auto;
-}
 
 /* ----- Loading ellipsis (Uiverse.io by Shoh2008) ----- */
 .admin-loading {
@@ -7222,14 +7218,15 @@ body.admin-mobile-nav-open {
   color: var(--text-muted);
 }
 
-/* ----- Overview stats ----- */
+/* ----- Overview stats (mirrors .admin-storage-summary) ----- */
 .backup-overview {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
   width: 100%;
   overflow: hidden;
   margin-bottom: var(--space-5);
-  padding-block: var(--space-5);
+  padding: var(--space-5) 0;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   background: var(--bg-surface);
@@ -7238,11 +7235,11 @@ body.admin-mobile-nav-open {
 .backup-stat {
   display: grid;
   align-content: center;
-  justify-items: start;
+  justify-items: center;
   gap: 6px;
   min-width: 0;
   padding: 0 var(--space-6);
-  text-align: left;
+  text-align: center;
 }
 
 .backup-stat + .backup-stat {
@@ -7256,12 +7253,12 @@ body.admin-mobile-nav-open {
 }
 
 .backup-stat strong {
-  min-height: 1.2em;
+  min-height: calc(1em * var(--line-normal));
   overflow-wrap: anywhere;
   color: var(--text-strong);
   font-size: var(--font-2xl);
   font-weight: var(--weight-semibold);
-  line-height: 1.2;
+  line-height: var(--line-normal);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
