@@ -17,64 +17,70 @@
   text-align: center;
 }
 
-.admin-login {
+/* Login and first-run setup share one page: a narrow centered column with no
+ * card chrome, so the form reads as the page rather than a floating dialog. */
+.auth-page {
   min-height: 100vh;
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: var(--space-4);
-  padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
-  background: transparent;
+  padding: var(--space-6) var(--space-4);
+  padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom));
+  background: var(--bg-page);
 }
 
-.admin-login__card {
-  box-sizing: border-box;
-  width: min(400px, 100%);
-  padding: var(--space-7);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-xl);
-  background: var(--glass-card);
-  box-shadow: var(--shadow-xl);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  animation: admin-login-in 480ms var(--ease-out) both;
-}
-
-@keyframes admin-login-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-}
-
-.admin-login__head {
+.auth-panel {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 18px;
-  margin-bottom: var(--space-3);
+  width: min(360px, 100%);
+  animation: auth-panel-in 420ms var(--ease-out) both;
+}
+
+@keyframes auth-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.auth-panel__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-7);
   text-align: center;
 }
 
-.admin-login__logo {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
+.auth-panel__logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
   box-shadow: 0 0 0 1px var(--border-default);
 }
 
-.admin-login__title {
-  font-size: var(--font-2xl);
+.auth-panel__title {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: var(--font-xl);
   font-weight: var(--weight-semibold);
-  letter-spacing: -0.02em;
+  line-height: 1.4;
+  text-wrap: balance;
 }
 
-.admin-login__error {
+.auth-panel__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.auth-panel__form > button {
   margin-top: var(--space-2);
-  padding: 8px var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
-  border-radius: var(--radius-sm);
-  background: var(--danger-soft);
-  color: var(--danger);
-  font-size: var(--font-sm);
+  height: 40px;
+}
+
+.auth-panel__form .astryx-field-label {
+  font-weight: var(--weight-medium);
 }

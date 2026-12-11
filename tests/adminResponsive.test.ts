@@ -100,13 +100,14 @@ function mobileCss(): string {
   return adminCss.slice(start);
 }
 
-test("admin login card fits narrow phone screens", () => {
-  const body = ruleBody(loginCss, ".admin-login__card");
+test("login page column fits narrow phone screens without card chrome", () => {
+  const body = ruleBody(loginCss, ".auth-panel");
 
-  // 桌面规则就用 min(...) 让窄屏自然适配；具体上限以 CSS 当前值为准（400px），
-  // 关键是 `min(<某值>, 100%)` + `box-sizing: border-box`。
+  // The column caps its width with min(...) so phones shrink it naturally.
   assert.match(body, /width\s*:\s*min\(\d+px,\s*100%\)/);
-  assert.match(body, /box-sizing\s*:\s*border-box/);
+  // Login is a page, not a floating dialog: no card border, shadow, or blur.
+  assert.doesNotMatch(loginCss, /backdrop-filter|box-shadow\s*:\s*var\(--shadow/);
+  assert.match(ruleBody(loginCss, ".auth-page"), /padding\s*:/);
 });
 
 test("admin login masks passwords and drive credentials display plain text", () => {
@@ -128,12 +129,21 @@ test("admin login masks passwords and drive credentials display plain text", () 
   assert.match(passwordInputSource, /type=\{visible \? "text" : "password"\}/);
   assert.match(passwordInputSource, /label=\{toggleLabel\}/);
   assert.match(passwordInputSource, /const toggleLabel = visible \? "隐藏密码" : "显示密码";/);
-  // The group owns the one visible label; callers must not add a second <label>.
-  assert.match(passwordInputSource, /<InputGroup label=\{label\}/);
+  // The field owns the one visible label; callers must not add a second <label>.
+  assert.match(passwordInputSource, /<TextInput[\s\S]*?label=\{label\}/);
+  assert.doesNotMatch(passwordInputSource, /isLabelHidden|<label/);
+  // The toggle sits inside the field, so the input reserves room for it.
+  assert.match(passwordInputSource, /controlClassName="admin-password-input__control"/);
+  assert.match(
+    ruleBody(adminControlsCss, ".admin-password-input .admin-password-input__control"),
+    /padding-inline-end\s*:/
+  );
   assert.doesNotMatch(loginPageSource, /<label htmlFor="admin-login-password/);
   assert.match(loginPageSource, /import \{ PasswordInput \} from "\.\/PasswordInput"/);
-  assert.match(loginPageSource, /<PasswordInput[\s\S]*?id="admin-login-password"/);
-  assert.match(loginPageSource, /<PasswordInput[\s\S]*?id="admin-login-password-confirm"/);
+  assert.match(loginPageSource, /password: "admin-login-password"/);
+  assert.match(loginPageSource, /confirm: "admin-login-password-confirm"/);
+  assert.match(loginPageSource, /<PasswordInput[\s\S]*?id=\{FIELD_IDS\.password\}/);
+  assert.match(loginPageSource, /<PasswordInput[\s\S]*?id=\{FIELD_IDS\.confirm\}/);
   assert.doesNotMatch(loginPageSource, /type="password"/);
   assert.doesNotMatch(driveFormSource, /PasswordInput|isSecretCredential/);
   assert.doesNotMatch(usersPageSource, /type="password"/);

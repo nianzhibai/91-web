@@ -21,5 +21,28 @@
 }
 
 .admin-password-input {
+  position: relative;
   width: 100%;
+}
+
+/* Reserve room so typed text never runs under the visibility toggle. */
+.admin-password-input .admin-password-input__control {
+  padding-inline-end: 36px;
+}
+
+.admin-password-input__toggle {
+  position: absolute;
+  inset-inline-end: 4px;
+  display: flex;
+  transform: translateY(-50%);
+}
+
+.admin-password-input__toggle button {
+  color: var(--text-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .admin-password-input__toggle button:hover:not(:disabled) {
+    color: var(--text-strong);
+  }
 }
