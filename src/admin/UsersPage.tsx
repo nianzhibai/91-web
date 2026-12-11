@@ -14,6 +14,7 @@ import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import * as api from "./api";
 import { useToast } from "@/components/ToastContext";
+import { NEW_PASSWORD_PLACEHOLDER, validatePassword } from "@/lib/passwordRules";
 import { Modal } from "./Modal";
 import { ConfirmModal } from "./ConfirmModal";
 import { PasswordInput } from "./PasswordInput";
@@ -23,7 +24,6 @@ import { useAdminResource } from "./useAdminResource";
 import { ResourceErrorBanners } from "./ResourceErrorBanners";
 
 type Tab = "users" | "ips";
-const MIN_PASSWORD_LENGTH = 6;
 
 export function UsersPage() {
   const floatingActionPageRef = useAdminFloatingActionSpace<HTMLDivElement>();
@@ -59,14 +59,8 @@ export function UsersPage() {
   const [banPendingId, setBanPendingId] = useState<number | null>(null);
   const [banError, setBanError] = useState("");
   const { show } = useToast();
-  const createPasswordError =
-    createPassword.length > 0 && createPassword.length < MIN_PASSWORD_LENGTH
-      ? `密码至少 ${MIN_PASSWORD_LENGTH} 位`
-      : "";
-  const resetPasswordError =
-    resetPasswordValue.length > 0 && resetPasswordValue.length < MIN_PASSWORD_LENGTH
-      ? `密码至少 ${MIN_PASSWORD_LENGTH} 位`
-      : "";
+  const createPasswordError = validatePassword(createPassword);
+  const resetPasswordError = validatePassword(resetPasswordValue);
 
   async function handleCreate() {
     if (!createUsername.trim() || !createPassword || createPasswordError) return;
@@ -374,6 +368,7 @@ export function UsersPage() {
               name="admin-create-password"
               label="密码"
               autoComplete="new-password"
+              placeholder={NEW_PASSWORD_PLACEHOLDER}
               value={createPassword}
               onChange={(value) => {
                 setCreatePassword(value);
@@ -428,6 +423,7 @@ export function UsersPage() {
               name="admin-reset-password"
               label="新密码"
               autoComplete="new-password"
+              placeholder={NEW_PASSWORD_PLACEHOLDER}
               value={resetPasswordValue}
               onChange={(value) => {
                 setResetPasswordValue(value);
