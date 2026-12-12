@@ -97,7 +97,8 @@ function TelegramWorkspace() {
   const active = useAdminRouteActive();
   const { show } = useToast();
   const statusResource = useTelegramStatus();
-  const jobsResource = useAdminResource((signal) => api.listBotImports(RECENT_IMPORT_LIMIT, signal), {
+  // source=telegram already includes the yt-dlp links the bot received.
+  const jobsResource = useAdminResource((signal) => api.listTelegramImports(RECENT_IMPORT_LIMIT, signal), {
     queryKey: "telegram-imports", active, initialData: [],
     intervalMs: (items) => items.some((job) => activeImportStates.has(job.state)) ? 5000 : 15_000,
   });
