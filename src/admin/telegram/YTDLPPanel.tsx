@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { Check, CheckCircle2, Circle, CircleAlert, Link2, Loader2, Trash2 } from "lucide-react";
-import { Badge } from "@astryxdesign/core/Badge";
-import { Banner } from "@astryxdesign/core/Banner";
+import { Check, Link2, Trash2 } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { Link } from "@astryxdesign/core/Link";
@@ -13,6 +11,7 @@ import { ConfirmModal } from "../ConfirmModal";
 import { Modal } from "../Modal";
 import { useAdminResource } from "../useAdminResource";
 import { useToast } from "@/components/ToastContext";
+import { StatusCard } from "./StatusCard";
 
 const UP_TO_DATE_FEEDBACK_MS = 2000;
 
@@ -114,15 +113,7 @@ export function YTDLPPanel() {
     void statusResource.invalidate();
   }
 
-  const loading = !status && !statusResource.error;
   const unavailableError = !!status && !status.available && status.enabled;
-  const StatusIcon = loading
-    ? Loader2
-    : status?.available
-      ? CheckCircle2
-      : unavailableError
-        ? CircleAlert
-        : Circle;
   const updateTarget =
     status?.available && latestVersion && latestVersion !== status.version
       ? latestVersion
@@ -130,58 +121,54 @@ export function YTDLPPanel() {
   const cookieCount = status?.cookies.length ?? 0;
 
   return (
-    <section className="tg-panel tg-ytdlp-panel" aria-labelledby="tg-ytdlp-panel-title" aria-busy={loading}>
-      <div className="tg-heading">
-        <h3 id="tg-ytdlp-panel-title">
-          <Link2 size={16} aria-hidden="true" />外链解析
-          {status && !status.enabled && <Badge variant="neutral" label="未启用" />}
-        </h3>
-        {updateTarget ? (
-          <Button
-            variant="primary"
-            size="sm"
-            label={`更新到 ${updateTarget}`}
-            isLoading={busy === "update"}
-            isDisabled={!!busy || !status?.available}
-            onClick={() => void update()}
-          />
-        ) : (
-          <Button
-            variant="secondary"
-            size="sm"
-            label={upToDate ? "已是最新" : "检查更新"}
-            icon={upToDate ? <Check size={14} aria-hidden="true" /> : undefined}
-            isLoading={busy === "check"}
-            isDisabled={!!busy || !status?.available}
-            onClick={() => void checkUpdate()}
-          />
-        )}
-        <span className="sr-only" role="status" aria-live="polite">
-          {upToDate ? "已是最新" : ""}
-        </span>
-      </div>
-      {statusResource.error && (
-        <div className="tg-actions">
-          <Banner
-            status="error"
-            title={statusResource.error}
-            endContent={
-              <Button variant="secondary" size="sm" label="重试" onClick={() => void statusResource.refresh()} />
-            }
-          />
-        </div>
+    <StatusCard
+      id="tg-ytdlp-panel-title"
+      title="外链解析"
+      icon={Link2}
+      className="tg-ytdlp-panel"
+      resource={statusResource}
+      badge={status && !status.enabled ? "未启用" : undefined}
+      tone={status?.available ? "connected" : unavailableError ? "error" : "idle"}
+      label={status?.available ? "yt-dlp 可用" : "yt-dlp 不可用"}
+      errorLabel={api.isAPIErrorStatus(statusResource.failure, 404) ? "后端不支持外链解析" : undefined}
+      meta={status?.version}
+      action={unavailableError ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          label="重新检测"
+          isLoading={statusResource.refreshing}
+          isDisabled={statusResource.refreshing}
+          onClick={() => void statusResource.refresh()}
+        />
+      ) : (
+        <>
+          {updateTarget ? (
+            <Button
+              variant="primary"
+              size="sm"
+              label={`更新到 ${updateTarget}`}
+              isLoading={busy === "update"}
+              isDisabled={!!busy || !status?.available}
+              onClick={() => void update()}
+            />
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              label={upToDate ? "已是最新" : "检查更新"}
+              icon={upToDate ? <Check size={14} aria-hidden="true" /> : undefined}
+              isLoading={busy === "check"}
+              isDisabled={!!busy || !status?.available}
+              onClick={() => void checkUpdate()}
+            />
+          )}
+          <span className="sr-only" role="status" aria-live="polite">
+            {upToDate ? "已是最新" : ""}
+          </span>
+        </>
       )}
-      <p
-        role="status"
-        className={`tg-status ${status?.available ? "is-connected" : unavailableError ? "is-error" : ""}`}
-      >
-        <StatusIcon size={17} className={loading ? "tg-spin" : undefined} aria-hidden="true" />
-        {loading ? "正在读取状态…" : status?.available ? "yt-dlp 可用" : "yt-dlp 不可用"}
-        {status?.version && <span>{status.version}</span>}
-      </p>
-      {status && !status.available && status.error && (
-        <p className={unavailableError ? "tg-error" : "tg-note"}>{status.error}</p>
-      )}
+    >
       <dl className="tg-connection-metrics">
         <div>
           <dt>程序</dt>
@@ -213,7 +200,7 @@ export function YTDLPPanel() {
         onSaved={handleCookieSaved}
         onDeleted={handleCookieDeleted}
       />
-    </section>
+    </StatusCard>
   );
 }
 

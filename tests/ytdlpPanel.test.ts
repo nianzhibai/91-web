@@ -13,6 +13,9 @@ window.Range.prototype.getBoundingClientRect = () => new window.DOMRect();
 
 const { YTDLPPanel, formatJSRuntime } = await import("../src/admin/telegram/YTDLPPanel");
 const { SettingsPage } = await import("../src/admin/SettingsPage");
+const { TelegramPage } = await import("../src/admin/TelegramPage");
+const { TelegramStatusProvider } = await import("../src/admin/telegram/TelegramStatusProvider");
+const { resetTelegramAvailability } = await import("../src/admin/telegram/availability");
 
 function ytdlpStatus(overrides: Record<string, unknown> = {}) {
   return {
@@ -48,6 +51,16 @@ async function mountYTDLPPanel() {
   let view!: ReturnType<typeof render>;
   await act(async () => {
     view = render(createElement(ToastProvider, null, createElement(YTDLPPanel)));
+  });
+  return view;
+}
+
+async function mountTelegramPage() {
+  let view!: ReturnType<typeof render>;
+  await act(async () => {
+    view = render(createElement(MemoryRouter, null, createElement(ToastProvider, null,
+      createElement(TelegramStatusProvider, { workspaceActive: true }, createElement(TelegramPage)),
+    )));
   });
   return view;
 }
@@ -89,15 +102,82 @@ test("YTDLPPanel renders unavailable status neutrally when disabled and as error
   assert.ok(disabledView.container.textContent?.includes("未启用"));
   const disabledStatus = disabledView.container.querySelector(".tg-status");
   assert.equal(disabledStatus?.classList.contains("is-error"), false);
-  assert.ok(disabledView.container.querySelector(".tg-note")?.textContent?.includes("yt-dlp not found"));
-  assert.equal(disabledView.container.querySelector(".tg-error"), null);
+  assert.equal(disabledStatus?.textContent, "yt-dlp 不可用");
+  assert.equal(disabledView.queryByText("yt-dlp not found"), null);
   disabledView.unmount();
 
   enabled = true;
   const enabledView = await mountYTDLPPanel();
   const enabledStatus = enabledView.container.querySelector(".tg-status");
   assert.equal(enabledStatus?.classList.contains("is-error"), true);
-  assert.ok(enabledView.container.querySelector(".tg-error")?.textContent?.includes("yt-dlp not found"));
+  assert.equal(enabledStatus?.textContent, "yt-dlp 不可用");
+  assert.equal(enabledView.queryByText("yt-dlp not found"), null);
+  assert.ok(enabledView.getByRole("button", { name: "重新检测" }));
+});
+
+test("Telegram keeps connection faults separate from status read failures and retries only the failed request", async (t) => {
+  t.after(resetTelegramAvailability);
+  let statusReads = 0;
+  let ytReads = 0;
+  const error = "api.getYTDLPStatus is not a function";
+  t.mock.method(globalThis, "fetch", async (path: string) => {
+    switch (path) {
+      case "/admin/api/telegram/availability":
+        return Response.json({ enabled: true });
+      case "/admin/api/telegram/status":
+        statusReads++;
+        return Response.json({ enabled: true, connection: { enabled: true, state: "error", username: "example_bot", error: "connect: timeout" } });
+      case "/admin/api/ytdlp/status":
+        if (++ytReads === 1) return Response.json({ error }, { status: 400 });
+        return Response.json(ytdlpStatus());
+      case "/admin/api/config.yaml":
+        return new Response("telegram: { enabled: true }", { headers: { ETag: '"v1"' } });
+      default:
+        if (path === "/admin/api/drives" || path.startsWith("/admin/api/import-jobs?")) return Response.json([]);
+        throw new Error(`Unexpected fetch: ${path}`);
+    }
+  });
+  const view = await mountTelegramPage();
+  // Status read failures stay inside their card instead of page-level banners.
+  assert.equal(view.container.querySelector(".telegram-page > .tg-actions"), null);
+  const bot = within(view.getByRole("region", { name: "连接状态" }));
+  assert.equal(bot.getByText("连接异常").closest(".tg-status")?.textContent, "连接异常");
+  assert.ok(bot.getByRole("button", { name: "测试连接" }));
+  assert.equal(bot.queryByText("connect: timeout"), null);
+
+  const yt = within(view.getByRole("region", { name: "外链解析" }));
+  assert.equal(yt.getByRole("alert").textContent, "状态读取失败");
+  assert.equal(yt.queryByText("yt-dlp 不可用"), null);
+  assert.equal(yt.queryByText(error), null);
+  assert.equal(yt.queryByRole("button", { name: "检查更新" }), null);
+  await act(async () => { fireEvent.click(yt.getByRole("button", { name: "重试" })); });
+  assert.ok(yt.getByText("yt-dlp 可用"));
+  assert.ok(yt.getByRole("button", { name: "检查更新" }));
+  assert.equal(yt.queryByRole("alert"), null);
+  assert.equal(statusReads, 1);
+  assert.equal(ytReads, 2);
+});
+
+test("YTDLPPanel keeps previous metrics with a single error title after a failed refresh", async (t) => {
+  let failed = false;
+  t.mock.method(globalThis, "fetch", async () => failed
+    ? Response.json({ error: "status unavailable" }, { status: 400 })
+    : Response.json(ytdlpStatus()));
+  const view = await mountYTDLPPanel();
+  assert.ok(view.getByText("yt-dlp 可用"));
+  failed = true;
+  await act(async () => { window.dispatchEvent(new window.Event("focus")); });
+  assert.equal(view.getByRole("alert").textContent, "状态刷新失败");
+  assert.ok(view.getByText("/usr/local/bin/yt-dlp"));
+  assert.equal(view.queryByText("yt-dlp 可用"), null);
+  assert.equal(view.queryByText("status unavailable"), null);
+});
+
+test("YTDLPPanel explains a missing backend endpoint in the same status area", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json({ error: "Not Found" }, { status: 404 }));
+  const view = await mountYTDLPPanel();
+  assert.equal(view.getByRole("alert").textContent, "后端不支持外链解析");
+  assert.equal(view.queryByText("yt-dlp 不可用"), null);
 });
 
 test("YTDLPPanel confirms up-to-date inline and updates when a newer version is available", async (t) => {

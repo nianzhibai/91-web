@@ -2,10 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate } from "react-router";
 import {
   Check,
-  CheckCircle2,
   CircleAlert,
-  Circle,
-  Loader2,
   Clock3,
   HardDrive,
   History,
@@ -30,7 +27,9 @@ import { useTelegramAvailability } from "./telegram/useTelegramAvailability";
 import { useTelegramStatus } from "./telegram/TelegramStatusProvider";
 import { useAdminResource } from "./useAdminResource";
 import { TelegramUploadSettings } from "./telegram/TelegramUploadSettings";
+import { StatusCard } from "./telegram/StatusCard";
 import { YTDLPPanel } from "./telegram/YTDLPPanel";
+import { ResourceErrorBanners } from "./ResourceErrorBanners";
 import "@/styles/telegram.css";
 
 const RECENT_IMPORT_LIMIT = 32;
@@ -47,6 +46,7 @@ const stateLabels: Record<string, string> = {
   connecting: "连接中",
   connected: "连接正常",
   error: "连接异常",
+  conflict: "连接冲突",
   needs_reconnect: "等待恢复接收",
 };
 const dateLabel = (value?: string) =>
@@ -147,79 +147,51 @@ function TelegramWorkspace() {
     }
   }
   const connection = status?.connection;
-  const connectionError =
-    !!connection &&
-    ["error", "conflict", "needs_reconnect"].includes(connection.state);
-  const connecting = !connection || connection.state === "connecting";
-  const StatusIcon =
-    connection?.state === "connected"
-      ? CheckCircle2
-      : connectionError
-        ? CircleAlert
-        : connecting
-          ? Loader2
-          : Circle;
+  const state = connection?.state ?? "connecting";
+  const connectionError = ["error", "conflict", "needs_reconnect"].includes(state);
 
   return (
     <div className="admin-page telegram-page">
-      {[statusResource, jobsResource].map((resource, index) => resource.error && (
-        <div className="tg-actions" key={index}>
-          <Banner
-            status="error"
-            title={resource.error}
-            endContent={
-              <Button variant="secondary" size="sm" label="重试" onClick={() => void resource.refresh()} />
-            }
-          />
-        </div>
-      ))}
       <div className="tg-overview">
-        <section className="tg-panel" aria-labelledby="tg-connection">
-          <div className="tg-heading">
-            <h3 id="tg-connection">
-              <Radio size={16} aria-hidden="true" />连接状态
-            </h3>
-            <Button
-              variant="secondary"
-              size="sm"
-              isLoading={busy === "test"}
-              isDisabled={!!busy || !connection?.enabled}
-              icon={testPassed ? <Check size={14} aria-hidden="true" /> : undefined}
-              label={testPassed ? "连接正常" : "测试连接"}
-              onClick={async () => {
-                setTestPassed(false);
-                const passed = await run("test", async () => {
-                  await api.testTelegram();
-                });
-                setTestPassed(passed);
-              }}
-            />
-            <span className="sr-only" role="status" aria-live="polite">
-              {testPassed ? "连接正常" : ""}
-            </span>
-          </div>
-          <p
-            role="status"
-            className={`tg-status ${connection?.state === "connected" ? "is-connected" : connectionError ? "is-error" : ""}`}
-          >
-            <StatusIcon
-              size={17}
-              className={connecting ? "tg-spin" : undefined}
-              aria-hidden="true"
-            />
-            {connection
-              ? (stateLabels[connection.state] ?? connection.state)
-              : "正在读取状态…"}
-            {connection?.username && <span>@{connection.username}</span>}
-          </p>
+        <StatusCard
+          id="tg-connection"
+          title="连接状态"
+          icon={Radio}
+          resource={statusResource}
+          tone={connectionError ? "error" : state === "connected" ? "connected" : state === "connecting" ? "pending" : "idle"}
+          label={stateLabels[state] ?? state}
+          meta={connection?.username && `@${connection.username}`}
+          action={
+            <>
+              <Button
+                variant="secondary"
+                size="sm"
+                isLoading={busy === "test"}
+                isDisabled={!!busy || !connection?.enabled}
+                icon={testPassed ? <Check size={14} aria-hidden="true" /> : undefined}
+                label={testPassed ? "连接正常" : "测试连接"}
+                onClick={async () => {
+                  setTestPassed(false);
+                  const passed = await run("test", async () => {
+                    await api.testTelegram();
+                  });
+                  setTestPassed(passed);
+                }}
+              />
+              <span className="sr-only" role="status" aria-live="polite">
+                {testPassed ? "连接正常" : ""}
+              </span>
+            </>
+          }
+        >
           <dl className="tg-connection-metrics">
             <div>
               <dt>最近连接</dt>
-              <dd>{dateLabel(connection?.lastConnected)}</dd>
+              <dd>{connection ? dateLabel(connection.lastConnected) : "—"}</dd>
             </div>
             <div>
               <dt>最近消息</dt>
-              <dd>{dateLabel(connection?.lastMessage)}</dd>
+              <dd>{connection ? dateLabel(connection.lastMessage) : "—"}</dd>
             </div>
             <div>
               <dt>存储可用</dt>
@@ -234,7 +206,7 @@ function TelegramWorkspace() {
               条结果通知发送失败，视频保存结果不受影响。
             </p>
           )}
-          {connection?.state === "needs_reconnect" && (
+          {state === "needs_reconnect" && (
             <div className="tg-actions tg-panel-footer">
               <Button
                 variant="secondary"
@@ -250,7 +222,7 @@ function TelegramWorkspace() {
               />
             </div>
           )}
-        </section>
+        </StatusCard>
         <YTDLPPanel />
       </div>
       <TelegramUploadSettings />
@@ -276,6 +248,7 @@ function TelegramWorkspace() {
             }}
           />
         </div>
+        <ResourceErrorBanners failures={[{ error, retry: jobsResource.refresh }]} />
         {loading ? (
           <p className="tg-empty" role="status">
             正在加载记录…
