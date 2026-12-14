@@ -101,17 +101,6 @@ html[data-theme="light"][data-display-mode="standalone"] .main-nav::before {
   position: absolute;
   top: 50%;
   right: 12px;
-  display: grid;
-  place-items: center;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  border: 1px solid var(--border-default);
-  border-radius: 6px;
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1;
   pointer-events: none;
   transform: translateY(-50%);
   transition: opacity var(--transition-fast);
