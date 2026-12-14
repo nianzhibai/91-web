@@ -296,7 +296,6 @@ export function SideNav() {
       <NavLink
         {...linkProps(to)}
         className={({ isActive }) => `side-nav__link ${isActive ? "is-active" : ""}`}
-        title={label}
       >
         <span className="side-nav__icon"><Icon size={17} /></span>
         <span className="side-nav__label">{label}</span>
