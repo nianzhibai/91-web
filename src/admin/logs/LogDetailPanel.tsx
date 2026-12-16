@@ -180,7 +180,6 @@ export function LogDetailPanel({ entry, onClose, onPivot, onComponent }: LogDeta
                 size="sm"
                 icon={<X size={16} aria-hidden="true" />}
                 label="关闭详情"
-                tooltip="关闭（Esc）"
                 onClick={onClose}
               />
             </header>

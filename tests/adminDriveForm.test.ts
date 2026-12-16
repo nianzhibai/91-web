@@ -824,7 +824,6 @@ test("drive management exposes stop task controls", () => {
   assert.match(apiSource, /stopAllTasks/);
   assert.match(apiSource, /"\/tasks\/stop"/);
   assert.match(drivesPageSource, /停止所有任务/);
-  assert.match(drivesPageSource, /停止全部扫盘与生成任务/);
   assert.doesNotMatch(drivesPageSource, /停止所有网盘当前的扫描、封面、预览视频和视频指纹生成任务。/);
   assert.doesNotMatch(drivesPageSource, /停止所有网盘任务/);
 });
@@ -1083,7 +1082,7 @@ test("drive detail header omits type and connection status chips", () => {
 test("drive rescan reports busy storage tasks instead of queueing duplicates", () => {
   assert.match(apiSource, /accepted:\s*boolean;\s*message\?:\s*string/);
   assert.match(apiSource, /scanGenerationStatus\?: DriveGenerationStatus/);
-  assert.match(drivesPageSource, /当前存储有正在进行的任务，请稍后重试/);
+  assert.match(drivesPageSource, /当前存储有正在进行的任务/);
   assert.match(drivesPageSource, /import \{[^}]*\bisDriveBusy\b[^}]*\} from "\.\/drive\/scanResults"/);
   assert.equal(isDriveBusy({ scanGenerationStatus: { state: "scanning" } } as Parameters<typeof isDriveBusy>[0]), true);
   assert.equal(isDriveBusy({ scanGenerationStatus: { state: "idle" } } as Parameters<typeof isDriveBusy>[0]), false);
@@ -1099,10 +1098,9 @@ test("scan-all uses its dedicated endpoint and full-scan busy message", () => {
     /function runScanAllJob\(\)[\s\S]*"\/jobs\/scan-all\/run"/
   );
   assert.doesNotMatch(apiSource, /function runNightlyJob\(/);
-  assert.match(drivesPageSource, /扫描全部存储并去重/);
   assert.doesNotMatch(drivesPageSource, /扫描已配置网盘、处理新视频并执行视频去重。/);
   assert.match(drivesPageSource, /resp\.message \|\| MAINTENANCE_BUSY_MESSAGE/);
-  assert.match(constantsSource, /MAINTENANCE_BUSY_MESSAGE = "当前有全量扫描任务正在进行，请稍后重试"/);
+  assert.match(constantsSource, /MAINTENANCE_BUSY_MESSAGE = "当前有全量扫描任务正在进行"/);
 });
 
 test("drive generation panel shows scan or crawler status first", () => {

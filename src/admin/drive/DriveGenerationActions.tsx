@@ -3,7 +3,6 @@ import { useToast } from "@/components/ToastContext";
 import * as api from "../api";
 
 const GENERATE_LABEL = "生成资源";
-const GENERATE_TOOLTIP = "触发生成并重新排队失败任务";
 
 export function DriveGenerationActions({ driveId, onUpdated }: { driveId: string; onUpdated?: () => void }) {
   const { show } = useToast();
@@ -24,7 +23,6 @@ export function DriveGenerationActions({ driveId, onUpdated }: { driveId: string
       size="sm"
       className="admin-generation-trigger"
       label={GENERATE_LABEL}
-      tooltip={GENERATE_TOOLTIP}
       onClick={() => void generate()}
     />
   );

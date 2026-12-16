@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Dialog, DialogHeader } from "@astryxdesign/core/Dialog";
+import { DialogCloseButton } from "@/components/DialogCloseButton";
 import { useNativeBackHandler } from "@/lib/useNativeBack";
 import { useAdminRouteActive } from "./AdminRouteCache";
 
@@ -112,9 +113,8 @@ export function Modal({
         <div className={`admin-modal__header${title ? "" : " is-titleless"}`}>
           <DialogHeader
             title={title ? <span id={titleId}>{title}</span> : undefined}
-            onOpenChange={(nextOpen) => {
-              if (!nextOpen) onCloseRef.current();
-            }}
+            endContent={<DialogCloseButton onClose={() => onCloseRef.current()} />}
+            endContentEdgeCompensation="all"
             hasDivider={false}
           />
         </div>

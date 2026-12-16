@@ -420,7 +420,6 @@ function AdminLayoutContent() {
         size="sm"
         className={`admin-mobile-nav-toggle${mobileNavigationOpen ? " is-open" : ""}`}
         onClick={() => setMobileNavigationOpen((open) => !open)}
-        tooltip={mobileNavigationOpen ? "关闭后台菜单" : "打开后台菜单"}
         label={mobileNavigationOpen ? "关闭后台菜单" : "打开后台菜单"}
         aria-controls="admin-navigation"
         aria-expanded={mobileNavigationOpen}

@@ -73,7 +73,6 @@ export function PasswordInput({
           size="sm"
           onClick={() => setVisible((v) => !v)}
           label={toggleLabel}
-          tooltip={toggleLabel}
           isDisabled={isDisabled}
           icon={visible ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
         />

@@ -11,6 +11,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { VStack } from "@astryxdesign/core/VStack";
+import { DialogCloseButton } from "@/components/DialogCloseButton";
 import { useDocumentScrollLock } from "@/lib/useDocumentScrollLock";
 import { useNativeBackHandler } from "@/lib/useNativeBack";
 import type { TagItem, VideoDetail } from "@/types";
@@ -206,7 +207,8 @@ export function VideoInfoPanel({
           header={
             <DialogHeader
               title="选择适用的标签"
-              onOpenChange={busy ? undefined : (open) => { if (!open) closeTagEditor(); }}
+              endContent={busy ? undefined : <DialogCloseButton onClose={closeTagEditor} />}
+              endContentEdgeCompensation="all"
               hasDivider={false}
             />
           }

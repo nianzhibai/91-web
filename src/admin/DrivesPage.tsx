@@ -59,7 +59,7 @@ import { useDriveDetailData } from "./drive/useDriveDetailData";
 import { useDriveListData } from "./drive/useDriveListData";
 import { ResourceErrorBanners } from "./ResourceErrorBanners";
 
-const DRIVE_BUSY_MESSAGE = "当前存储有正在进行的任务，请稍后重试";
+const DRIVE_BUSY_MESSAGE = "当前存储有正在进行的任务";
 
 export function DrivesPage() {
   const floatingActionPageRef = useAdminFloatingActionSpace<HTMLElement>();
@@ -442,7 +442,6 @@ export function DrivesPage() {
             className="admin-drive-detail__back-btn"
             onClick={() => closeDriveDetail({ replace: true })}
             label="返回网盘列表"
-            tooltip="返回网盘列表"
             icon={<ArrowLeft size={16} aria-hidden="true" />}
           />
           <div className="admin-drive-detail__title-wrap">
@@ -508,7 +507,6 @@ export function DrivesPage() {
                     onClick={() => handleStopDriveTasks(d)}
                     isDisabled={!!stoppingDriveId}
                     isLoading={stoppingDriveId === d.id}
-                    tooltip="停止当前网盘的扫盘与生成任务"
                     label={stoppingDriveId === d.id ? "停止中..." : "停止任务"}
                   />
                 </div>
@@ -615,7 +613,7 @@ export function DrivesPage() {
               onClick={handleScanAll}
               isDisabled={scanningAll}
               isLoading={scanningAll}
-              tooltip={maintenanceBusyText(maintenanceStatus) || "扫描全部存储并去重"}
+              tooltip={maintenanceBusyText(maintenanceStatus) || undefined}
               icon={<Search size={14} aria-hidden="true" />}
               label={scanAllButtonText(maintenanceStatus, scanningAll)}
             />
@@ -625,7 +623,6 @@ export function DrivesPage() {
               onClick={handleStopAllTasks}
               isDisabled={stoppingAll}
               isLoading={stoppingAll}
-              tooltip="停止全部扫盘与生成任务"
               icon={<Ban size={14} aria-hidden="true" />}
               label={stoppingAll ? "停止中..." : "停止所有任务"}
             />

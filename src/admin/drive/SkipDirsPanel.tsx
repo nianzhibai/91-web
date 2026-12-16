@@ -259,7 +259,6 @@ export function SkipDirsPanel({ drive, directoryVersion, onSaved }: SkipDirsPane
               size="sm"
               className="admin-skipdirs-retry"
               label="重试"
-              tooltip="重试加载失败的目录"
               onClick={retryFailedDirectories}
             />
           )}

@@ -23,6 +23,7 @@ import { Layout, LayoutContent, LayoutFooter } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { AppShell } from "@/components/AppShell";
+import { DialogCloseButton } from "@/components/DialogCloseButton";
 import { VideoDetailLoading } from "@/components/VideoDetailLoading";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { VideoActions } from "@/components/VideoActions";
@@ -764,7 +765,8 @@ function VideoDetailContent({ id }: { id?: string }) {
             header={
               <DialogHeader
                 title={deletePreview ? "确认删除源文件范围" : "删除视频"}
-                onOpenChange={deleteSaving ? undefined : (open) => { if (!open) handleCloseDelete(); }}
+                endContent={deleteSaving ? undefined : <DialogCloseButton onClose={handleCloseDelete} />}
+                endContentEdgeCompensation="all"
                 hasDivider={false}
               />
             }

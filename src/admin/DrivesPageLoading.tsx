@@ -56,7 +56,6 @@ export function DriveDetailLoading({ driveId, onBack }: { driveId: string; onBac
           className="admin-drive-detail__back-btn"
           onClick={onBack}
           label="返回网盘列表"
-          tooltip="返回网盘列表"
           icon={<ArrowLeft size={16} aria-hidden="true" />}
         />
         <div className="admin-drive-detail__title-wrap">

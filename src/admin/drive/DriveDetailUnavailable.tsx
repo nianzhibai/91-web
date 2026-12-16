@@ -25,7 +25,6 @@ export function DriveDetailUnavailable({ notFound, retrying, onBack, onRetry }: 
           className="admin-drive-detail__back-btn"
           onClick={onBack}
           label="返回网盘列表"
-          tooltip="返回网盘列表"
           icon={<ArrowLeft size={16} aria-hidden="true" />}
         />
         <Heading level={1} className="admin-drive-detail__title">网盘详情</Heading>

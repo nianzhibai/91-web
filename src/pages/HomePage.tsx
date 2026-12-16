@@ -227,7 +227,6 @@ export default function HomePage() {
         <IconButton
           className={`home-refresh ${refreshing ? "is-refreshing" : ""}`}
           label="刷新首页"
-          tooltip="刷新首页"
           icon={<RefreshCw size={18} aria-hidden="true" />}
           variant="secondary"
           size="md"

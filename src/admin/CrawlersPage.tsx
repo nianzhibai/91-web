@@ -785,7 +785,6 @@ function CrawlerEditorModal({
                           label={importing ? "更新中..." : "从原链接更新"}
                           isLoading={importing}
                           isDisabled={busy}
-                          tooltip="重新拉取远程脚本"
                           onClick={updateFromSource}
                         />
                       )}

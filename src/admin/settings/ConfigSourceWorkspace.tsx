@@ -138,7 +138,6 @@ export function ConfigSourceWorkspace({ value, error, disabled, onChange }: Prop
           <IconButton
             variant="secondary"
             size="sm"
-            tooltip="搜索"
             label="搜索配置内容"
             isDisabled={!query || disabled}
             onClick={() => performSearch("next")}
@@ -150,7 +149,6 @@ export function ConfigSourceWorkspace({ value, error, disabled, onChange }: Prop
           <IconButton
             variant="secondary"
             size="sm"
-            tooltip="上一个"
             label="上一个匹配项"
             isDisabled={!canNavigate}
             onClick={() => performSearch("previous")}
@@ -159,7 +157,6 @@ export function ConfigSourceWorkspace({ value, error, disabled, onChange }: Prop
           <IconButton
             variant="secondary"
             size="sm"
-            tooltip="下一个"
             label="下一个匹配项"
             isDisabled={!canNavigate}
             onClick={() => performSearch("next")}
