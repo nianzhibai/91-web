@@ -10,7 +10,14 @@ import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { Token } from "@astryxdesign/core/Token";
 import { MOBILE_NAV_QUERY, useMediaQuery } from "@/lib/responsive";
 import type { AdminLogLevel, AdminLogMethod } from "../api";
-import { formatComponentLabel, levelLabels, sortLogComponents, sourceLabels } from "./logFormat";
+import {
+  formatComponentLabel,
+  formatStatusLabel,
+  levelLabels,
+  sortLogComponents,
+  sourceLabels,
+  statusLabels,
+} from "./logFormat";
 import {
   emptyLogFilters,
   hasActiveLogFilters,
@@ -169,7 +176,7 @@ export function LogsToolbar({
                 value={filters.status}
                 options={[
                   { value: ALL, label: "全部状态码" },
-                  ...statusOptions.map((status) => ({ value: status, label: status })),
+                  ...statusOptions.map((status) => ({ value: status, label: statusLabels[status] })),
                 ]}
                 onChange={(next) => update({ status: next === ALL ? "" : next })}
               />
@@ -233,7 +240,7 @@ export function LogsToolbar({
             <Token size="sm" label={`方法：${filters.method}`} onRemove={() => update({ method: "" })} />
           )}
           {!compact && filters.status && (
-            <Token size="sm" label={`状态码：${filters.status}`} onRemove={() => update({ status: "" })} />
+            <Token size="sm" label={`状态码：${formatStatusLabel(filters.status)}`} onRemove={() => update({ status: "" })} />
           )}
           {!compact && <Button variant="ghost" size="sm" label="清除全部" onClick={clearFilters} />}
         </div>

@@ -32,12 +32,10 @@ export const emptyLogFilters: LogFilters = {
   pivot: null,
 };
 
-/**
- * Most severe first, so the records people filter for lead both lists, and the
- * lists line up: HTTP requests log 5xx as ERROR and 4xx as WARN.
- */
+/** Most severe first, so the records people filter for lead the level list. */
 export const levelOptions: AdminLogLevel[] = ["error", "warn", "info", "debug"];
-export const statusOptions = ["5xx", "4xx", "3xx", "2xx"] as const;
+export const statusOptions = ["2xx", "3xx", "4xx", "5xx"] as const;
+export type LogStatusOption = (typeof statusOptions)[number];
 export const methodOptions: AdminLogMethod[] = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"];
 
 /** Switching source drops the filters that only apply to the other source. */

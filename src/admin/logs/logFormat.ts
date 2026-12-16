@@ -5,6 +5,7 @@ import {
   type AdminLogLevel,
   type AdminLogSource,
 } from "../api";
+import type { LogStatusOption } from "./logFilters";
 
 export const levelLabels: Record<AdminLogLevel, string> = {
   debug: "DEBUG",
@@ -17,6 +18,19 @@ export const sourceLabels: Record<AdminLogSource, string> = {
   app: "应用",
   http: "访问",
 };
+
+export const statusLabels: Record<LogStatusOption, string> = {
+  "2xx": "200",
+  "3xx": "300",
+  "4xx": "400",
+  "5xx": "500",
+};
+
+export function formatStatusLabel(status: string) {
+  return Object.prototype.hasOwnProperty.call(statusLabels, status)
+    ? statusLabels[status as LogStatusOption]
+    : status;
+}
 
 export const componentLabels: Record<AdminLogComponent, string> = {
   drive: "网盘",
