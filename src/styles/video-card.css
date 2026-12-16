@@ -453,6 +453,18 @@
   color: var(--text-disabled);
 }
 
+.video-meta__views,
+.video-meta__reaction {
+  display: inline-flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.video-meta__icon {
+  flex-shrink: 0;
+  margin-right: 4px;
+}
+
 .video-meta__date {
   font-variant-numeric: tabular-nums;
 }

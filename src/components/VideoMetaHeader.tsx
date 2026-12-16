@@ -1,18 +1,19 @@
-import { CalendarDays, Eye } from "lucide-react";
 import { Heading } from "@astryxdesign/core/Heading";
 import type { VideoDetail } from "@/types";
 import { formatCount } from "@/lib/format";
+import { EyeFilledIcon } from "./icons/EyeFilledIcon";
+import { CalendarFilledIcon } from "./icons/CalendarFilledIcon";
 
 type Props = {
   video: VideoDetail;
 };
 
 /**
- * 详情页标题块。
+ * Video detail title and metadata header.
  *
- * 视觉：
- * - 标题：通过 CSS `order: -1` 置于上方，最多两行（移动端三行）
- * - meta：来源胶囊，随后是发布时间和观看数纯文本
+ * Layout:
+ * - Title: positioned above metadata via CSS `order: -1` (up to 2 lines, 3 on mobile)
+ * - Meta: source pill, followed by view count and publish date
  */
 export function VideoMetaHeader({ video }: Props) {
   const source = (video.sourceLabel ?? "").trim();
@@ -23,16 +24,19 @@ export function VideoMetaHeader({ video }: Props) {
       <div className="vd-header__row">
         <ul className="vd-meta" aria-label="视频信息">
           {source && <li className="vd-meta__chip">{source}</li>}
+          <li
+            className="vd-meta__chip vd-meta__chip--plain"
+            aria-label={`${formatCount(video.views)} 次观看`}
+          >
+            <EyeFilledIcon size={15} />
+            <strong>{formatCount(video.views)}</strong>
+          </li>
           {published && (
             <li className="vd-meta__chip vd-meta__chip--plain">
-              <CalendarDays size={14} aria-hidden="true" />
+              <CalendarFilledIcon size={13} />
               {published}
             </li>
           )}
-          <li className="vd-meta__chip vd-meta__chip--plain">
-            <Eye size={14} aria-hidden="true" />
-            <strong>{formatCount(video.views)}</strong> 次观看
-          </li>
         </ul>
       </div>
 

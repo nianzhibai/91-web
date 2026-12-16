@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatVideoDuration, formatViewCount } from "../src/lib/format.ts";
+import { formatCount, formatVideoDuration, formatViewCount } from "../src/lib/format.ts";
 
 test("card duration uses a compact clock and carries minute-based API durations", () => {
   assert.equal(formatVideoDuration("00:00"), "0:00");
@@ -16,13 +16,22 @@ test("an unavailable or malformed duration retains its label", () => {
   }
 });
 
-test("card view counts use Chinese large-number units without rounding up", () => {
+test("card view counts use compact K/M/B units without rounding up", () => {
   assert.equal(formatViewCount(0), "0");
-  assert.equal(formatViewCount(9999), "9999");
-  assert.equal(formatViewCount(10_000), "1万");
-  assert.equal(formatViewCount(12_345), "1.2万");
-  assert.equal(formatViewCount(99_999), "9.9万");
-  assert.equal(formatViewCount(123_456_789), "1.2亿");
+  assert.equal(formatViewCount(999), "999");
+  assert.equal(formatViewCount(1000), "1K");
+  assert.equal(formatViewCount(1234), "1.2K");
+  assert.equal(formatViewCount(12_345), "12.3K");
+  assert.equal(formatViewCount(99_999), "99.9K");
+  assert.equal(formatViewCount(329_456), "329K");
+  assert.equal(formatViewCount(999_999), "999K");
+  assert.equal(formatViewCount(1_000_000), "1M");
+  assert.equal(formatViewCount(1_150_000), "1.1M");
+  assert.equal(formatViewCount(24_650_000), "24.6M");
+  assert.equal(formatViewCount(123_456_789), "123M");
+  assert.equal(formatViewCount(1_234_567_890), "1.2B");
   assert.equal(formatViewCount(undefined), "0");
   assert.equal(formatViewCount(-1), "0");
+  assert.equal(formatCount(329_456), "329K");
+  assert.equal(formatCount(24_650_000), "24.6M");
 });

@@ -16,6 +16,8 @@ import { createVideoDetailNavigationState } from "@/lib/videoListingBackground";
 import { PreviewVideo } from "./PreviewVideo";
 import { PreviewLoader } from "./PreviewLoader";
 import { VideoThumbnail } from "./VideoThumbnail";
+import { EyeFilledIcon } from "./icons/EyeFilledIcon";
+import { ThumbsUpFilledIcon } from "./icons/ThumbsUpFilledIcon";
 
 type Props = {
   video: VideoItem;
@@ -170,15 +172,22 @@ export const VideoCard = memo(function VideoCard({
 
         <div className="video-meta">
           <div className="video-meta__row">
-            <span className="video-meta__views">{formatViewCount(video.views)} 次观看</span>
-            <span className="video-meta__date" title={`添加于 ${video.publishedAt}`}>
-              {video.publishedAt}
+            <span
+              className="video-meta__views"
+              aria-label={`${formatViewCount(video.views)} 次观看`}
+            >
+              <EyeFilledIcon size={15} className="video-meta__icon" />
+              {formatViewCount(video.views)}
             </span>
             {(video.likes ?? 0) > 0 && (
               <span className="video-meta__reaction" aria-label={`赞 ${video.likes}`}>
-                {formatViewCount(video.likes ?? 0)} 赞
+                <ThumbsUpFilledIcon size={13} className="video-meta__icon" />
+                {formatViewCount(video.likes ?? 0)}
               </span>
             )}
+            <span className="video-meta__date" title={`添加于 ${video.publishedAt}`}>
+              {video.publishedAt}
+            </span>
           </div>
         </div>
       </div>
