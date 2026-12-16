@@ -590,16 +590,50 @@
  * Mobile responsive
  * ========================================================= */
 @media (max-width: 767px) {
-
   .listing-load-error {
     align-items: flex-start;
     font-size: var(--font-xs);
   }
 
-  .video-card__body {
-    padding-inline: 2px;
+  /* Single-column cards bleed thumbnails edge to edge while card text aligns
+   * with the 8px thumbnail corner inset, matching the mobile detail player. */
+  .video-card__link {
+    width: calc(100% + var(--container-pad-x) * 2);
+    margin-inline: calc(var(--container-pad-x) * -1);
+    border-radius: 0;
   }
 
+  .thumb-frame {
+    border-radius: 0;
+  }
+
+  .video-card .thumb-frame::after {
+    box-shadow: none;
+  }
+
+  /* Keep keyboard focus inside the full-bleed frame so it does not clip at
+   * the viewport edges. */
+  .video-card__link:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  .video-card__link:focus-visible .thumb-frame::after {
+    box-shadow: inset 0 0 0 2px var(--border-accent);
+  }
+
+  .skeleton-card__thumb {
+    width: calc(100% + var(--container-pad-x) * 2);
+    margin-inline: calc(var(--container-pad-x) * -1);
+    border-radius: 0;
+  }
+
+  .video-card__body,
+  .skeleton-card__body {
+    width: calc(100% + var(--container-pad-x) * 2);
+    margin-inline: calc(var(--container-pad-x) * -1);
+    padding: var(--space-2) var(--space-2) 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
