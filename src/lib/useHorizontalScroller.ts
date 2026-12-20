@@ -35,10 +35,13 @@ function prefersSmoothScroll() {
 export function useHorizontalScroller<T extends HTMLElement>({
   activeSelector,
   revealKey,
+  revealOnResize = false,
 }: {
   activeSelector: string;
   /** Changing this value re-reveals the active item. */
   revealKey: unknown;
+  /** Keep the selection visible when adjacent controls or viewport size change. */
+  revealOnResize?: boolean;
 }) {
   const ref = useRef<T>(null);
   const revealedRef = useRef(false);
@@ -51,6 +54,37 @@ export function useHorizontalScroller<T extends HTMLElement>({
     setOverflow((prev) => (prev.start === next.start && prev.end === next.end ? prev : next));
   }, []);
 
+  const revealActive = useCallback((animate: boolean) => {
+    const el = ref.current;
+    if (!el) return;
+    const active = el.querySelector<HTMLElement>(activeSelector);
+    if (!active || el.scrollWidth <= el.clientWidth) return;
+
+    const firstReveal = !revealedRef.current;
+    revealedRef.current = true;
+    const elRect = el.getBoundingClientRect();
+    const activeRect = active.getBoundingClientRect();
+    const itemStart = el.scrollLeft + activeRect.left - elRect.left;
+    const itemEnd = itemStart + activeRect.width;
+    const inset = revealInsets(el);
+
+    let left: number | null = null;
+    if (itemStart - inset.start < el.scrollLeft) {
+      left = itemStart - inset.start;
+    } else if (itemEnd + inset.end > el.scrollLeft + el.clientWidth) {
+      left = itemEnd + inset.end - el.clientWidth;
+    }
+    if (left === null) return;
+    el.scrollTo({
+      left: Math.max(0, left),
+      behavior: animate && !firstReveal && prefersSmoothScroll() ? "smooth" : "auto",
+    });
+  }, [activeSelector]);
+
+  useLayoutEffect(() => {
+    revealActive(true);
+  }, [revealActive, revealKey]);
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -58,7 +92,10 @@ export function useHorizontalScroller<T extends HTMLElement>({
     update();
     el.addEventListener("scroll", update, { passive: true });
 
-    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    const resizeObserver = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => {
+      if (revealOnResize) revealActive(false);
+      update();
+    });
     resizeObserver?.observe(el);
     const mutationObserver = new MutationObserver(update);
     mutationObserver.observe(el, { childList: true });
@@ -82,34 +119,7 @@ export function useHorizontalScroller<T extends HTMLElement>({
       resizeObserver?.disconnect();
       mutationObserver.disconnect();
     };
-  }, [update]);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const active = el.querySelector<HTMLElement>(activeSelector);
-    if (!active || el.scrollWidth <= el.clientWidth) return;
-
-    const firstReveal = !revealedRef.current;
-    revealedRef.current = true;
-    const elRect = el.getBoundingClientRect();
-    const activeRect = active.getBoundingClientRect();
-    const itemStart = el.scrollLeft + activeRect.left - elRect.left;
-    const itemEnd = itemStart + activeRect.width;
-    const inset = revealInsets(el);
-
-    let left: number | null = null;
-    if (itemStart - inset.start < el.scrollLeft) {
-      left = itemStart - inset.start;
-    } else if (itemEnd + inset.end > el.scrollLeft + el.clientWidth) {
-      left = itemEnd + inset.end - el.clientWidth;
-    }
-    if (left === null) return;
-    el.scrollTo({
-      left: Math.max(0, left),
-      behavior: !firstReveal && prefersSmoothScroll() ? "smooth" : "auto",
-    });
-  }, [activeSelector, revealKey]);
+  }, [revealActive, revealOnResize, update]);
 
   const scrollByPage = useCallback((direction: -1 | 1) => {
     const el = ref.current;

@@ -1,5 +1,5 @@
 /* =========================================================
- * Search / Tag cloud / Sort toolbar
+ * Search / Tag cloud
  * ========================================================= */
 .search-panel {
   --width-of-input: min(100%, 360px);
@@ -55,28 +55,21 @@
   border: 1px solid var(--border-default);
 }
 
-/* 顶部栏全局搜索 */
 .search-panel.search-panel--header {
   --width-of-input: 100%;
-  --input-bg: var(--bg-hover);
+  --input-bg: var(--bg-active);
+  min-width: 0;
   margin-top: 0;
-  padding-inline: 0.9em 0.6em;
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
-  transition: background var(--transition-fast), box-shadow var(--transition-normal);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .search-panel.search-panel--header:hover {
-    --input-bg: var(--bg-active);
-  }
+  padding-inline: 0 var(--space-2);
+  transition: box-shadow var(--transition-fast);
 }
 
 .search-panel.search-panel--header:focus-within {
-  --input-bg: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--border-accent), var(--ring);
+  box-shadow: inset 0 0 0 1px var(--border-accent);
 }
 
 .search-panel .search-panel__input {
+  min-width: 0;
   font-size: 0.9rem;
   background-color: transparent;
   width: 100%;
@@ -123,67 +116,150 @@
   transition: opacity var(--transition-fast), background var(--transition-fast);
 }
 
-.search-panel .search-panel__input:not(:placeholder-shown) ~ .search-panel__reset {
+.search-panel .search-panel__reset:not([aria-disabled="true"]) {
   opacity: 1;
   visibility: visible;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .search-panel .search-panel__reset:hover {
+  .search-panel:not(.search-panel--header) .search-panel__reset:hover {
     background: var(--bg-hover);
+  }
+
+  .search-panel .search-panel__reset:hover,
+  .search-panel--header .search-panel__submit:hover {
     color: var(--text-strong);
   }
 }
 
-.search-panel svg {
-  width: 17px;
-}
-
-.search-panel .search-panel__reset svg {
-  width: 15px;
-}
-
-/* ----- Tag cloud ----- */
+/* Single scrolling row, with paging arrows on pointer devices. */
 .tag-cloud-container {
+  position: relative;
+  min-width: 0;
+  margin-bottom: var(--space-4);
+  font-size: var(--font-base);
+}
+
+.tag-cloud__strip {
+  --tag-fade: var(--space-8);
+  --fade-start: 0px;
+  --fade-end: 0px;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 24px;
-  font-size: var(--font-sm);
-  line-height: 20px;
+  gap: var(--space-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--tag-fade);
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right,
+    transparent calc(var(--fade-start) / 2), black var(--fade-start),
+    black calc(100% - var(--fade-end)), transparent calc(100% - var(--fade-end) / 2));
+}
+
+.tag-cloud__strip::-webkit-scrollbar {
+  display: none;
+}
+
+.tag-cloud__strip[data-overflow-start] {
+  --fade-start: var(--tag-fade);
+}
+
+.tag-cloud__strip[data-overflow-end] {
+  --fade-end: var(--tag-fade);
+}
+
+.tag-cloud__arrow {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  z-index: 1;
+  border-radius: var(--radius-pill);
+  background: var(--bg-page);
+  color: var(--text-strong);
+}
+
+.tag-cloud__arrow svg {
+  flex: none;
+}
+
+.tag-cloud__arrow.is-start {
+  left: 0;
+}
+
+.tag-cloud__arrow.is-end {
+  right: 0;
 }
 
 .tag-cloud__link {
-  display: inline-flex;
-  align-items: center;
+  display: block;
+  flex: none;
   max-width: 100%;
-  min-height: 30px;
-  padding: 5px 12px;
+  padding: 0 var(--space-4);
+  line-height: var(--space-7);
   border-radius: var(--radius-pill);
-  box-shadow: inset 0 0 0 1px var(--border-default);
+  background: var(--bg-hover);
   color: var(--text-default);
   font-weight: var(--weight-medium);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
   transition: color var(--transition-fast), background-color var(--transition-fast),
-    box-shadow var(--transition-fast), transform var(--transition-fast);
+    transform var(--transition-fast);
   -webkit-tap-highlight-color: transparent;
 }
 
 .tag-cloud__link.is-active {
   background-color: var(--accent);
-  box-shadow: none;
   color: var(--text-on-accent);
 }
 
-/* Touch browsers can retain :hover after a tap and while returning in history. */
+.tag-cloud__link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .tag-cloud__link:hover:not(.is-active) {
-    background-color: var(--bg-hover);
-    box-shadow: inset 0 0 0 1px var(--border-strong);
+    background-color: var(--bg-active);
     color: var(--text-strong);
+  }
+}
+
+@media (pointer: coarse), (max-width: 768px) and (hover: none) {
+  .tag-cloud__strip {
+    --tag-fade: var(--space-4);
+  }
+
+  .tag-cloud__arrow {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .tag-cloud-container {
+    margin-bottom: var(--space-3);
+  }
+
+  /* Let the row scroll to the screen edges while keeping a small end gap. */
+  .tag-cloud-container:has(> .tag-cloud__strip) {
+    margin-inline: calc(var(--container-pad-x) * -1);
+  }
+
+  .tag-cloud__strip {
+    padding-inline: max(var(--space-1), env(safe-area-inset-left, 0px))
+      max(var(--space-1), env(safe-area-inset-right, 0px));
+  }
+
+  .tag-cloud__link {
+    padding-inline: var(--space-3);
+    font-size: var(--font-sm);
+  }
+}
+
+@media (max-width: 768px) and ((pointer: coarse) or (hover: none)) {
+  .tag-cloud__strip {
+    --tag-fade: var(--space-7);
+    mask-image: linear-gradient(to right, transparent, black var(--fade-start),
+      black calc(100% - var(--fade-end)), transparent);
   }
 }
 
@@ -192,67 +268,20 @@
 }
 
 .tag-cloud__error {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: var(--space-2);
+  font-size: var(--font-sm);
   color: var(--text-muted);
 }
 
+.tag-cloud__error .tag-cloud__link {
+  flex-shrink: 1;
+}
+
 .tag-cloud__retry {
+  flex: none;
   color: var(--accent);
-  font-size: inherit;
-  font-weight: var(--weight-medium);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .tag-cloud__retry:hover {
-    color: var(--accent-hover);
-  }
-}
-
-.tag-cloud__retry:focus-visible {
-  outline: 2px solid var(--border-accent);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
-}
-
-/* Phones: one swipeable row instead of a wrapping block, so a large library
- * never pushes the videos down. The row bleeds to the screen edges and fades
- * out across the page gutters; a chip cut by the edge hints that it scrolls.
- * The block padding leaves room for focus rings inside the scroll box. */
-@media (max-width: 768px) {
-  .tag-cloud-container {
-    flex-wrap: nowrap;
-    gap: var(--space-2);
-    width: calc(100% + var(--container-pad-x) * 2);
-    margin: -4px calc(var(--container-pad-x) * -1);
-    padding: 4px var(--container-pad-x);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--container-pad-x),
-      #000 calc(100% - var(--container-pad-x)), transparent);
-    mask-image: linear-gradient(to right, transparent, #000 var(--container-pad-x),
-      #000 calc(100% - var(--container-pad-x)), transparent);
-  }
-
-  .tag-cloud-container::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* Filled like the detail page's action pills without an outline. */
-  .tag-cloud__link {
-    flex: 0 0 auto;
-    min-height: 32px;
-    padding: 0 14px;
-    background-color: var(--bg-hover);
-    box-shadow: none;
-    white-space: nowrap;
-    overflow-wrap: normal;
-  }
 }
 
 @media (max-width: 640px) {
@@ -277,8 +306,22 @@
     width: 36px;
     height: 36px;
   }
+}
 
-  .search-panel.search-panel--header {
-    padding-inline: 0.4em 0.2em;
-  }
+.search-panel--header .search-panel__submit {
+  width: 44px;
+  height: 100%;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: var(--radius-pill);
+}
+
+.search-panel--header .search-panel__submit span:has(> svg),
+.search-panel--header .search-panel__submit svg {
+  width: 18px;
+  height: 18px;
+}
+
+.search-panel.search-panel--header .search-panel__input {
+  padding-left: 0;
 }

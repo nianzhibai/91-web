@@ -199,7 +199,6 @@ body {
 
 /* ----- PWA 独立窗口交互细节 ----- */
 html[data-display-mode="standalone"] .main-nav,
-html[data-display-mode="standalone"] .side-nav,
 html[data-display-mode="standalone"] button,
 html[data-display-mode="standalone"] .video-card__thumb,
 html[data-display-mode="standalone"] .video-card__thumb img {

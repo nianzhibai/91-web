@@ -1,28 +1,25 @@
 /* =========================================================
  * Video card / grid
  * ========================================================= */
+.video-grid-loading,
 .video-grid {
-  --video-grid-gap: 20px;
-  --video-grid-column-gap: 20px;
+  --video-grid-gap: var(--space-5);
+  --video-grid-column-gap: var(--space-4);
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--video-grid-gap) var(--video-grid-column-gap);
 }
 
-@media (min-width: 1680px) {
+@media (min-width: 1280px) {
+  .video-grid-loading,
   .video-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 991px) {
-  .video-grid {
-    --video-grid-column-gap: 16px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    --video-grid-column-gap: var(--space-5);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 767px) {
+  .video-grid-loading,
   .video-grid {
     --video-grid-gap: var(--space-6);
     grid-template-columns: minmax(0, 1fr);
@@ -512,23 +509,12 @@
 
 /* Fades in after 120ms, like the detail skeleton, so fast loads skip it. */
 .video-grid-loading {
-  --video-grid-gap: 20px;
-  --video-grid-column-gap: 20px;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--video-grid-gap) var(--video-grid-column-gap);
   animation: video-grid-loading-in var(--motion-normal) var(--ease-out) 120ms both;
 }
 
 @keyframes video-grid-loading-in {
   from {
     opacity: 0;
-  }
-}
-
-@media (min-width: 1680px) {
-  .video-grid-loading {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
@@ -581,20 +567,6 @@
   height: 12px;
   margin-top: 12px;
   border-radius: 4px;
-}
-
-@media (max-width: 991px) {
-  .video-grid-loading {
-    --video-grid-column-gap: 16px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 767px) {
-  .video-grid-loading {
-    --video-grid-gap: var(--space-6);
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* =========================================================

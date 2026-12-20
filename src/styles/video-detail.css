@@ -3,7 +3,7 @@
  * ---------------------------------------------------------
  * 整体视觉
  *   - 主区从上到下：播放器 → 信息区 → 标签区 → 推荐
- *   - 右侧（>=1024px）固定 380px 推荐栏；移动端折到底部
+ *   - The recommendation rail stacks below the player at 1024px and below.
  *
  * 主要 BEM 块（前缀 vd-）
  *   .vd-page         详情页根
@@ -84,8 +84,8 @@
 /* ---------- Layout ---------- */
 .vd-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 400px;
-  gap: var(--space-7);
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--space-4);
   align-items: start;
 }
 

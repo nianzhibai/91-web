@@ -69,13 +69,10 @@ function toCount(value: number): number {
 /** 与视频网格 CSS 断点一致；首帧即可按正确列数折行。 */
 export function virtualGridColumns(input: {
   mobile: boolean;
-  tablet: boolean;
-  wide?: boolean;
+  desktop: boolean;
 }): number {
   if (input.mobile) return 1;
-  if (input.tablet) return 3;
-  if (input.wide) return 5;
-  return 4;
+  return input.desktop ? 4 : 3;
 }
 
 /**

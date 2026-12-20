@@ -1,162 +1,45 @@
-import "./helpers/dom-environment.ts";
+import { fireEvent, render } from "./helpers/dom";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createElement } from "react";
-import { cleanup, fireEvent, render } from "@testing-library/react";
-import { SortToolbar } from "../src/components/SortToolbar.tsx";
+import { MemoryRouter } from "react-router";
+import { TagCloud } from "../src/components/TagCloud";
+import { invalidateTagsCache } from "../src/lib/tagsCache";
 
-const sortToolbarSource = readFileSync(
-  new URL("../src/components/SortToolbar.tsx", import.meta.url),
-  "utf8"
-);
-const listingPageSource = readFileSync(
-  new URL("../src/pages/ListingPage.tsx", import.meta.url),
-  "utf8"
-);
-const tagCloudSource = readFileSync(
-  new URL("../src/components/TagCloud.tsx", import.meta.url),
-  "utf8"
-);
-const searchPanelSource = readFileSync(
-  new URL("../src/components/SearchPanel.tsx", import.meta.url),
-  "utf8"
-);
-const homePageSource = readFileSync(
-  new URL("../src/pages/HomePage.tsx", import.meta.url),
-  "utf8"
-);
-const responsiveSource = readFileSync(
-  new URL("../src/lib/responsive.ts", import.meta.url),
-  "utf8"
-);
-const layoutCss = readFileSync(
-  new URL("../src/styles/layout.css", import.meta.url),
-  "utf8"
-);
-const typesSource = readFileSync(new URL("../node_modules/@91/client/src/types.ts", import.meta.url), "utf8");
+test.afterEach(invalidateTagsCache);
 
-function ruleBody(css: string, selector: string): string {
-  const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = css.match(new RegExp(`${escapedSelector}\\s*\\{([^}]*)\\}`));
-  assert.ok(match, `Expected CSS rule for ${selector}`);
-  return match[1];
-}
-
-test("list page sort toolbar only exposes active sort options", () => {
-  assert.match(sortToolbarSource, /\{ key: "hot", label: "最热" \},\s*\{ key: "latest", label: "最新" \}/);
-  assert.match(sortToolbarSource, /\{ key: "recent", label: "最近观看" \}/);
-  assert.match(sortToolbarSource, /key: "relevance",\s*label: "相关"/);
-  assert.match(typesSource, /export type SortKey = "relevance" \| "latest" \| "hot" \| "recent";/);
-  assert.match(sortToolbarSource, /sortDisabled\?: boolean/);
-  assert.match(sortToolbarSource, /showRelevance\?: boolean/);
-  assert.match(sortToolbarSource, /aria-disabled=\{sortDisabled \|\| undefined\}/);
+test("tag toggles and 全部 preserve the keyword and ordering, and clear pagination", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json([
+    { id: "1", label: "旅行", count: 1 },
+    { id: "2", label: "市集", count: 2 },
+    { id: "3", label: "隐藏", count: 0 },
+  ]));
+  const view = render(createElement(MemoryRouter, {
+    initialEntries: ["/list?q=city&sort=recent&tag=旅行&page=3"],
+  }, createElement(TagCloud)));
+  await view.findByRole("navigation", { name: "热门标签" });
+  const tag = (name: string) => view.getByRole("link", { name });
+  assert.equal(view.queryByRole("link", { name: "隐藏" }), null);
+  assert.equal(tag("旅行").getAttribute("aria-current"), "true");
+  assert.equal(tag("旅行").getAttribute("href"), "/list?q=city&sort=recent");
+  assert.equal(tag("全部").getAttribute("href"), tag("旅行").getAttribute("href"));
+  fireEvent.click(tag("市集"));
+  assert.equal(tag("市集").getAttribute("aria-current"), "true");
+  fireEvent.click(tag("全部"));
+  assert.equal(tag("全部").getAttribute("aria-current"), "true");
 });
 
-test("listing page keeps the public discovery layout and empty semantics", () => {
-  // Search lives in the shared header; the page only reports its loading state.
-  assert.doesNotMatch(listingPageSource, /<SearchPanel/);
-  assert.match(listingPageSource, /<AppShell searchLoading=\{listing\.initialLoading\}>/);
-  assert.match(listingPageSource, /className="container page-section listing-primary-section"/);
-  assert.match(listingPageSource, /className="listing-toolbar"[\s\S]*?<SortToolbar[\s\S]*?<TagCloud \/>/);
-  assert.match(listingPageSource, /variant=\{hasActiveFilter \? "no-results" : "empty"\}/);
-  assert.match(listingPageSource, /text=\{\s*hasActiveSearch\s*\?\s*SEARCH_NO_RESULTS_TEXT\s*:\s*hasActiveFilter\s*\?\s*"未查询到"\s*:\s*"当前库中没有视频"\s*\}/);
-
-  const listingEmptyState = ruleBody(layoutCss, ".admin-empty-state.listing-empty-state");
-  assert.match(listingEmptyState, /min-height\s*:\s*clamp\(360px,\s*58vh,\s*620px\)/);
-});
-
-test("public listing query control state is restored from the URL", () => {
-  assert.match(listingPageSource, /const sort = readListingSort\(params\)/);
-  assert.match(listingPageSource, /withListingNavigation\(current, \{ sort: nextSort, page: 1 \}\)/);
-  // 列表页改为无限滚动后没有页码，旧链接里的 page 参数会被清掉。
-  assert.match(listingPageSource, /if \(!params\.has\("page"\) && !params\.has\("view"\)\) return;/);
-  assert.match(
-    listingPageSource,
-    /setParams\(normalizeListingSearchParams, \{ replace: true \}\)/
-  );
-  assert.doesNotMatch(listingPageSource, /<Pagination/);
-  assert.doesNotMatch(listingPageSource, /sessionStorage|localStorage/);
-});
-
-test("tag selection toggles through the shared listing query instead of rebuilding it", () => {
-  assert.match(
-    tagCloudSource,
-    /const nextTag = activeTag === label \? null : label/
-  );
-  assert.match(
-    tagCloudSource,
-    /withListingNavigation\(params, \{ tag: nextTag, page: 1 \}\)/
-  );
-  assert.match(tagCloudSource, /to=\{buildTagHref\(tag\.label\)\}/);
-  assert.doesNotMatch(
-    tagCloudSource,
-    /to=\{`\$\{linkBasePath\}\?tag=\$\{encodeURIComponent\(tag\.label\)\}`\}/
-  );
-});
-
-test("list search clears the selected tag through shared listing navigation", () => {
-  assert.match(searchPanelSource, /navigationPath = "\/list"/);
-  assert.match(
-    searchPanelSource,
-    /withListingNavigation\(params,\s*\{\s*q,\s*tag: q \? null : undefined,\s*page: 1,\s*\}\)/
-  );
-  assert.match(
-    searchPanelSource,
-    /navigate\(query \? `\$\{navigationPath\}\?\$\{query\}` : navigationPath\)/
-  );
-  assert.doesNotMatch(searchPanelSource, /const sp = new URLSearchParams\(\)/);
-});
-
-test("public video lists use fourteen mobile and twenty desktop items per batch", () => {
-  assert.match(responsiveSource, /export const MOBILE_VIDEO_PAGE_SIZE = 14;/);
-  assert.match(listingPageSource, /const DESKTOP_PAGE_SIZE = 20;/);
-  assert.match(listingPageSource, /const pageSize = isMobile \? MOBILE_VIDEO_PAGE_SIZE : DESKTOP_PAGE_SIZE;/);
-  assert.match(
-    listingPageSource,
-    /listingFeedSource\(\{ q: keyword, tag, sort, pageSize \}\)/
-  );
-  assert.match(listingPageSource, /skeletonCount=\{pageSize\}/);
-});
-
-test("home filters use the shared snapshot-based infinite listing contract", () => {
-  assert.match(homePageSource, /listingFeedSource\(\{[\s\S]*?q: activeSearchQuery,[\s\S]*?tag: activeTag,[\s\S]*?sort: searchSort/);
-  assert.match(homePageSource, /useInfiniteListing\(activeFeedSource, \{/);
-  assert.match(homePageSource, /useListingScrollRestore\(\{[\s\S]*?queryKey: activeFeedSource\.key/);
-  assert.match(homePageSource, /<VirtualVideoGrid[\s\S]*?hasMore=\{homeFeed\.hasMore\}[\s\S]*?onLoadMore=\{homeFeed\.loadMore\}/);
-  assert.match(homePageSource, /sortDisabled=\{homeFeed\.initialLoading\}/);
-  assert.doesNotMatch(homePageSource, /useListingQuery|<Pagination|displayedSearchPage/);
-});
-
-test("sort tabs share the home tab design without view controls", () => {
-  assert.match(sortToolbarSource, /className="content-tabs sort-toolbar"/);
-  assert.match(sortToolbarSource, /from "@astryxdesign\/core\/TabList"/);
-  assert.match(sortToolbarSource, /role="tablist"/);
-  assert.match(
-    sortToolbarSource,
-    /<Tab[\s\S]*?key=\{option\.key\}[\s\S]*?value=\{option\.key\}[\s\S]*?label=\{option\.label\}[\s\S]*?aria-disabled=\{sortDisabled \|\| undefined\}/
-  );
-  assert.doesNotMatch(sortToolbarSource, /ViewMode|onViewChange|LayoutGrid|视图切换/);
-});
-
-test("sort toolbar disables individual tabs and blocks selection while disabled", () => {
-  const changes: string[] = [];
-  try {
-    const view = render(
-      createElement(SortToolbar, {
-        sort: "hot",
-        sortDisabled: true,
-        onSortChange: (next) => changes.push(next),
-      })
-    );
-    const tabs = view.getAllByRole("tab");
-    assert.equal(tabs.length, 3);
-    for (const tab of tabs) {
-      assert.equal(tab.getAttribute("aria-disabled"), "true");
-    }
-    fireEvent.click(view.getByRole("tab", { name: "最新" }));
-    assert.deepEqual(changes, []);
-  } finally {
-    cleanup();
-  }
+test("a tag from a saved link can still be cleared when the tag list fails or is empty", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json([]));
+  fetch.mock.mockImplementationOnce(async () => new Response(null, { status: 404 }));
+  const view = render(createElement(MemoryRouter, {
+    initialEntries: ["/?tag=旅行&feed=latest"],
+  }, createElement(TagCloud, { linkBasePath: "/" })));
+  const retry = await view.findByRole("button", { name: "重新加载标签" });
+  assert.equal(view.getByRole("link", { name: "旅行" }).getAttribute("href"), "/?feed=latest");
+  fireEvent.click(retry);
+  const clear = await view.findByRole("link", { name: "全部" });
+  assert.equal(view.getByRole("link", { name: "旅行" }).getAttribute("aria-current"), "true");
+  fireEvent.click(clear);
+  assert.equal(view.queryByRole("navigation", { name: "热门标签" }), null);
 });

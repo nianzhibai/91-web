@@ -1,19 +1,9 @@
-/* =========================================================
- * Navigation
- * 顶部栏（Logo + 全局搜索 + 操作） + 侧边导航
- *
- *   ≥ 1280px  侧边栏展开，图标 + 文字
- *   992–1279  侧边栏收成图标轨道（详情页在宽屏上也保持轨道）
- *   < 992px   隐藏侧边栏，导航进入右上角菜单
- * ========================================================= */
-
+/* Global navigation and search */
 .main-nav {
   position: relative;
   padding-top: env(safe-area-inset-top, 0px);
-  background: var(--glass-nav);
-  border-bottom: 1px solid var(--border-subtle);
-  backdrop-filter: saturate(1.6) blur(18px);
-  -webkit-backdrop-filter: saturate(1.6) blur(18px);
+  background: var(--bg-page);
+  border-bottom: 1px solid var(--border-default);
 }
 
 /*
@@ -32,441 +22,447 @@ html[data-theme="light"][data-display-mode="standalone"] .main-nav::before {
 }
 
 .main-nav__inner {
-  display: flex;
+  --icon-inset: calc((var(--space-8) - var(--space-5)) / 2);
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
   height: var(--header-height);
   gap: var(--space-4);
-  padding-inline: 20px;
 }
 
-/* ----- Logo ----- */
+.main-nav__browse,
+.main-nav__actions,
+.main-nav__search {
+  display: flex;
+  align-items: center;
+}
+
+.main-nav__toggle,
+.main-nav__shorts,
+.main-nav__search-toggle,
+.main-nav__upload,
+.main-nav__profile {
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-default);
+}
+
+.main-nav__search-toggle[data-active] {
+  color: var(--brand);
+}
+
+/* Keep the trigger still when the popup takes focus and ends the press. */
+.main-nav__toggle,
+.main-nav__profile {
+  transform: none;
+}
+
+.main-nav__toggle svg,
+.main-nav__search-toggle svg,
+.main-nav__profile svg {
+  flex: none;
+}
+
+.main-nav__toggle:is(:active, [aria-expanded="true"]),
+.main-nav__profile:is(:active, [aria-expanded="true"]) {
+  color: var(--text-strong);
+}
+
+.nav-panel__shortcut[aria-current] .nav-panel__shortcut-icon {
+  color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.main-nav__shorts {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .main-nav__logo {
   display: inline-flex;
-  flex: 0 0 auto;
   align-items: center;
-  gap: 10px;
-  border-radius: var(--radius-sm);
-  color: var(--text-strong);
+  justify-content: center;
+  min-height: var(--space-8);
+  min-width: var(--space-9);
+  border-radius: var(--radius-xs);
   transition: transform var(--transition-fast);
   -webkit-tap-highlight-color: transparent;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .main-nav__logo:hover {
-    color: var(--text-strong);
-    transform: scale(1.02);
-  }
-
-  .main-nav__logo:hover .main-nav__logo-mark {
-    transform: scale(1.02);
-    filter: drop-shadow(0 4px 12px var(--brand-soft));
-  }
-}
-
 .main-nav__logo-mark {
-  display: grid;
-  place-items: center;
-  width: 36px;
+  display: block;
+  width: auto;
   height: 36px;
-  background: transparent;
-  position: relative;
-  isolation: isolate;
-  transition: transform var(--transition-fast), filter var(--transition-normal);
 }
 
 .main-nav__logo:active {
-  transform: scale(0.98);
-}
-
-.main-nav__logo:active .main-nav__logo-mark {
-  transform: scale(0.98);
-}
-
-.main-nav__logo-img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-/* ----- 全局搜索 ----- */
-.main-nav__search {
-  position: relative;
-  flex: 1 1 auto;
-  min-width: 0;
-  max-width: 600px;
-  margin-inline: auto;
-}
-
-.main-nav__search-hint {
-  position: absolute;
-  top: 50%;
-  right: 12px;
-  pointer-events: none;
-  transform: translateY(-50%);
-  transition: opacity var(--transition-fast);
-}
-
-.main-nav__search:focus-within .main-nav__search-hint,
-.main-nav__search:has(input:not(:placeholder-shown)) .main-nav__search-hint {
-  opacity: 0;
-}
-
-/* ----- 右侧操作 ----- */
-.main-nav__actions {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.main-nav__action {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-pill);
-  color: var(--text-default);
-  font-size: var(--font-sm);
-  font-weight: var(--weight-medium);
-  transition: background var(--transition-fast), border-color var(--transition-fast),
-    color var(--transition-fast);
-  -webkit-tap-highlight-color: transparent;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .main-nav__action:hover {
-    background: var(--bg-hover);
-    border-color: var(--border-strong);
-    color: var(--text-strong);
-  }
-}
-
-/* ----- 菜单（仅窄屏展开时显示） ----- */
-.main-nav__list {
-  display: none;
-  gap: var(--space-1);
-  align-items: center;
-}
-
-.main-nav__link {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  height: 40px;
-  padding: 0 14px;
-  border-radius: var(--radius-sm);
-  font-size: var(--font-base);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
-  transition: color var(--transition-fast), background var(--transition-fast);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .main-nav__link:hover {
-    color: var(--text-strong);
-    background: var(--bg-hover);
-  }
-}
-
-.main-nav__link.is-active {
-  color: var(--text-strong);
-  background: var(--bg-active);
-}
-
-/* ----- 菜单按钮 ----- */
-.main-nav__toggle {
-  display: none;
-  flex: 0 0 auto;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  color: var(--text-strong);
-  background: transparent;
-  border: 0;
-  align-items: center;
-  justify-content: center;
-  transition: background var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
-  -webkit-tap-highlight-color: transparent;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .main-nav__toggle:hover {
-    background: transparent;
-    transform: scale(1.04);
-  }
-}
-
-.main-nav__toggle:active {
   transform: scale(0.96);
 }
 
-/* Astryx `lg` IconButton caps its icon wrapper at 20px; let the 26px menu icon
- * and 22px close icon render at their authored size inside the 38px button. */
-.main-nav__toggle span:has(> svg) {
-  width: auto;
-  height: auto;
-}
-
-.main-nav__toggle svg {
-  flex: none;
-}
-
-/* =========================================================
- * Side navigation
- * ========================================================= */
-.side-nav {
-  display: none;
-}
-
-.side-nav__list {
-  display: grid;
-  gap: 2px;
-}
-
-.side-nav__link {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  color: var(--text-muted);
-  border-radius: 10px;
-  transition: color var(--transition-fast), background var(--transition-fast);
-  -webkit-tap-highlight-color: transparent;
-}
-
-.side-nav__icon {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  transition: transform var(--transition-normal);
-}
-
-.side-nav__label {
+.main-nav__search {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  gap: var(--space-2);
+}
+
+.main-nav__browse,
+.main-nav__actions {
+  gap: inherit;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .side-nav__link:hover {
+  .main-nav__logo:hover {
+    transform: scale(1.03);
+  }
+
+  .main-nav__toggle:hover,
+  .main-nav__shorts:hover,
+  .main-nav__upload:hover,
+  .main-nav__profile:hover,
+  .main-nav__search-toggle:not([data-active]):hover {
     color: var(--text-strong);
-    background: var(--bg-hover);
-  }
-}
-
-.side-nav__link:active .side-nav__icon {
-  transform: scale(0.92);
-}
-
-.side-nav__link.is-active {
-  color: var(--text-strong);
-  background: var(--bg-active);
-  font-weight: var(--weight-semibold);
-}
-
-.side-nav__divider {
-  height: 1px;
-  margin: var(--space-3) var(--space-2);
-  background: var(--border-subtle);
-}
-
-.side-nav__heading {
-  display: none;
-  margin: 0 12px 6px;
-  color: var(--text-faint);
-  font-size: var(--font-xs);
-  font-weight: var(--weight-medium);
-  letter-spacing: 0.04em;
-}
-
-.side-nav__footer {
-  margin-top: auto;
-  padding-top: var(--space-3);
-}
-
-@media (min-width: 992px) {
-  .main-nav__list,
-  .main-nav__toggle {
-    display: none;
-  }
-
-  .side-nav {
-    position: sticky;
-    top: calc(var(--header-height) + env(safe-area-inset-top, 0px));
-    z-index: 1;
-    display: flex;
-    flex: 0 0 auto;
-    flex-direction: column;
-    align-self: flex-start;
-    width: var(--sidebar-rail-width);
-    height: calc(100vh - var(--header-height) - env(safe-area-inset-top, 0px));
-    height: calc(100dvh - var(--header-height) - env(safe-area-inset-top, 0px));
-    padding: 10px 6px 16px;
-    overflow-x: hidden;
-    overflow-y: auto;
-    scrollbar-width: none;
-  }
-
-  .side-nav::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* 轨道：图标在上，文字在下 */
-  .side-nav__link {
-    flex-direction: column;
-    justify-content: center;
-    gap: 5px;
-    min-height: 62px;
-    padding: 8px 2px;
-    font-size: 11px;
-    font-weight: var(--weight-medium);
-    line-height: 1.2;
-    text-align: center;
-  }
-
-  .side-nav__link.is-active {
-    font-weight: var(--weight-semibold);
-  }
-
-  .side-nav__label {
-    max-width: 100%;
-  }
-
-  .side-nav__divider {
-    margin: var(--space-2) 14px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .app-shell:not(.app-shell--compact-nav) .side-nav {
-    width: var(--sidebar-width);
-    padding: 12px 12px 20px;
-  }
-
-  .app-shell:not(.app-shell--compact-nav) .side-nav__link {
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 14px;
-    min-height: 40px;
-    padding: 0 12px;
-    font-size: var(--font-base);
-    text-align: left;
-  }
-
-  .app-shell:not(.app-shell--compact-nav) .side-nav__divider {
-    margin: var(--space-3) 12px;
-  }
-
-  .app-shell:not(.app-shell--compact-nav) .side-nav__heading {
-    display: block;
-  }
-
-  /* 展开的侧边栏占据左侧时，Logo 与侧边栏图标纵向对齐。 */
-  .app-shell:not(.app-shell--compact-nav) .main-nav__logo {
-    margin-left: 8px;
-  }
-}
-
-/* ----- 窄屏：菜单按钮 + 下拉菜单 ----- */
-@media (max-width: 991px) {
-  .main-nav__inner {
-    gap: var(--space-3);
-    padding-inline: 16px 10px;
-  }
-
-  .main-nav__search {
-    max-width: none;
-  }
-
-  .main-nav__search-hint,
-  .main-nav__actions {
-    display: none;
-  }
-
-  .main-nav__toggle {
-    display: inline-flex;
-    margin-left: auto;
-  }
-
-  /* Floating card menu */
-  .main-nav.is-open .main-nav__list {
-    display: flex;
-    position: absolute;
-    top: calc(64px + env(safe-area-inset-top, 0px));
-    right: var(--space-3);
-    width: min(200px, calc(100vw - 24px));
-    margin-top: 6px;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-    padding: 6px;
-    /* Opaque on purpose: the header already applies a backdrop filter, and a
-     * nested translucent backdrop lets page content bleed through the menu. */
-    background: var(--bg-elevated);
-    border: 1px solid var(--border-default);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-xl);
-    transform-origin: top right;
-    animation: mobile-nav-pop var(--motion-normal) var(--ease-out);
-  }
-
-  @keyframes mobile-nav-pop {
-    from {
-      opacity: 0;
-      transform: translateY(-6px) scale(0.97);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0) scale(1);
-    }
-  }
-
-  .main-nav.is-open .main-nav__link {
-    width: 100%;
-    height: 42px;
-    padding: 0 var(--space-3);
-    border-radius: var(--radius-sm);
-    justify-content: flex-start;
-    font-size: var(--font-base);
-  }
-
-  .main-nav__divider {
-    width: auto;
-    margin: 4px var(--space-2);
   }
 }
 
 @media (max-width: 768px) {
+  .main-nav__inner {
+    grid-template-columns: 1fr auto 1fr;
+    height: var(--space-9);
+    gap: var(--space-2);
+  }
+
+  /* Match the visible icon inset on both sides and keep the logo centered. */
+  .main-nav__inner:not(.is-searching) {
+    padding-inline: max(var(--space-3) - var(--icon-inset),
+      env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  }
+
+  .main-nav__logo-mark {
+    height: var(--space-7);
+  }
+
+  .main-nav__actions {
+    justify-self: end;
+  }
+
+  .main-nav__inner:not(.is-searching) .main-nav__search,
+  .main-nav__inner.is-searching > :not(.main-nav__search) {
+    display: none;
+  }
+
+  .main-nav__search {
+    grid-column: 1 / -1;
+  }
+
   .app-shell--mobile-auto-hide-nav .app-shell__nav-stack {
     transform: translateY(0);
     transition: transform 260ms var(--ease-out);
     will-change: transform;
   }
 
-  .app-shell--mobile-auto-hide-nav.is-mobile-nav-hidden .app-shell__nav-stack {
+  .app-shell--mobile-auto-hide-nav.is-mobile-nav-hidden .app-shell__nav-stack:not(:focus-within) {
     transform: translateY(-100%);
   }
+}
 
-  .app-shell--mobile-auto-hide-nav .main-nav {
-    position: relative;
-    z-index: auto;
-  }
+/* Outside the native top layer, a translated drawer can widen the document.
+ * The dialog stays open until its exit transition finishes. */
+dialog.nav-drawer:not([open]) {
+  display: none;
+}
 
+@media (min-width: 769px) {
+  /* Align the visible glyphs with the cards while keeping the full hit areas. */
   .main-nav__inner {
-    height: 58px;
+    padding-inline: calc(var(--container-pad-x) - var(--icon-inset));
   }
 
-  .main-nav__logo-mark {
-    width: 34px;
-    height: 34px;
+  .main-nav__search {
+    margin-inline: var(--space-2);
   }
 
-  .main-nav.is-open .main-nav__list {
-    top: calc(58px + env(safe-area-inset-top, 0px));
+  .main-nav__browse,
+  .main-nav__actions {
+    position: relative;
+    --menu-surface: var(--bg-page);
+    --menu-overhang: calc((var(--header-height) - var(--space-8)) / 2);
+    --menu-corner: calc(var(--space-8) + var(--menu-overhang));
+  }
+
+  /* Extend the open menu behind its trigger without moving the button. */
+  :is(.main-nav__browse, .main-nav__actions):has(> [aria-expanded="true"])::before,
+  :is(.main-nav__browse, .main-nav__actions):has(> [aria-expanded="true"])::after {
+    content: "";
+    position: absolute;
+    /* Cover the header's 1px rule even at fractional zoom. */
+    inset-block-end: calc(-1 * var(--menu-overhang) - 1px);
+    pointer-events: none;
+  }
+
+  .main-nav__browse::before,
+  .main-nav__actions::before {
+    inset-block-start: calc(-1 * var(--space-1));
+    width: var(--header-height);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--menu-surface);
+    box-shadow: 0 0 0 1px var(--border-default);
+  }
+
+  /* Round the inside corner where the trigger meets the wider panel. */
+  .main-nav__browse::after,
+  .main-nav__actions::after {
+    width: var(--radius-md);
+    height: var(--radius-md);
+    background: radial-gradient(circle var(--radius-md) at top right,
+      transparent calc(100% - 1px), var(--border-default) 100%, var(--menu-surface) calc(100% + 1px));
+  }
+
+  .main-nav__browse::before {
+    inset-inline-start: calc(-1 * var(--menu-overhang));
+  }
+
+  .main-nav__actions::before {
+    inset-inline-end: calc(-1 * var(--menu-overhang));
+  }
+
+  .main-nav__browse::after {
+    inset-inline-start: var(--menu-corner);
+  }
+
+  .main-nav__actions::after {
+    inset-inline-end: var(--menu-corner);
+    transform: scaleX(-1);
+  }
+}
+
+.nav-browse-popover,
+.nav-account-popover {
+  /* Mirror the trigger gap and the popover's minimum viewport gutter. */
+  --anchor-offset: calc(var(--menu-overhang) + max(0px, var(--space-4) + var(--icon-inset) - var(--container-pad-x)));
+  width: 100%;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--header-height) - var(--space-4));
+  margin-block-start: calc(var(--menu-overhang) - var(--space-1));
+  background: var(--menu-surface);
+  box-shadow: var(--shadow-xl), 0 0 0 1px var(--border-default);
+  /* Keep the shadow below the header so it never crosses the join. */
+  clip-path: inset(0 -100% -100%);
+}
+
+.nav-browse-popover {
+  margin-inline-start: calc(-1 * var(--anchor-offset));
+  border-radius: 0 var(--radius-lg) var(--radius-lg);
+}
+
+.nav-account-popover {
+  margin-inline-start: var(--anchor-offset);
+  border-radius: var(--radius-md);
+  border-start-end-radius: 0;
+}
+
+.nav-panel {
+  background: var(--bg-page);
+  color: var(--text-strong);
+  padding: var(--space-5);
+  font-size: var(--font-md);
+}
+
+.nav-browse-popover .nav-panel {
+  background: transparent;
+  padding: var(--space-3);
+}
+
+.nav-browse-popover .nav-panel__links {
+  gap: var(--space-2);
+}
+
+.nav-browse-popover .nav-panel__row {
+  padding-inline: var(--space-2);
+  background: var(--bg-hover);
+}
+
+.nav-account-popover .nav-panel {
+  background: transparent;
+  padding-bottom: var(--space-3);
+}
+
+.nav-drawer .nav-panel {
+  min-height: 100%;
+}
+
+.nav-panel__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  font-size: var(--font-xl);
+  line-height: var(--line-tight);
+}
+
+.nav-panel__header > button {
+  margin-inline-start: auto;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  background: var(--bg-hover);
+}
+
+.nav-panel__header > button span:has(> svg),
+.nav-panel__header > button svg {
+  width: var(--space-6);
+  height: var(--space-6);
+}
+
+.nav-panel__links {
+  display: grid;
+  gap: calc(var(--space-5) / 2);
+}
+
+.nav-panel__row,
+.nav-panel__logout {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  font-size: var(--font-base);
+  border-radius: var(--radius-md);
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.nav-panel__row {
+  min-height: 52px;
+  padding-inline: var(--space-5);
+  gap: var(--space-4);
+  font-weight: var(--weight-semibold);
+  color: var(--text-default);
+  background: var(--bg-surface);
+}
+
+.nav-panel__row > svg {
+  flex: none;
+  color: var(--text-strong);
+}
+
+.nav-panel__row:active,
+.nav-panel__row[aria-current] {
+  background: var(--bg-active);
+  color: var(--text-strong);
+}
+
+.nav-panel__row[aria-current] {
+  font-weight: var(--weight-bold);
+}
+
+.nav-panel__row[aria-current] > svg {
+  color: var(--brand);
+}
+
+.nav-panel__divider {
+  margin-block: var(--space-4);
+}
+
+.nav-panel__avatar,
+.nav-panel__shortcut-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--radius-pill);
+}
+
+.nav-panel__avatar {
+  width: 48px;
+  height: 48px;
+  background: var(--bg-hover);
+  color: var(--text-strong);
+}
+
+.nav-panel__identity {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.nav-panel__identity span {
+  color: var(--text-muted);
+  font-size: var(--font-sm);
+}
+
+.nav-drawer .nav-panel--account {
+  display: flex;
+  flex-direction: column;
+}
+
+.nav-panel__shortcuts {
+  display: flex;
+  margin-bottom: auto;
+  gap: var(--space-2);
+}
+
+.nav-panel__shortcut {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  border-radius: var(--radius-md);
+  font-size: var(--font-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.nav-panel__shortcut-icon {
+  width: var(--space-9);
+  height: var(--space-9);
+  background: var(--bg-hover);
+  color: var(--text-default);
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.nav-panel__shortcut:only-child {
+  flex-direction: row;
+  gap: var(--space-4);
+  font-size: var(--font-md);
+}
+
+.nav-panel__logout {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding-inline: var(--space-4);
+  gap: var(--space-3);
+  font-weight: var(--weight-medium);
+  color: var(--text-muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-panel__header > button:hover,
+  .nav-panel__row:not([aria-current]):hover,
+  .nav-panel__shortcut:not([aria-current]):hover .nav-panel__shortcut-icon {
+    background: var(--bg-active);
+    color: var(--text-strong);
+  }
+}
+
+@media (max-width: 768px) {
+  .nav-drawer .nav-panel {
+    padding-top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
+    padding-inline: max(var(--space-5), env(safe-area-inset-left, 0px))
+      max(var(--space-5), env(safe-area-inset-right, 0px));
+  }
+
+  .nav-drawer .nav-panel--browse {
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-inline: max(var(--space-4), env(safe-area-inset-left, 0px))
+      max(var(--space-4), env(safe-area-inset-right, 0px));
+    padding-bottom: max(var(--space-5), env(safe-area-inset-bottom, 0px));
+  }
+
+  .nav-panel--browse .nav-panel__header {
+    min-height: var(--header-height);
+    margin-bottom: var(--space-2);
+  }
+
+  .nav-panel--browse .nav-panel__header > button {
+    background: transparent;
   }
 }

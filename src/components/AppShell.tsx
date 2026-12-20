@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useState } from "react";
-import { TopBar } from "./TopBar";
-import { MainNav, SideNav } from "./MainNav";
+import { IconContext } from "@phosphor-icons/react/dist/lib/context";
+import { MainNav } from "./MainNav";
 import { Footer } from "./Footer";
 import { BackToTop } from "./BackToTop";
 import { MOBILE_NAV_QUERY } from "@/lib/responsive";
@@ -14,11 +14,12 @@ import { useRouteActivity } from "@/lib/routeActivity";
 type Props = {
   children: ReactNode;
   mobileAutoHideNav?: boolean;
-  /** "compact" keeps the sidebar as an icon rail, giving players more width. */
-  navMode?: "full" | "compact";
   /** Drives the header search progress line while a result set is loading. */
   searchLoading?: boolean;
 };
+
+// Limit the icon defaults to the public shell, including its portaled overlays.
+const PUBLIC_ICON_DEFAULTS = { weight: "bold", "aria-hidden": true } as const;
 
 const SCROLL_DELTA_THRESHOLD = 6;
 const HIDE_AFTER_SCROLL_Y = 56;
@@ -26,7 +27,6 @@ const HIDE_AFTER_SCROLL_Y = 56;
 export function AppShell({
   children,
   mobileAutoHideNav = false,
-  navMode = "full",
   searchLoading = false,
 }: Props) {
   const scrollRootRef = usePageScrollRoot();
@@ -94,26 +94,21 @@ export function AppShell({
 
   const className = [
     "app-shell",
-    navMode === "compact" ? "app-shell--compact-nav" : "",
     mobileAutoHideNav ? "app-shell--mobile-auto-hide-nav" : "",
     mobileNavHidden ? "is-mobile-nav-hidden" : "",
     backToTopVisible ? "is-back-to-top-visible" : "",
   ].filter(Boolean).join(" ");
 
   return (
-    <div className={className}>
-      <div className="app-shell__nav-stack">
-        <TopBar />
-        <MainNav searchLoading={searchLoading} />
+    <IconContext value={PUBLIC_ICON_DEFAULTS}>
+      <div className={className}>
+        <header className="app-shell__nav-stack">
+          <MainNav searchLoading={searchLoading} />
+        </header>
+        <main className="app-shell__main">{children}</main>
+        <Footer />
+        <BackToTop onVisibilityChange={setBackToTopVisible} />
       </div>
-      <div className="app-shell__body">
-        <SideNav />
-        <div className="app-shell__content">
-          <main className="app-shell__main">{children}</main>
-          <Footer />
-        </div>
-      </div>
-      <BackToTop onVisibilityChange={setBackToTopVisible} />
-    </div>
+    </IconContext>
   );
 }

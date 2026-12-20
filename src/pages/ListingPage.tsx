@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { AdminEmptyVisual } from "@/admin/AdminEmptyVisual";
 import { AppShell } from "@/components/AppShell";
 import { InfiniteFeedStatus } from "@/components/InfiniteFeedStatus";
 import { ListingLoadError } from "@/components/ListingLoadError";
-import { SortToolbar } from "@/components/SortToolbar";
 import { TagCloud } from "@/components/TagCloud";
 import { VideoGrid } from "@/components/VideoGrid";
 import { VirtualVideoGrid } from "@/components/VirtualVideoGrid";
@@ -12,7 +11,6 @@ import { listingFeedSource } from "@/lib/infiniteFeedSource";
 import {
   readListingSort,
   normalizeListingSearchParams,
-  withListingNavigation,
 } from "@/lib/listingSearchParams";
 import { MOBILE_VIDEO_PAGE_SIZE, useIsMobile } from "@/lib/responsive";
 import { useRouteActivity } from "@/lib/routeActivity";
@@ -22,7 +20,6 @@ import {
   useListingRestoreTarget,
   useListingScrollRestore,
 } from "@/lib/useListingScrollRestore";
-import type { SortKey } from "@/types";
 
 const DESKTOP_PAGE_SIZE = 20;
 
@@ -95,31 +92,12 @@ export default function ListingPage() {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, [queryKey]);
 
-  const handleSortChange = useCallback(
-    (nextSort: SortKey) => {
-      setParams(
-        (current) =>
-          withListingNavigation(current, { sort: nextSort, page: 1 }),
-        { replace: true }
-      );
-    },
-    [setParams]
-  );
-
   const { loadingMore } = listing;
 
   return (
     <AppShell searchLoading={listing.initialLoading}>
       <div className="container page-section listing-primary-section">
-        <div className="listing-toolbar">
-          <SortToolbar
-            sort={sort}
-            showRelevance={hasActiveSearch}
-            sortDisabled={listing.initialLoading}
-            onSortChange={handleSortChange}
-          />
-          <TagCloud />
-        </div>
+        <TagCloud />
 
         {showSkeleton ? (
           <VideoGrid

@@ -1,4 +1,4 @@
-import { memo, type FormEvent, useEffect, useRef, useState } from "react";
+import { memo, type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { Search, X } from "lucide-react";
 import { IconButton } from "@astryxdesign/core/IconButton";
@@ -11,6 +11,7 @@ type SearchPanelProps = {
   navigationPath?: string;
   placeholder?: string;
   className?: string;
+  icons?: { search: ReactNode; clear: ReactNode };
 };
 
 export const SearchPanel = memo(function SearchPanel({
@@ -18,8 +19,9 @@ export const SearchPanel = memo(function SearchPanel({
   onSearch,
   loading = false,
   navigationPath = "/list",
-  placeholder = "搜你想搜",
+  placeholder,
   className,
+  icons,
 }: SearchPanelProps = {}) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -116,7 +118,7 @@ export const SearchPanel = memo(function SearchPanel({
         size="sm"
         label="搜索"
         aria-disabled={submitUnavailable || undefined}
-        icon={<Search size={16} aria-hidden="true" />}
+        icon={icons?.search ?? <Search size={16} aria-hidden="true" />}
       />
       {searchInput}
       <IconButton
@@ -126,7 +128,7 @@ export const SearchPanel = memo(function SearchPanel({
         onClick={handleReset}
         label="清空搜索"
         isDisabled={!keyword}
-        icon={<X size={16} aria-hidden="true" />}
+        icon={icons?.clear ?? <X size={16} aria-hidden="true" />}
       />
       <span className="sr-only" role="status">{loading ? "正在加载搜索结果" : ""}</span>
     </form>
