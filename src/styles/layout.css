@@ -114,6 +114,11 @@
   }
 }
 
+.listing-primary-section > .section-header {
+  margin-top: 0;
+  padding-bottom: var(--space-4);
+}
+
 /* 无限滚动列表尾部的加载提示 */
 .listing-infinite-status {
   display: flex;
@@ -677,6 +682,18 @@
 @media (max-width: 1279px) {
   :root {
     --container-pad-x: 24px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Align the liked videos heading with single-column card text. */
+  .listing-primary-section:has(> .section-header) {
+    padding-top: 0;
+  }
+
+  .listing-primary-section > .section-header {
+    margin-inline: calc(var(--space-2) - var(--container-pad-x));
+    padding-block: var(--space-3);
   }
 }
 

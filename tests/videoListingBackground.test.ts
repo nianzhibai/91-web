@@ -11,7 +11,6 @@ import {
 import {
   continueVideoDetailNavigationState,
   createVideoDetailNavigationState,
-  isVideoListingPath,
   readVideoListingBackground,
 } from "../src/lib/videoListingBackground.ts";
 
@@ -61,11 +60,12 @@ test("video detail navigation retains one same-document listing location", () =>
   );
 });
 
-test("only home and list pages can become retained video backgrounds", () => {
-  assert.equal(isVideoListingPath("/"), true);
-  assert.equal(isVideoListingPath("/list"), true);
-  assert.equal(isVideoListingPath("/list/"), true);
-  assert.equal(isVideoListingPath("/shorts"), false);
+test("home, video listings and liked videos can be retained behind a detail", () => {
+  for (const pathname of ["/", "/list", "/list/", "/liked"]) {
+    const location = { ...listingLocation, pathname };
+    const state = createVideoDetailNavigationState(pathname, location);
+    assert.deepEqual(readVideoListingBackground(state), location);
+  }
   const unrelated: Location = {
     ...listingLocation,
     pathname: "/shorts",

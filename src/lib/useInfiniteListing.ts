@@ -12,6 +12,7 @@ import {
   getDeletedVideoIDs,
   subscribeVideoDeletions,
 } from "@/lib/videoDeletions";
+import { subscribeSessionCleanup } from "@/lib/sessionCleanup";
 import type { VideoFeedCursor } from "@/data/videos";
 import {
   emptyInfiniteListingState,
@@ -44,6 +45,7 @@ type CachedInfiniteListing = {
 };
 
 const infiniteListingCache = new Map<string, CachedInfiniteListing>();
+subscribeSessionCleanup(() => clearInfiniteListingCache());
 
 subscribeVideoDeletions(() => {
   for (const [key, cached] of infiniteListingCache) {

@@ -44,6 +44,7 @@ import { useDocumentScrollLock } from "@/lib/useDocumentScrollLock";
 import { useNativeBackNavigation } from "@/lib/useNativeBack";
 import { rememberVideoReturnPath, routeToPath } from "@/lib/videoReturnPath";
 import {
+  LIKED_VIDEOS_PATH,
   isVideoListingPath,
   readVideoListingBackground,
 } from "@/lib/videoListingBackground";
@@ -168,6 +169,16 @@ function ListingRoutes({ location }: { location: Location }) {
           <RequireAuth>
             <PageSuspense>
               <ListingPage />
+            </PageSuspense>
+          </RequireAuth>
+        }
+      />
+      <Route
+        path={LIKED_VIDEOS_PATH}
+        element={
+          <RequireAuth>
+            <PageSuspense>
+              <ListingPage liked />
             </PageSuspense>
           </RequireAuth>
         }

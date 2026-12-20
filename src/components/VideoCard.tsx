@@ -21,12 +21,14 @@ import { VideoThumbnail } from "./VideoThumbnail";
 
 type Props = {
   video: VideoItem;
+  showSourceBadge?: boolean;
   eager?: boolean;
   highPriority?: boolean;
 };
 
 export const VideoCard = memo(function VideoCard({
   video,
+  showSourceBadge = true,
   eager = false,
   highPriority = false,
 }: Props) {
@@ -134,7 +136,7 @@ export const VideoCard = memo(function VideoCard({
             </div>
           )}
 
-          {video.sourceLabel && (
+          {showSourceBadge && video.sourceLabel && (
             <span
               className={`source-badge${hasOriginalBadge ? " source-badge--stacked" : ""}`}
               data-kind={sourceKindFromLabel(video.sourceLabel)}

@@ -1,19 +1,22 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { AdminEmptyVisual } from "@/admin/AdminEmptyVisual";
 import { AppShell } from "@/components/AppShell";
 import { InfiniteFeedStatus } from "@/components/InfiniteFeedStatus";
 import { ListingLoadError } from "@/components/ListingLoadError";
+import { SectionHeader } from "@/components/SectionHeader";
 import { TagCloud } from "@/components/TagCloud";
 import { VideoGrid } from "@/components/VideoGrid";
 import { VirtualVideoGrid } from "@/components/VirtualVideoGrid";
-import { listingFeedSource } from "@/lib/infiniteFeedSource";
+import { readLikedRevision, subscribeLikedVideos } from "@/data/videos";
+import { likedFeedSource, listingFeedSource } from "@/lib/infiniteFeedSource";
 import {
   readListingSort,
   normalizeListingSearchParams,
 } from "@/lib/listingSearchParams";
 import { MOBILE_VIDEO_PAGE_SIZE, useIsMobile } from "@/lib/responsive";
 import { useRouteActivity } from "@/lib/routeActivity";
+import { LIKED_VIDEOS_TITLE } from "@/lib/videoListingBackground";
 import { useInfiniteListing } from "@/lib/useInfiniteListing";
 import { SEARCH_NO_RESULTS_TEXT } from "@/lib/searchCopy";
 import {
@@ -26,7 +29,7 @@ const DESKTOP_PAGE_SIZE = 20;
 // 距列表尾部还有两行时就续下一批，滚动到底之前数据已经在路上。
 const PREFETCH_ROWS = 2;
 
-export default function ListingPage() {
+export default function ListingPage({ liked = false }: { liked?: boolean }) {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const routeActive = useRouteActivity();
@@ -35,9 +38,12 @@ export default function ListingPage() {
   const sort = readListingSort(params);
   const isMobile = useIsMobile();
   const pageSize = isMobile ? MOBILE_VIDEO_PAGE_SIZE : DESKTOP_PAGE_SIZE;
+  const revision = useSyncExternalStore(subscribeLikedVideos, () => liked ? readLikedRevision() : 0);
   const source = useMemo(
-    () => listingFeedSource({ q: keyword, tag, sort, pageSize }),
-    [keyword, tag, sort, pageSize]
+    () => liked
+      ? likedFeedSource(pageSize, revision)
+      : listingFeedSource({ q: keyword, tag, sort, pageSize }),
+    [liked, revision, keyword, tag, sort, pageSize]
   );
   const queryKey = source.key;
 
@@ -71,12 +77,12 @@ export default function ListingPage() {
   const previousQueryKeyRef = useRef(queryKey);
 
   useEffect(() => {
-    document.title = keyword
+    document.title = liked ? LIKED_VIDEOS_TITLE : keyword
       ? `搜索 "${keyword}"`
       : tag
       ? `标签 ${tag}`
       : "视频列表";
-  }, [keyword, tag]);
+  }, [liked, keyword, tag]);
 
   // 无限滚动只保留卡片网格，清理旧链接的页码和视图参数。
   useEffect(() => {
@@ -89,15 +95,15 @@ export default function ListingPage() {
   useEffect(() => {
     if (previousQueryKeyRef.current === queryKey) return;
     previousQueryKeyRef.current = queryKey;
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, [queryKey]);
+    if (routeActive) window.scrollTo({ top: 0, behavior: "auto" });
+  }, [queryKey, routeActive]);
 
   const { loadingMore } = listing;
 
   return (
     <AppShell searchLoading={listing.initialLoading}>
       <div className="container page-section listing-primary-section">
-        <TagCloud />
+        {liked ? <SectionHeader title={LIKED_VIDEOS_TITLE} /> : <TagCloud />}
 
         {showSkeleton ? (
           <VideoGrid
@@ -115,11 +121,13 @@ export default function ListingPage() {
           <AdminEmptyVisual
             variant={hasActiveFilter ? "no-results" : "empty"}
             text={
-              hasActiveSearch
-                ? SEARCH_NO_RESULTS_TEXT
-                : hasActiveFilter
-                  ? "未查询到"
-                  : "当前库中没有视频"
+              liked
+                ? "还没有点赞的视频"
+                : hasActiveSearch
+                  ? SEARCH_NO_RESULTS_TEXT
+                  : hasActiveFilter
+                    ? "未查询到"
+                    : "当前库中没有视频"
             }
             className="admin-empty-state admin-empty-state--plain listing-empty-state"
           />
@@ -127,6 +135,7 @@ export default function ListingPage() {
           <>
             <VirtualVideoGrid
               videos={items}
+              showSourceBadge={!liked}
               snapshotRef={gridRef}
               initialSnapshot={gridSnapshot}
               key={`${queryKey}:${listing.feedToken}`}

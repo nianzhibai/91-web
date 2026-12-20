@@ -28,9 +28,30 @@ export const {
   prewarmShorts
 } = client.videos;
 
+// Both the detail player and shorts commit reactions here. Only confirmed
+// changes invalidate the account's ordered list, including a retained grid.
+let likedRevision = 0;
+const likedListeners = new Set<() => void>();
+
+export function readLikedRevision() {
+  return likedRevision;
+}
+
+export function subscribeLikedVideos(listener: () => void) {
+  likedListeners.add(listener);
+  return () => { likedListeners.delete(listener); };
+}
+
+function invalidateLikedVideos() {
+  likedRevision++;
+  for (const listener of likedListeners) listener();
+}
+
 /** Sets the authenticated account's reaction (`none` | `like` | `dislike`). */
-export function setVideoReaction(id: string, reaction: VideoReaction) {
-  return client.videos.setReaction(id, reaction);
+export async function setVideoReaction(id: string, reaction: VideoReaction) {
+  const result = await client.videos.setReaction(id, reaction);
+  invalidateLikedVideos();
+  return result;
 }
 
 // Library management used by the upload, detail and shorts pages.
@@ -161,6 +182,7 @@ subscribeVideoDeletions((id) => {
 });
 
 subscribeSessionCleanup(() => {
+  invalidateLikedVideos();
   prefetchedVideoDetailsByID.clear();
   prefetchedVideoRecommendationsByID.clear();
 });
