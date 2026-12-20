@@ -471,7 +471,7 @@ test("shorts play pause does not render transient center hud", () => {
   );
   assert.match(
     shortsOverlaysSource,
-    /<span className="shorts-slide__paused-icon">[\s\S]*?<Play size=\{22\} fill="currentColor" strokeWidth=\{1\.75\} \/>/
+    /<span className="shorts-slide__paused-icon">[\s\S]*?<PlayIcon\b/
   );
   assert.match(
     shortsCssSource,
@@ -653,7 +653,7 @@ test("shorts hidden overlay keeps only the concise confirmation", () => {
 });
 
 test("shorts hide action uses a concise label and advances by stable feed key", () => {
-  assert.match(shortsActionRailSource, /aria-label="隐藏"[\s\S]*?<ShortsHideIcon\b/);
+  assert.match(shortsActionRailSource, /aria-label="隐藏"[\s\S]*?<EyeSlashIcon\b/);
   assert.doesNotMatch(shortsActionRailSource, /<span className="shorts-slide__action-count">隐藏<\/span>/);
   assert.doesNotMatch(shortsPageSource, /已选择不再展示，正在滑至下一首/);
   assert.match(
@@ -671,7 +671,7 @@ test("shorts creates and copies the existing one-time video share", () => {
   );
   assert.match(
     shortsActionRailSource,
-    /aria-label="分享"[\s\S]*?disabled=\{isSharing\}[\s\S]*?onClick=\{onShareClick\}[\s\S]*?<ShortsShareIcon\b/
+    /aria-label="分享"[\s\S]*?disabled=\{isSharing\}[\s\S]*?onClick=\{onShareClick\}[\s\S]*?<ShareFatIcon\b/
   );
   assert.match(shortsSlideSource, /copyExistingVideoShareURL\(pendingShareURLRef\.current\)/);
   assert.match(shareClipboardSource, /navigator\.clipboard\?\.writeText/);
@@ -1045,7 +1045,7 @@ test("shorts page offers native fullscreen only when the browser supports it", (
   assert.match(shortsPageOnlySource, /html\.style\.overflow = "hidden"/);
   assert.match(shortsPageOnlySource, /body\.style\.overflow = "hidden"/);
   assert.match(shortsPageOnlySource, /body\.style\.background = "#000"/);
-  assert.doesNotMatch(shortsPageOnlySource, /Minimize/);
+  assert.doesNotMatch(shortsPageOnlySource, /CornersInIcon/);
   assert.match(shortsPageOnlySource, /fullscreenSupported && !isFullscreen && \(/);
   assert.match(shortsPageOnlySource, /aria-label="进入全屏"/);
   assert.doesNotMatch(shortsPageOnlySource, /e\.key === "f"/);

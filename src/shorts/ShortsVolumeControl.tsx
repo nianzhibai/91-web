@@ -1,5 +1,7 @@
 import { useRef, useState, type CSSProperties } from "react";
-import { Volume1, Volume2, VolumeX } from "lucide-react";
+import { SpeakerHighIcon } from "@phosphor-icons/react/dist/csr/SpeakerHigh";
+import { SpeakerLowIcon } from "@phosphor-icons/react/dist/csr/SpeakerLow";
+import { SpeakerSlashIcon } from "@phosphor-icons/react/dist/csr/SpeakerSlash";
 
 type Props = {
   muted: boolean;
@@ -14,7 +16,7 @@ export function ShortsVolumeControl({ muted, volume, onToggleMute, onVolumeChang
   const draggingRef = useRef(false);
   const keyboardRef = useRef(false);
   const percent = muted ? 0 : Math.round(volume * 100);
-  const Icon = percent === 0 ? VolumeX : percent <= 50 ? Volume1 : Volume2;
+  const Icon = percent === 0 ? SpeakerSlashIcon : percent <= 50 ? SpeakerLowIcon : SpeakerHighIcon;
 
   return (
     <div className="shorts-volume-control"
@@ -52,7 +54,7 @@ export function ShortsVolumeControl({ muted, volume, onToggleMute, onVolumeChang
           event.preventDefault();
           onToggleMute();
         }}>
-        <Icon size={21} />
+        <Icon size={21} aria-hidden="true" />
       </button>
       <div id="shorts-volume-panel" className="shorts-volume-control__panel" hidden={!open}>
         <span className="shorts-volume-control__value" aria-hidden="true">{percent}</span>

@@ -1,5 +1,8 @@
 import { useRef, type RefObject } from "react";
-import { Maximize, Minimize, Pause, Play } from "lucide-react";
+import { CornersInIcon } from "@phosphor-icons/react/dist/csr/CornersIn";
+import { CornersOutIcon } from "@phosphor-icons/react/dist/csr/CornersOut";
+import { PauseIcon } from "@phosphor-icons/react/dist/csr/Pause";
+import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
 import { exitShortsFullscreen } from "./fullscreen";
 import { ShortsVolumeControl } from "./ShortsVolumeControl";
 import { ShortsControlButton } from "./ShortsControlButton";
@@ -47,7 +50,7 @@ export function ShortsPlaybackControls(props: Props) {
       onClick={(event) => event.stopPropagation()}>
       <button type="button" aria-label={props.paused ? "播放视频" : "暂停视频"} aria-keyshortcuts="Space"
         disabled={props.disabled} onClick={props.onTogglePlay}>
-        {props.paused ? <Play size={20} fill="currentColor" /> : <Pause size={20} fill="currentColor" />}
+        {props.paused ? <PlayIcon size={20} weight="fill" aria-hidden="true" /> : <PauseIcon size={20} weight="fill" aria-hidden="true" />}
       </button>
       <span ref={props.clockRef} className="shorts-slide__clock">{props.clock}</span>
       <div className="shorts-slide__control-settings">
@@ -131,7 +134,7 @@ export function ShortsPlaybackControls(props: Props) {
             tooltip={props.isFullscreen ? "退出全屏" : "进入全屏"}
             shortcut={SHORTS_CONTROL_SHORTCUTS.fullscreen} tooltipAlign="end"
             onClick={() => void (props.isFullscreen ? exitShortsFullscreen() : props.onRequestFullscreen())}>
-            {props.isFullscreen ? <Minimize size={20} /> : <Maximize size={20} />}
+            {props.isFullscreen ? <CornersInIcon size={20} aria-hidden="true" /> : <CornersOutIcon size={20} aria-hidden="true" />}
           </ShortsControlButton>
         )}
       </div>

@@ -1,5 +1,7 @@
-import { AlertCircle, Play, ThumbsUp } from "lucide-react";
-import { ShortsHideIcon } from "@/components/icons/ShortsHideIcon";
+import { EyeSlashIcon } from "@phosphor-icons/react/dist/csr/EyeSlash";
+import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
+import { ThumbsUpIcon } from "@phosphor-icons/react/dist/csr/ThumbsUp";
+import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import type { PlaybackState } from "@/lib/videoSource";
 import { selectPlaybackMode } from "@/lib/videoSource";
 
@@ -22,7 +24,6 @@ export function ShortsLoadingSpinner({ size }: { size: number }) {
 
 type ShortsSlideOverlaysProps = {
   isActive: boolean;
-  isDesktop: boolean;
   shouldLoad: boolean;
   paused: boolean;
   isBuffering: boolean;
@@ -40,7 +41,6 @@ type ShortsSlideOverlaysProps = {
 
 export function ShortsSlideOverlays({
   isActive,
-  isDesktop,
   shouldLoad,
   paused,
   isBuffering,
@@ -71,13 +71,7 @@ export function ShortsSlideOverlays({
         !isMarkedHidden && (
         <div className="shorts-slide__paused" aria-hidden="true">
           <span className="shorts-slide__paused-icon">
-            {isDesktop ? (
-              <svg viewBox="0 0 32 32" fill="currentColor" focusable="false">
-                <path d="M23.5 15.134C24.1667 15.5189 24.1667 16.4811 23.5 16.866L12.25 23.3612C11.5833 23.7461 10.75 23.265 10.75 22.4952V9.50481C10.75 8.73501 11.5833 8.25388 12.25 8.63878L23.5 15.134Z" />
-              </svg>
-            ) : (
-              <Play size={22} fill="currentColor" strokeWidth={1.75} />
-            )}
+            <PlayIcon size={22} weight="fill" aria-hidden="true" />
           </span>
         </div>
       )}
@@ -107,7 +101,7 @@ export function ShortsSlideOverlays({
           data-playback-failure={playbackFailure}
           onClick={(e) => e.stopPropagation()}
         >
-          <AlertCircle size={28} aria-hidden="true" />
+          <WarningCircleIcon size={28} aria-hidden="true" />
           <div className="shorts-slide__playback-error-title">播放失败</div>
           {sourceMessage && (
             <div className="shorts-slide__playback-error-message">{sourceMessage}</div>
@@ -137,7 +131,7 @@ export function ShortsSlideOverlays({
 
       {isMarkedHidden && (
         <div className="shorts-slide__hidden-overlay" onClick={(e) => e.stopPropagation()}>
-          <ShortsHideIcon size={38} style={{ color: "#ff4060" }} />
+          <EyeSlashIcon size={38} weight="fill" style={{ color: "#ff4060" }} aria-hidden="true" />
           <div className="shorts-slide__hidden-title">已隐藏该视频</div>
         </div>
       )}
@@ -149,7 +143,7 @@ export function ShortsSlideOverlays({
           style={{ left: likeBurst.x, top: likeBurst.y }}
           aria-hidden="true"
         >
-          <ThumbsUp size={80} fill="currentColor" strokeWidth={1.5} />
+          <ThumbsUpIcon size={80} weight="fill" aria-hidden="true" />
         </div>
       )}
     </>

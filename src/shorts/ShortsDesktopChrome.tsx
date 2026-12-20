@@ -1,14 +1,13 @@
 import { type MouseEvent } from "react";
 import { Link } from "react-router";
-import {
-  Clock3,
-  Heart,
-  Home,
-  Settings,
-  Shuffle,
-  Sparkles,
-} from "lucide-react";
-import brandIconUrl from "@/assets/brand-icon.png";
+import { CalendarDotsIcon } from "@phosphor-icons/react/dist/csr/CalendarDots";
+import { GearIcon } from "@phosphor-icons/react/dist/csr/Gear";
+import { HouseIcon } from "@phosphor-icons/react/dist/csr/House";
+import { ShuffleIcon } from "@phosphor-icons/react/dist/csr/Shuffle";
+import { SparkleIcon } from "@phosphor-icons/react/dist/csr/Sparkle";
+import { ThumbsUpIcon } from "@phosphor-icons/react/dist/csr/ThumbsUp";
+import { XIcon } from "@phosphor-icons/react/dist/csr/X";
+import { BrandMark } from "@/components/BrandMark";
 import { SHORTS_UI_FEED_TABS, type ShortsFeedMode } from "./shortsFeed";
 
 const DESKTOP_FEED_TABS = [...SHORTS_UI_FEED_TABS].reverse();
@@ -16,13 +15,13 @@ const DESKTOP_FEED_TABS = [...SHORTS_UI_FEED_TABS].reverse();
 function tabIconFor(mode: (typeof SHORTS_UI_FEED_TABS)[number]["key"]) {
   switch (mode) {
     case "recommend":
-      return Sparkles;
+      return SparkleIcon;
     case "random":
-      return Shuffle;
+      return ShuffleIcon;
     case "latest":
-      return Clock3;
+      return CalendarDotsIcon;
     case "liked":
-      return Heart;
+      return ThumbsUpIcon;
   }
 }
 
@@ -48,7 +47,11 @@ export function ShortsDesktopSidebar({
   return (
     <aside className="shorts-desktop-sidebar" aria-label="网站导航">
       <div className="shorts-desktop-brand">
-        <img src={brandIconUrl} alt="91" />
+        <BrandMark
+          className="shorts-desktop-brand__logo"
+          accent="var(--shorts-brand)"
+          ink="var(--text-on-dark)"
+        />
         <span className="shorts-desktop-brand__name">nine one</span>
       </div>
       <nav className="shorts-desktop-nav" aria-label="浏览视频">
@@ -79,16 +82,16 @@ export function ShortsDesktopSidebar({
                   event.stopPropagation();
                   onModeChange(tabs[nextIndex].key, true);
                 }}>
-                <Icon className="shorts-desktop-tab-icon" size={21} /><span>{tab.label}</span>
+                <Icon className="shorts-desktop-tab-icon" size={21} aria-hidden="true" /><span>{tab.label}</span>
               </button>
             );
           })}
         </div>
         <div className="shorts-desktop-nav__divider" />
-        <Link to="/" onClick={onHomeClick}><Home size={21} /><span>首页</span></Link>
+        <Link to="/" onClick={onHomeClick}><HouseIcon size={21} aria-hidden="true" /><span>首页</span></Link>
         {isAdmin && (
           <Link to="/admin" onClick={(event) => onRouteClick(event, "/admin")}>
-            <Settings size={21} /><span>后台</span>
+            <GearIcon size={21} aria-hidden="true" /><span>后台</span>
           </Link>
         )}
       </nav>
@@ -104,9 +107,7 @@ export function ShortsFullscreenExit({ onExit }: { onExit: () => void }) {
     <button type="button" className="shorts-fullscreen-exit" data-shorts-no-swipe=""
       aria-label="退出全屏" aria-keyshortcuts="H Escape"
       onClick={(event) => { event.stopPropagation(); onExit(); }}>
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true" focusable="false">
-        <path d="M17.448 17.448a1.886 1.886 0 0 1-2.668 0L9 11.668l-5.78 5.78A1.886 1.886 0 1 1 .552 14.78L6.332 9 .552 3.22A1.886 1.886 0 1 1 3.22.552L9 6.332l5.78-5.78a1.886 1.886 0 1 1 2.668 2.668L11.668 9l5.78 5.78a1.886 1.886 0 0 1 0 2.668z" />
-      </svg>
+      <XIcon size={22} aria-hidden="true" />
     </button>
   );
 }

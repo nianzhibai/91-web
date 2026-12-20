@@ -11,6 +11,7 @@
   --shorts-text-muted: #a1a1aa;
   --shorts-accent: #e4e4e7;
   --shorts-text-on-accent: #18181b;
+  --shorts-brand: #fb6170;
   --shorts-dislike: #e8b765;
   --shorts-header-height: calc(64px + env(safe-area-inset-top));
   /* 不能用 fixed 定位：iOS Safari/WebKit 不会合成（渲染）嵌套在 fixed

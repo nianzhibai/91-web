@@ -6,7 +6,11 @@ import {
   useState,
 } from "react";
 import { Link, useLocation, useSearchParams } from "react-router";
-import { ChevronLeft, Maximize, Volume2, VolumeX } from "lucide-react";
+import { CaretLeftIcon } from "@phosphor-icons/react/dist/csr/CaretLeft";
+import { CornersOutIcon } from "@phosphor-icons/react/dist/csr/CornersOut";
+import { SpeakerHighIcon } from "@phosphor-icons/react/dist/csr/SpeakerHigh";
+import { SpeakerSlashIcon } from "@phosphor-icons/react/dist/csr/SpeakerSlash";
+import { PublicIconProvider } from "@/components/PublicIconProvider";
 import {
   ShortsPlayerPool,
   applyVideoMutedState,
@@ -963,13 +967,14 @@ function ShortsPlayback({
   const activeItemBytesPerSecond = averageBytesPerSecond(items[activeIndex] ?? {});
 
   return (
-    <div
-      className={`shorts-page${useDocumentScroll ? " is-document-scroll" : ""}${
-        usePagerGestures ? " is-pager-driven" : ""
-      }${legacyVideoTransitionEnabled ? " has-video-transition" : ""}`}
-      data-clear-screen={clearScreen}
-      data-fullscreen={isFullscreen}
-    >
+    <PublicIconProvider>
+      <div
+        className={`shorts-page${useDocumentScroll ? " is-document-scroll" : ""}${
+          usePagerGestures ? " is-pager-driven" : ""
+        }${legacyVideoTransitionEnabled ? " has-video-transition" : ""}`}
+        data-clear-screen={clearScreen}
+        data-fullscreen={isFullscreen}
+      >
       <div className="shorts-media-parking" ref={mediaParkingRef} aria-hidden="true" />
       <ShortsDesktopSidebar
         isAdmin={isAdmin}
@@ -990,7 +995,7 @@ function ShortsPlayback({
           title="返回首页"
           onClick={handleBackToHomeClick}
         >
-          <ChevronLeft size={28} strokeWidth={2.5} />
+          <CaretLeftIcon size={26} aria-hidden="true" />
           <span className="shorts-header__back-label">返回首页</span>
         </Link>
         <div className="shorts-header__actions">
@@ -1005,7 +1010,7 @@ function ShortsPlayback({
                 void requestFullscreen();
               }}
             >
-              <Maximize size={24} strokeWidth={2.25} />
+              <CornersOutIcon size={24} aria-hidden="true" />
             </button>
           )}
           <button
@@ -1020,9 +1025,9 @@ function ShortsPlayback({
             }}
           >
             {muted ? (
-              <VolumeX size={26} strokeWidth={2.25} />
+              <SpeakerSlashIcon size={26} aria-hidden="true" />
             ) : (
-              <Volume2 size={26} strokeWidth={2.25} />
+              <SpeakerHighIcon size={26} aria-hidden="true" />
             )}
           </button>
         </div>
@@ -1199,6 +1204,7 @@ function ShortsPlayback({
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </PublicIconProvider>
   );
 }

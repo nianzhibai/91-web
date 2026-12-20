@@ -80,4 +80,3 @@ const touch = /<link rel="apple-touch-icon" sizes="(\d+)x\d+" href="\/([^"]+)"/.
 if (!touch) throw new Error("Missing apple-touch-icon in index.html");
 renderIcon(join(publicDir, touch[2]), Number(touch[1]), 0.78, { opaque: true });
 renderIcon(join(publicDir, "icon.png"), 512, 0.78, { opaque: true });
-renderIcon(join(root, "src/assets/brand-icon.png"), 160, standardRatio);

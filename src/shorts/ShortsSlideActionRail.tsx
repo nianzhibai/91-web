@@ -1,7 +1,10 @@
 import { Link } from "react-router";
-import { ChevronDown, ChevronUp, ThumbsDown, ThumbsUp } from "lucide-react";
-import { ShortsHideIcon } from "@/components/icons/ShortsHideIcon";
-import { ShortsShareIcon } from "@/components/icons/ShortsShareIcon";
+import { CaretDownIcon } from "@phosphor-icons/react/dist/csr/CaretDown";
+import { CaretUpIcon } from "@phosphor-icons/react/dist/csr/CaretUp";
+import { EyeSlashIcon } from "@phosphor-icons/react/dist/csr/EyeSlash";
+import { ShareFatIcon } from "@phosphor-icons/react/dist/csr/ShareFat";
+import { ThumbsDownIcon } from "@phosphor-icons/react/dist/csr/ThumbsDown";
+import { ThumbsUpIcon } from "@phosphor-icons/react/dist/csr/ThumbsUp";
 import type { VideoReaction } from "@/lib/videoReaction";
 import { SHORTS_ACTION_SHORTCUTS } from "./controlShortcuts";
 import { ShortsTooltip } from "./ShortsTooltip";
@@ -83,7 +86,7 @@ export function ShortsSlideActionRail({
             aria-pressed={isLiked}
             onClick={onLikeClick}
           >
-            <ThumbsUp size={30} fill="currentColor" strokeWidth={1.75} />
+            <ThumbsUpIcon size={30} weight="fill" aria-hidden="true" />
             <span className="shorts-slide__action-label">
               {likeCount > 0 ? likeCount.toLocaleString("zh-CN") : "点赞"}
             </span>
@@ -107,7 +110,7 @@ export function ShortsSlideActionRail({
             aria-pressed={isDisliked}
             onClick={onDislikeClick}
           >
-            <ThumbsDown size={30} fill="currentColor" strokeWidth={1.75} />
+            <ThumbsDownIcon size={30} weight="fill" aria-hidden="true" />
             <span className="shorts-slide__action-label">点踩</span>
           </button>
         </ShortsTooltip>
@@ -130,7 +133,7 @@ export function ShortsSlideActionRail({
             disabled={isSharing}
             onClick={onShareClick}
           >
-            <ShortsShareIcon size={30} />
+            <ShareFatIcon size={30} weight="fill" aria-hidden="true" />
             <span className="shorts-slide__action-label">分享</span>
           </button>
         </ShortsTooltip>
@@ -153,7 +156,7 @@ export function ShortsSlideActionRail({
               disabled={isMarkedHidden}
               onClick={onHideClick}
             >
-              <ShortsHideIcon size={30} />
+              <EyeSlashIcon size={30} weight="fill" aria-hidden="true" />
               <span className="shorts-slide__action-label">隐藏</span>
             </button>
           </ShortsTooltip>
@@ -170,7 +173,7 @@ export function ShortsSlideActionRail({
             onStep(-1);
           }}
         >
-          <ChevronUp size={18} />
+          <CaretUpIcon size={18} aria-hidden="true" />
         </button>
         <button
           type="button"
@@ -181,7 +184,7 @@ export function ShortsSlideActionRail({
             onStep(1);
           }}
         >
-          <ChevronDown size={18} />
+          <CaretDownIcon size={18} aria-hidden="true" />
         </button>
       </nav>
     </div>

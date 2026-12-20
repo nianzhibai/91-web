@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
 import { hideVideo, type ShortsItem } from "@/data/videos";
 import { nextVideoReaction, type VideoReaction } from "@/lib/videoReaction";
 import type {
@@ -243,7 +243,7 @@ function ShortsSlideImpl({
     void promise.then((outcome) => {
       if (!mountedRef.current || outcome.superseded) return;
       if (outcome.status === "failed") {
-        showHud("操作失败，请重试", <AlertCircle size={16} />);
+        showHud("操作失败，请重试", <WarningCircleIcon size={16} aria-hidden="true" />);
         return;
       }
       if (options.notifyDislike && outcome.result.reaction === "dislike") {
@@ -313,7 +313,7 @@ function ShortsSlideImpl({
     } catch {
       showHud(
         pendingShareURLRef.current ? "复制失败，请重试" : "分享失败，请重试",
-        <AlertCircle size={16} />
+        <WarningCircleIcon size={16} aria-hidden="true" />
       );
     } finally {
       setIsSharing(false);
@@ -329,12 +329,12 @@ function ShortsSlideImpl({
           onHideSuccess(itemKey);
         } else {
           setIsMarkedHidden(false);
-          showHud("操作失败，请重试", <AlertCircle size={16} />);
+          showHud("操作失败，请重试", <WarningCircleIcon size={16} aria-hidden="true" />);
         }
       })
       .catch(() => {
         setIsMarkedHidden(false);
-        showHud("网络请求出错", <AlertCircle size={16} />);
+        showHud("网络请求出错", <WarningCircleIcon size={16} aria-hidden="true" />);
       });
   }
 
@@ -427,7 +427,6 @@ function ShortsSlideImpl({
 
               <ShortsSlideOverlays
                 isActive={isActive}
-                isDesktop={isDesktop}
                 shouldLoad={isActive}
                 paused={playback.paused}
                 isBuffering={playback.isBuffering}

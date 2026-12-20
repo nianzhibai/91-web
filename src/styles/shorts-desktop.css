@@ -67,10 +67,10 @@
     cursor: default;
   }
 
-  .shorts-desktop-brand img {
-    width: 36px;
-    height: 36px;
-    object-fit: contain;
+  .shorts-desktop-brand__logo {
+    display: block;
+    width: auto;
+    height: 24px;
     flex-shrink: 0;
   }
 
@@ -514,8 +514,8 @@
   }
 
   .shorts-slide__paused-icon svg {
-    width: 100%;
-    height: 100%;
+    width: 64px;
+    height: 64px;
     transform: none;
   }
 

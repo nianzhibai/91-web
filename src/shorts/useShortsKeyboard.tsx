@@ -5,7 +5,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Sparkles } from "lucide-react";
+import { FastForwardIcon } from "@phosphor-icons/react/dist/csr/FastForward";
+import { RewindIcon } from "@phosphor-icons/react/dist/csr/Rewind";
 import { clamp } from "./mediaBuffer";
 import { restoreShortsPlaybackRate } from "./playbackRate";
 import { SHORTS_ACTION_SHORTCUTS, SHORTS_CONTROL_SHORTCUTS } from "./controlShortcuts";
@@ -257,7 +258,9 @@ export function useShortsKeyboard(options: ShortsKeyboardOptions) {
       if (!optionsRef.current.isWindowsShortsPlatform) {
         showHud(
           delta > 0 ? "+5秒" : "-5秒",
-          <Sparkles size={16} />
+          delta > 0
+            ? <FastForwardIcon size={16} weight="fill" aria-hidden="true" />
+            : <RewindIcon size={16} weight="fill" aria-hidden="true" />
         );
       }
       scheduleKeyboardSeekIdleCommit();

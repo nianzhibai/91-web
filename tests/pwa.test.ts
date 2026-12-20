@@ -80,7 +80,7 @@ function inspectPngCorner(url: URL): { colorType: number; pixel: number[] } {
   return { colorType, pixel: Array.from(inflated.subarray(1, 1 + bpp)) };
 }
 
-test("standard/brand icons use transparent RGBA while maskable and touch icons match manifest background", () => {
+test("standard icons use transparent RGBA while maskable and touch icons match manifest background", () => {
   const expectedBg = [
     Number.parseInt(manifest.background_color.slice(1, 3), 16),
     Number.parseInt(manifest.background_color.slice(3, 5), 16),
@@ -92,10 +92,6 @@ test("standard/brand icons use transparent RGBA while maskable and touch icons m
     assert.equal(colorType, 6, `${icon.src} should be RGBA`);
     assert.equal(pixel[3], 0, `${icon.src} should have transparent corners`);
   }
-
-  const brandIcon = inspectPngCorner(new URL("../src/assets/brand-icon.png", import.meta.url));
-  assert.equal(brandIcon.colorType, 6, "brand-icon.png should be RGBA");
-  assert.equal(brandIcon.pixel[3], 0, "brand-icon.png should have transparent corners");
 
   for (const icon of manifest.icons.filter((entry) => entry.purpose === "maskable")) {
     const { colorType, pixel } = inspectPngCorner(new URL(`../public/${icon.src}`, import.meta.url));
