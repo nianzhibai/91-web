@@ -10,6 +10,7 @@ import { ListIcon } from "@phosphor-icons/react/dist/csr/List";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
 import { ShuffleIcon } from "@phosphor-icons/react/dist/csr/Shuffle";
 import { SignOutIcon } from "@phosphor-icons/react/dist/csr/SignOut";
+import { ThumbsUpIcon } from "@phosphor-icons/react/dist/csr/ThumbsUp";
 import { UserIcon } from "@phosphor-icons/react/dist/csr/User";
 import { UserCircleIcon } from "@phosphor-icons/react/dist/csr/UserCircle";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
@@ -19,6 +20,7 @@ import { Drawer } from "@astryxdesign/core/Drawer";
 import { Popover } from "@astryxdesign/core/Popover";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { readHomeFeed, readListingSort, withHomeFeed, withListingNavigation } from "@/lib/listingSearchParams";
+import { LIKED_VIDEOS_PATH, LIKED_VIDEOS_TITLE } from "@/lib/videoListingBackground";
 import type { SortKey } from "@/types";
 import { useAuth } from "@/admin/AuthContext";
 import { BrandMark } from "@/components/BrandMark";
@@ -46,6 +48,7 @@ const shortsNavItem = { to: "/shorts", label: "短视频", icon: TikTokIcon };
 const videoListPath = "/list";
 const uploadNavItem = { to: "/upload", label: "上传", icon: CloudArrowUpIcon };
 const adminNavItem = { to: "/admin", label: "后台", icon: GearIcon };
+const likedNavItem = { to: LIKED_VIDEOS_PATH, label: LIKED_VIDEOS_TITLE, icon: ThumbsUpIcon };
 const closeAccountLabel = "关闭个人中心";
 
 const sortItems = [
@@ -247,7 +250,7 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
     );
   }
 
-  const accountItems: NavItem[] = [];
+  const accountItems: NavItem[] = [likedNavItem];
   if (isAdmin) {
     if (mobile) accountItems.push(uploadNavItem);
     accountItems.push(adminNavItem);

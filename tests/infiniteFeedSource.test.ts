@@ -4,6 +4,7 @@ import {
   fetchInfiniteFeedRange,
   homeLatestFeedSource,
   homeRecommendationFeedSource,
+  likedFeedSource,
   listingFeedSource,
 } from "../src/lib/infiniteFeedSource.ts";
 import { setVideoReaction } from "../src/data/videos.ts";
@@ -310,4 +311,45 @@ test("aborting a discarded feed request reaches the actual fetch", async (t) => 
 
   await assert.rejects(request, { name: "AbortError" });
   assert.equal(fetchSignal?.aborted, true);
+});
+
+test("personal likes use the signed-in feed, following cursors past skipped items", async (t) => {
+  const requested = stubFetch(t, (path) => {
+    const params = new URL(path, "http://localhost").searchParams;
+    const first = params.get("cursor") === "0";
+    return {
+      feedToken: "likes-token",
+      items: first
+        ? [{ id: "latest-like", feedCursor: 1 }]
+        : [{ id: "older-like", feedCursor: 4, durationSeconds: 60 }],
+      nextCursor: first ? 2 : 4,
+      roundComplete: !first,
+      total: 4,
+    };
+  });
+  const result = await fetchInfiniteFeedRange(likedFeedSource(20, 1),
+    { cursor: { feedToken: "", position: 0 }, size: 20 },
+    { signal: new AbortController().signal });
+  assert.equal(result.exhausted, true);
+  assert.deepEqual(result.items.map(item => [item.id, item.durationSeconds]),
+    [["latest-like", 0], ["older-like", 60]]);
+  assert.deepEqual(requested.map(({ path }) => {
+    const url = new URL(path, "http://localhost");
+    return [url.pathname, url.searchParams.get("mode"), url.searchParams.get("cursor"), url.searchParams.get("feedToken")];
+  }), [
+    ["/api/shorts/next", "liked", "0", null],
+    ["/api/shorts/next", "liked", "2", "likes-token"],
+  ]);
+});
+
+test("likes recognize an expired shorts snapshot", async (t) => {
+  stubFetch(t, () => new Response(null, { status: 410 }));
+  const source = likedFeedSource(14, 0);
+  await assert.rejects(
+    source.fetchBatch(
+      { cursor: { feedToken: "old", position: 14 }, size: 14 },
+      { signal: new AbortController().signal }
+    ),
+    source.isExpiredError
+  );
 });

@@ -1,5 +1,8 @@
 import type { Location } from "react-router";
 
+export const LIKED_VIDEOS_PATH = "/liked";
+export const LIKED_VIDEOS_TITLE = "我的喜欢";
+
 const RETAINED_LISTING_STATE_KEY = "videoListingBackground";
 
 // History state can survive a browser reload. The document id makes retained
@@ -27,7 +30,8 @@ function isObject(value: unknown): value is Record<string, unknown> {
 export function isVideoListingPath(pathname: string): boolean {
   const normalized =
     pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  return normalized === "/" || normalized.toLowerCase() === "/list";
+  const path = normalized.toLowerCase();
+  return path === "/" || path === "/list" || path === LIKED_VIDEOS_PATH;
 }
 
 function retainedListingState(state: unknown): RetainedListingState | null {

@@ -5,6 +5,8 @@ import { createElement, type ReactElement } from "react";
 import { waitFor } from "@testing-library/react/pure";
 import { MemoryRouter } from "react-router";
 import { AuthProvider } from "../src/admin/AuthContext";
+import { setVideoReaction } from "../src/data/videos";
+import { notifySessionCleanup } from "../src/lib/sessionCleanup";
 import { clearInfiniteListingCache } from "../src/lib/useInfiniteListing";
 import HomePage from "../src/pages/HomePage";
 import ListingPage from "../src/pages/ListingPage";
@@ -98,4 +100,39 @@ test("returning after a cache miss restores the snapshot and scroll position", a
   openPage("/list", createElement(ListingPage));
   await waitFor(() => assert.equal(restored, 120));
   assert.deepEqual(tokens, [null, "original"]);
+});
+
+test("likes are isolated by account and refresh only after a confirmed reaction", async (t) => {
+  let likedId = "first";
+  let reads = 0;
+  mockListing(t, ({ pathname }) => {
+    if (pathname.endsWith("/reaction")) {
+      if (pathname.includes("unavailable")) return new Response(null, { status: 400 });
+      likedId = "";
+      return Response.json({ reaction: "none", likes: 0, dislikes: 0 });
+    }
+    reads++;
+    const items = likedId ? [{ ...card(likedId), feedCursor: 1 }] : [];
+    return Response.json({
+      items, feedToken: likedId, total: items.length, nextCursor: items.length, roundComplete: true,
+    });
+  });
+
+  const openLikes = () => openPage("/liked", createElement(ListingPage, { liked: true }));
+  const first = openLikes();
+  await first.findByText("first");
+  first.unmount();
+  notifySessionCleanup();
+  likedId = "second";
+  const second = openLikes();
+  assert.ok(!second.queryByText("first"));
+  await second.findByText("second");
+  assert.ok(!second.queryByText("115网盘"));
+  assert.ok(second.getByText("0:12"));
+
+  await act(async () => { await assert.rejects(setVideoReaction("unavailable", "like")); });
+  assert.equal(reads, 2);
+  await act(async () => { await setVideoReaction("second", "none"); });
+  await second.findByText("还没有点赞的视频");
+  assert.equal(reads, 3);
 });

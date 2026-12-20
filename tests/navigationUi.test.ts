@@ -86,8 +86,23 @@ for (const mobile of [false, true]) {
       assert.equal(view.queryByRole("link", upload)?.getAttribute("href"), admin && !mobile ? "/upload" : undefined);
       fireEvent.click(view.getByRole("button", { name: "个人中心" }));
       const account = within(view.getByRole("dialog", { name: "个人中心" }));
+      assert.equal(account.getByRole("link", { name: "我的喜欢" }).getAttribute("href"), "/liked");
       assert.equal(account.queryByRole("link", { name: "后台" })?.getAttribute("href"), admin ? "/admin" : undefined);
       assert.equal(account.queryByRole("link", upload)?.getAttribute("href"), admin && mobile ? "/upload" : undefined);
     });
   }
 }
+
+test("the account drawer dismisses on system back and on navigating to likes", async (t) => {
+  const view = await renderNavigation(t, { mobile: true });
+  const toggle = view.getByRole("button", { name: "个人中心" });
+  fireEvent.click(toggle);
+  const panel = view.getByRole("dialog", { name: "个人中心" });
+  fireEvent(panel, new Event("cancel", { cancelable: true }));
+  await waitFor(() => assert.ok(!panel.hasAttribute("open")));
+  fireEvent.click(toggle);
+  fireEvent.click(within(panel).getByRole("link", { name: "我的喜欢" }));
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  fireEvent.click(toggle);
+  assert.ok(within(panel).getByRole("link", { name: "我的喜欢", current: "page" }));
+});

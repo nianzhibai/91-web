@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentProps,
   type ReactNode,
   type Ref,
 } from "react";
@@ -42,7 +43,7 @@ const ESTIMATED_ROW_HEIGHT = 280;
 const TAIL_ROW_HEIGHT = 56;
 const TAIL_ROW_KEY = "video-grid-tail";
 
-type Props = {
+type Props = Pick<ComponentProps<typeof VideoCard>, "showSourceBadge"> & {
   videos: VideoItem[];
   eagerCount?: number;
   highPriorityCount?: number;
@@ -58,6 +59,7 @@ type Props = {
 
 export function VirtualVideoGrid({
   videos: loadedVideos,
+  showSourceBadge,
   eagerCount = 0,
   highPriorityCount = 0,
   overscanRows = DEFAULT_OVERSCAN_ROWS,
@@ -312,6 +314,7 @@ export function VirtualVideoGrid({
                   <VideoCard
                     key={video.id}
                     video={video}
+                    showSourceBadge={showSourceBadge}
                     eager={index < eagerCount}
                     highPriority={index < highPriorityCount}
                   />

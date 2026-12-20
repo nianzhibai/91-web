@@ -1,5 +1,7 @@
 import {
+  fetchShortsNext,
   fetchVideoFeed,
+  ShortsFeedExpiredError,
   VideoFeedExpiredError,
   type VideoFeedCursor,
   type VideoFeedKind,
@@ -136,4 +138,28 @@ export function homeLatestFeedSource(pageSize: number): InfiniteFeedSource {
     batchSize: pageSize,
     sort: "latest",
   });
+}
+
+// The liked snapshot contains all visible videos liked by the signed-in
+// account. A completed round ends this grid instead of starting another one.
+export function likedFeedSource(pageSize: number, revision: number): InfiniteFeedSource {
+  return {
+    key: `liked:${revision}`,
+    batchSize: pageSize,
+    isExpiredError: (error) => error instanceof ShortsFeedExpiredError,
+    fetchBatch: async ({ cursor, size }, { signal }) => {
+      const batch = await fetchShortsNext(
+        cursor.feedToken, cursor.position, size, "liked", { signal }
+      );
+      return {
+        items: batch.items.map((item) => ({
+          ...item,
+          durationSeconds: item.durationSeconds ?? 0,
+        })),
+        total: batch.total,
+        cursor: { feedToken: batch.feedToken, position: batch.nextCursor },
+        exhausted: batch.roundComplete,
+      };
+    },
+  };
 }
