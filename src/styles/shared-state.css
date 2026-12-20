@@ -5,10 +5,97 @@
   to { transform: rotate(360deg); }
 }
 
-/* Skeleton surfaces use a 200%-wide gradient that sweeps right to left. */
-@keyframes shimmer {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
+/* Start the first pass when the placeholder begins to appear. */
+.video-grid-loading,
+.vd-skeleton {
+  --skeleton-reveal-delay: 120ms;
+}
+
+/* Replace Astryx's staggered opacity pulse with the shared sweep. */
+.astryx-skeleton {
+  opacity: 1;
+  animation: none;
+}
+
+/* Each region sets the origin and travel distance for all of its shapes.
+ * The thumbnail placeholder is already positioned over its own frame. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(
+    .skeleton-card,
+    .vd-skeleton__player,
+    .vd-skeleton__summary,
+    .vd-rail__collection-loading,
+    .vd-collection-sheet__loading,
+    .astryx-skeleton
+  ) {
+    position: relative;
+    overflow: clip;
+  }
+
+  .vd-skeleton__summary {
+    --skeleton-offset: var(--motion-fast);
+  }
+
+  .vd-skeleton .vd-rail__collection-loading {
+    --skeleton-offset: var(--motion-normal);
+  }
+
+  /* Stagger neighbouring cards without delaying the reveal of the grid.
+   * Use nth-of-type so leading sr-only status spans do not shift the wave. */
+  :where(.skeleton-card, .astryx-skeleton, .video-card) {
+    &:nth-of-type(4n + 2) { --skeleton-offset: calc(var(--motion-fast) / 2); }
+    &:nth-of-type(4n + 3) { --skeleton-offset: var(--motion-fast); }
+    &:nth-of-type(4n + 4) { --skeleton-offset: var(--motion-normal); }
+  }
+
+  /* Shapes that share a region's coordinate system clip the light to their
+   * rounded edges so it never paints the space between them. Self-contained
+   * regions clip via overflow instead, preserving any outer box-shadow. */
+  :where(
+    .skeleton-card__thumb,
+    .skeleton-card__title,
+    .skeleton-card__meta,
+    .vd-skeleton__bone,
+    .vd-collection-sheet__skeleton-thumb,
+    .vd-collection-sheet__skeleton-body span
+  ) {
+    clip-path: inset(0);
+
+    @supports (clip-path: border-box) {
+      clip-path: var(--skeleton-clip, border-box);
+    }
+  }
+
+  :where(
+    .skeleton-card__thumb,
+    .skeleton-card__title,
+    .skeleton-card__meta,
+    .thumb-placeholder[data-state="loading"],
+    .vd-skeleton__player,
+    .vd-skeleton__bone,
+    .vd-collection-sheet__skeleton-thumb,
+    .vd-collection-sheet__skeleton-body span,
+    .astryx-skeleton
+  ) {
+    &::after {
+      --band-fraction: 0.3;
+      content: "";
+      pointer-events: none;
+      position: absolute;
+      inset-block: 0;
+      left: 0;
+      width: calc(100% * var(--band-fraction));
+      background: linear-gradient(90deg, transparent, var(--skeleton-highlight), transparent);
+      animation: skeleton-sweep 1.8s linear infinite backwards;
+      animation-delay: calc(var(--skeleton-reveal-delay, 0s) + var(--skeleton-offset, 0s));
+    }
+  }
+}
+
+@keyframes skeleton-sweep {
+  0% { opacity: 0; transform: translateX(-100%); }
+  4% { opacity: 1; }
+  42%, 100% { opacity: 1; transform: translateX(calc(100% / var(--band-fraction))); }
 }
 
 /* Reduced motion stops decorative animation globally (base.css). Busy

@@ -5640,29 +5640,12 @@ body.admin-mobile-nav-open {
   }
 }
 
-/* ----- Shared card skeleton surface ----- */
-.admin-card-skeleton-surface {
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--bg-elevated) 88%, var(--bg-surface)) 0%,
-    color-mix(in srgb, var(--bg-elevated) 72%, var(--text-faint)) 50%,
-    color-mix(in srgb, var(--bg-elevated) 88%, var(--bg-surface)) 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-card-skeleton-surface {
-    animation: none;
-  }
-}
-
 /* List placeholders appear only when a load is slow. Most loads finish first,
    so the page goes straight to its cards or empty state without a flash of
    placeholders that are immediately replaced. */
 .admin-skeleton-deferred {
-  animation: admin-skeleton-reveal var(--motion-fast) var(--ease-out) 300ms both;
+  --skeleton-reveal-delay: 300ms;
+  animation: admin-skeleton-reveal var(--motion-fast) var(--ease-out) var(--skeleton-reveal-delay) both;
 }
 
 @keyframes admin-skeleton-reveal {

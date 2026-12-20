@@ -326,37 +326,6 @@ test("empty video tabs use the correct visual and distinguish search misses", ()
   assert.doesNotMatch(adminCss, /translateY\(-48px\)/);
 });
 
-test("current videos keep their skeleton while blacklist initial loading stays invisible", () => {
-  const currentSource = videosPageSource.slice(
-    videosPageSource.indexOf("function CurrentVideosTab"),
-    videosPageSource.indexOf("// ---------- 拉黑视频 ----------")
-  );
-  const blacklistSource = videosPageSource.slice(
-    videosPageSource.indexOf("function BlacklistTab"),
-    videosPageSource.indexOf("// ---------- 共享小组件 ----------")
-  );
-  assert.match(currentSource, /showInitialLoading \? \(\s*<VideoCardGridLoadingState \/>/);
-  assert.match(blacklistSource, /\{showInitialLoading \? null : loadError \? \(/);
-  assert.equal(
-    Array.from(videosPageSource.matchAll(/const showInitialLoading = \(displayedPage === null \|\| (?:listItems|list)\.length === 0\) && !loadError && listQueryPending;/g)).length,
-    2
-  );
-  assert.match(videosPageSource, /const CURRENT_VIDEO_SKELETON_CARD_COUNT = 12;/);
-  assert.match(
-    videosPageSource,
-    /function VideoCardGridLoadingState\(\)[\s\S]*?className="admin-video-card-grid admin-video-card-grid--skeleton admin-skeleton-deferred"[\s\S]*?role="status"[\s\S]*?aria-busy="true"[\s\S]*?Array\.from\(\{ length: CURRENT_VIDEO_SKELETON_CARD_COUNT \}[\s\S]*?<Skeleton[\s\S]*?className="admin-video-card-skeleton"/
-  );
-  assert.match(
-    adminCss,
-    /\.admin-video-card-skeleton\s*\{[^}]*height:\s*206px;[^}]*border-radius:\s*14px;/s
-  );
-  assert.match(
-    adminCss,
-    /\.admin-card-skeleton-surface\s*\{[^}]*linear-gradient\([^}]*animation:\s*shimmer 1\.5s ease-in-out infinite;/s
-  );
-  assert.doesNotMatch(blacklistSource, /LoadingState|AdminLoading/);
-});
-
 test("video pagination keeps settled results visible while the next page loads", () => {
   assert.equal(
     Array.from(videosPageSource.matchAll(/className=\{`admin-videos-results\$\{listQueryPending \? " is-page-loading" : ""\}`\}/g)).length,

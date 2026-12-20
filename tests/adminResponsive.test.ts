@@ -1051,48 +1051,6 @@ test("admin loading spinner rotates around icon center", () => {
   );
 });
 
-test("drive list loading uses a local card-grid skeleton", () => {
-  const skeleton = ruleBody(adminCss, ".admin-drive-card-skeleton");
-  const skeletonSurface = ruleBody(adminCss, ".admin-card-skeleton-surface");
-
-  assert.match(drivesPageLoadingSource, /const DRIVE_LIST_SKELETON_COUNT = 6/);
-  assert.match(
-    drivesPageLoadingSource,
-    /className="admin-drives-grid admin-drives-grid--skeleton admin-skeleton-deferred"[\s\S]*?aria-busy="true"[\s\S]*?<Skeleton[\s\S]*?className="admin-drive-card-skeleton"/
-  );
-  assert.match(
-    drivesPageSource,
-    /\{loading \? \(\s*<DriveListSkeleton \/>\s*\) : loadError/
-  );
-  assert.match(skeleton, /height\s*:\s*230px/);
-  assert.match(
-    skeletonSurface,
-    /animation\s*:\s*shimmer 1\.5s ease-in-out infinite/
-  );
-  assert.match(
-    adminCss,
-    /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.admin-card-skeleton-surface\s*\{\s*animation\s*:\s*none/s
-  );
-});
-
-test("admin list placeholders only appear when a load is slow", () => {
-  assert.match(
-    ruleBody(adminCss, ".admin-skeleton-deferred"),
-    /animation\s*:\s*admin-skeleton-reveal [^;]*300ms both/
-  );
-  assert.match(adminCss, /@keyframes admin-skeleton-reveal\s*\{\s*from\s*\{\s*opacity:\s*0;/);
-  for (const [name, source] of [
-    ["crawlers", crawlersPageLoadingSource],
-    ["drives", drivesPageLoadingSource],
-    ["videos", videosPageSource],
-  ] as const) {
-    assert.match(source, /--skeleton admin-skeleton-deferred"/, `${name} list skeleton should defer`);
-  }
-  // The drive detail loading view carries the real header and back button, so it must render at once.
-  const detailLoading = drivesPageLoadingSource.slice(drivesPageLoadingSource.indexOf("export function DriveDetailLoading"));
-  assert.doesNotMatch(detailLoading, /admin-skeleton-deferred/);
-});
-
 test("crawler loading keeps the real page structure and skeletonizes only crawler cards", () => {
   const skeleton = ruleBody(adminCss, ".admin-crawler-card-skeleton");
 

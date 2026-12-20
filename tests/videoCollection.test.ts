@@ -270,21 +270,6 @@ test("recommendation labels stay above the preview", () => {
   );
 });
 
-test("desktop collection loading state renders six skeleton cards", () => {
-  assert.match(railSource, /<VideoRailRowsSkeleton \/>/);
-  assert.match(
-    railSkeletonSource,
-    /className="vd-rail__collection-loading"[\s\S]*?Array\.from\(\{ length: 6 \}\)[\s\S]*?className="vd-rail__loading-row"/
-  );
-  assert.doesNotMatch(railSkeletonSource, />\s*正在加载相关合集…\s*</);
-  assert.match(
-    stylesSource,
-    /\.vd-rail__loading-row\s*\{[\s\S]*?grid-template-columns:\s*148px minmax\(0, 1fr\);/
-  );
-  assert.match(railSkeletonSource, /className="vd-skeleton__bone vd-rail__loading-thumb"/);
-  assert.match(stylesSource, /\.vd-skeleton__bone\s*\{[^}]*animation:\s*shimmer\s/);
-});
-
 test("recommendation loading cards use two top-aligned text bars", () => {
   // A title bar and a meta bar sit on the lines a loaded row's text occupies.
   assert.match(

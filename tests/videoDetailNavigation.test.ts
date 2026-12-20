@@ -1,6 +1,12 @@
+import { act, fireEvent, render } from "./helpers/dom";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { createElement } from "react";
+import { MemoryRouter } from "react-router";
+import App from "../src/App";
+import { AuthProvider } from "../src/admin/AuthContext";
+import { loadVideoDetailPage } from "../src/lib/videoDetailRoute";
 import {
   consumePrefetchedVideoDetail,
   consumePrefetchedVideoRecommendations,
@@ -9,18 +15,6 @@ import {
   prefetchVideoRecommendations,
 } from "../src/data/videos.ts";
 
-const appSource = readFileSync(
-  new URL("../src/App.tsx", import.meta.url),
-  "utf8"
-);
-const routeSource = readFileSync(
-  new URL("../src/lib/videoDetailRoute.ts", import.meta.url),
-  "utf8"
-);
-const gridSource = readFileSync(
-  new URL("../src/components/VideoGrid.tsx", import.meta.url),
-  "utf8"
-);
 const cardSource = readFileSync(
   new URL("../src/components/VideoCard.tsx", import.meta.url),
   "utf8"
@@ -30,24 +24,40 @@ const detailPageSource = readFileSync(
   "utf8"
 );
 
-test("video detail route preloads once and always has a visible route fallback", () => {
-  assert.match(routeSource, /let routeModulePromise:/);
-  assert.match(routeSource, /routeModulePromise = import\("@\/pages\/VideoDetailPage"\)/);
-  assert.match(routeSource, /window\.requestIdleCallback\(preload, \{ timeout: 1_500 \}\)/);
-  assert.match(appSource, /const VideoDetailPage = lazy\(loadVideoDetailPage\)/);
-  assert.match(
-    appSource,
-    /function VideoDetailRouteElement\(\)[\s\S]*?<PageSuspense fallback=\{<VideoDetailRouteFallback \/>\}>[\s\S]*?<VideoDetailPage \/>/
-  );
-  assert.match(
-    appSource,
-    /path="\/video\/:id"[\s\S]*?element=\{<VideoDetailRouteElement \/>\}/
-  );
-  assert.match(
-    appSource,
-    /function VideoDetailRouteFallback\(\)[\s\S]*?<VideoDetailLoading isAdmin=\{isAdmin\} \/>/
-  );
-  assert.match(gridSource, /useEffect\(\(\) => \{\s*scheduleVideoDetailPagePreload\(\)/);
+test("the lazy route keeps the same skeleton until the detail request settles", async (t) => {
+  const first = Promise.withResolvers<Response>();
+  const retry = Promise.withResolvers<Response>();
+  let requests = 0;
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    if (url === "/api/auth/me") return Response.json({ authenticated: true, role: "admin" });
+    if (url === "/api/video/pending") return ++requests === 1 ? first.promise : retry.promise;
+    return Response.json([]);
+  });
+
+  const view = render(createElement(MemoryRouter, { initialEntries: ["/video/pending"] },
+    createElement(AuthProvider, null, createElement(App))
+  ));
+  const skeleton = () => view.queryByLabelText("视频详情加载中");
+  let initial: Element | null = null;
+  const observer = new MutationObserver(() => { initial ??= skeleton(); });
+  observer.observe(view.container, { childList: true, subtree: true });
+  t.after(() => observer.disconnect());
+
+  await act(async () => {});
+  await act(async () => { await loadVideoDetailPage(); });
+  assert.equal(requests, 1);
+  assert.ok(initial);
+  assert.ok(skeleton() === initial, "Loading the page module must preserve the skeleton node");
+  assert.ok(view.container.querySelector(".vd-skeleton__pill--delete"));
+
+  await act(async () => first.resolve(new Response(null, { status: 400 })));
+  assert.ok(!skeleton());
+  fireEvent.click(view.getByRole("button", { name: "重试" }));
+  assert.equal(requests, 2);
+  assert.ok(skeleton());
+  await act(async () => retry.resolve(new Response(null, { status: 404 })));
+  assert.ok(!skeleton());
+  assert.ok(view.getByText("视频不存在或已被移除"));
 });
 
 test("video cards start independent detail and recommendation requests for confirmed navigation", () => {
@@ -83,21 +93,6 @@ test("video cards start independent detail and recommendation requests for confi
   assert.match(
     detailPageSource,
     /if \(!isAdmin\) \{[\s\S]*?return;[\s\S]*?fetchTags\(\{ force: true \}\)/
-  );
-});
-
-test("same-video overlay history does not restart detail navigation effects", () => {
-  assert.match(
-    detailPageSource,
-    /const \[entryNavigationType\] = useState\(navigationType\)/
-  );
-  assert.match(
-    detailPageSource,
-    /\}, \[\s*detailLoadVersion,\s*entryNavigationType,\s*id,\s*initialSnapshot,\s*scrollRootRef,\s*\]\);/
-  );
-  assert.doesNotMatch(
-    detailPageSource,
-    /\[detailLoadVersion, id, initialSnapshot, navigationType\]/
   );
 });
 

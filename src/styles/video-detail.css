@@ -218,6 +218,7 @@
 
 /* ---------- Actions toolbar ---------- */
 .vd-actions {
+  --vd-action-height: 36px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -236,15 +237,22 @@
   gap: var(--space-2);
 }
 
-@media (min-width: 481px) {
+@media (width > 480px) {
+  /* Match the loading state for a single digit and the default share label.
+   * Larger counts and longer share messages can still widen the buttons. */
+  .vd-actions__pill,
+  .vd-skeleton__reaction {
+    min-width: 62px;
+  }
+
+  .vd-actions__share,
+  .vd-skeleton__pill--share {
+    min-width: 80px;
+  }
+
   .vd-actions__group {
     gap: 0;
     border-radius: var(--radius-pill);
-    background: var(--bg-hover);
-  }
-
-  .vd-actions__group > .vd-actions__pill {
-    background: transparent;
   }
 
   .vd-actions__group > .vd-actions__pill:first-child {
@@ -258,20 +266,16 @@
     border-bottom-left-radius: 0;
   }
 
-  .vd-actions__group > .vd-actions__pill:last-child::before {
+  .vd-actions__group > .vd-actions__pill:last-child::before,
+  .vd-skeleton__reaction + .vd-skeleton__reaction::before {
     content: "";
     position: absolute;
-    left: -1px;
-    top: 10px;
-    bottom: 10px;
+    left: 0;
+    inset-block: 0;
+    margin-block: auto;
     width: 1px;
+    height: calc(var(--vd-action-height) / 2);
     background: var(--border-strong);
-  }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .vd-actions__group:hover {
-    background: transparent;
   }
 }
 
@@ -279,20 +283,25 @@
   box-shadow: none;
 }
 
-.vd-actions__pill {
+.vd-actions__pill,
+.vd-actions__btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 var(--space-4);
+  gap: var(--space-2);
+  height: var(--vd-action-height);
+  padding: 0 var(--space-3);
   background: var(--bg-hover);
-  border: 1px solid transparent;
+  /* Astryx extends the touch target from the padding edge. */
+  border: 0;
   border-radius: var(--radius-pill);
   color: var(--text-strong);
   font-size: var(--font-sm);
   font-weight: var(--weight-semibold);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+}
+
+.vd-actions__pill {
   transition: background-color var(--transition-normal), color var(--transition-normal),
     border-color var(--transition-normal), transform 220ms var(--ease-out);
 }
@@ -317,7 +326,6 @@
 
 .vd-actions__pill.is-active {
   background: var(--accent);
-  border-color: transparent;
   color: var(--text-on-accent);
 }
 
@@ -347,26 +355,13 @@
 
 /* 次要操作按钮 */
 .vd-actions__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-pill);
-  background: var(--bg-hover);
-  border: 1px solid transparent;
-  color: var(--text-strong);
-  font-size: var(--font-sm);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
   transition: background-color var(--transition-fast), color var(--transition-fast),
     border-color var(--transition-fast), transform 160ms var(--ease-out);
-    -webkit-tap-highlight-color: transparent;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .vd-actions__btn:hover:not(:disabled) {
-    background: var(--bg-active);
+    background-color: var(--bg-active);
     color: var(--text-strong);
   }
 }
@@ -393,7 +388,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .vd-actions__delete:hover:not(:disabled) {
-    background: var(--danger-soft);
+    background-color: var(--danger-soft);
     color: var(--danger);
   }
 }
@@ -488,11 +483,9 @@
   align-items: center;
   gap: 6px;
   height: 28px;
-  /* A snug hover pill around the content; the right margin makes up the
-   * rest of `.vd-actions__btn`'s side padding so the label still lines up
-   * with the delete action stacked above it. */
+  /* Match the inset of the delete pill above. */
   padding: 0 var(--space-2);
-  margin-right: calc(var(--space-4) - var(--space-2));
+  margin-right: var(--space-2);
   border-radius: var(--radius-pill);
   background: transparent;
   border: 1px solid transparent;
@@ -827,7 +820,7 @@
  * skeleton flash. */
 .vd-skeleton {
   align-items: start;
-  animation: vd-skeleton-in var(--motion-normal) var(--ease-out) 120ms both;
+  animation: vd-skeleton-in var(--motion-normal) var(--ease-out) var(--skeleton-reveal-delay) both;
 }
 
 @keyframes vd-skeleton-in {
@@ -836,19 +829,10 @@
   }
 }
 
-/* One shimmer for every placeholder, matching the listing skeleton cards.
- * Shape (radius, size) belongs to each bone. */
 .vd-skeleton__bone {
   display: block;
   flex: 0 0 auto;
-  background: linear-gradient(
-    90deg,
-    var(--bg-skeleton) 25%,
-    var(--bg-elevated) 50%,
-    var(--bg-skeleton) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
+  background: var(--bg-skeleton);
 }
 
 /* Text bars share the listing skeleton's small radius: bars, not pills. */
@@ -859,17 +843,12 @@
   border-radius: 4px;
 }
 
-.vd-collection-sheet__skeleton-body span {
-  background: var(--bg-skeleton);
-}
-
 .vd-skeleton__player {
+  --skeleton-highlight: var(--skeleton-highlight-on-media);
   width: 100%;
   aspect-ratio: 16 / 9;
   border-radius: var(--radius-lg);
-  background: linear-gradient(90deg, #050506 0%, #17181c 42%, #050506 78%);
-  background-size: 220% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
+  background: var(--bg-media);
 }
 
 /* Title: a bold full-width bar as tall as the title's text, centred in its line box. */
@@ -895,7 +874,7 @@
 
 /* Action pills stay pill-shaped: they stand in for real pill buttons. */
 .vd-skeleton__pill {
-  height: 40px;
+  height: var(--vd-action-height);
   border-radius: var(--radius-pill);
 }
 
@@ -905,39 +884,27 @@
  * the group splits into two pills (see the 480px block). */
 .vd-skeleton__reactions {
   display: flex;
-  width: 130px;
 }
 
 .vd-skeleton__reaction {
-  position: relative;
   flex: 1 1 0;
   border-radius: var(--radius-pill);
 }
 
-@media (min-width: 481px) {
+@media (width > 480px) {
   .vd-skeleton__reaction {
+    position: relative;
     background: none;
-    animation: none;
   }
 
-  .vd-skeleton__reaction + .vd-skeleton__reaction::before {
-    content: "";
-    position: absolute;
-    left: -1px;
-    top: 10px;
-    bottom: 10px;
-    width: 1px;
-    background: var(--border-strong);
+  .vd-skeleton__reaction::after {
+    content: none;
   }
-}
-
-.vd-skeleton__pill--share {
-  width: 84px;
 }
 
 /* Admin only, at the far end like the real delete button. */
 .vd-skeleton__pill--delete {
-  width: 84px;
+  width: 72px;
   margin-left: auto;
 }
 
@@ -1117,41 +1084,39 @@
     padding: 0;
   }
 
-  /* 操作工具条触控区放大 */
-  .vd-actions {
-    padding: 0;
-    gap: var(--space-2);
-  }
-
-  .vd-actions__group {
-    height: 44px;
-  }
-
-  .vd-actions__pill {
-    padding: 0 18px;
-  }
-
-  .vd-actions__btn {
-    height: 44px;
-    padding: 0 18px;
-  }
-
-  /* Touch-sized pills, as the real actions grow to 44px here; the wider
-   * side padding widens the real reactions and delete button too. */
-  .vd-skeleton__pill {
-    height: 44px;
-  }
-
-  .vd-skeleton__reactions {
-    width: 137px;
-  }
-
-  .vd-skeleton__pill--delete {
-    width: 88px;
-  }
-
   .vd-info__tags {
     padding: var(--space-3) 0 0;
+  }
+}
+
+/* Keep the delete hit area while painting only the compact pill inside it.
+ * The skeleton uses the same transparent border to line up with that pill. */
+@media (width > 480px) {
+  .vd-skeleton__pill--delete {
+    --skeleton-clip: padding-box;
+  }
+
+  .vd-actions__delete,
+  .vd-skeleton__pill--delete {
+    box-sizing: content-box;
+    height: var(--space-7);
+    border: solid transparent;
+    border-width: var(--space-1) var(--space-2);
+    background-clip: padding-box;
+  }
+
+  .vd-actions__delete {
+    /* Include the 1px border of the edit action in the label inset. */
+    padding-inline: calc(var(--space-2) + 1px);
+  }
+}
+
+@media (480px < width <= 768px) {
+  .vd-actions__delete,
+  .vd-skeleton__pill--delete {
+    /* Grow the target to 44px high and keep its extra width on the left. */
+    border-block-width: 6px;
+    border-left-width: var(--space-3);
   }
 }
 
@@ -1179,12 +1144,16 @@
     grid-template-columns: 1fr 1fr;
     gap: var(--space-2);
     background: none;
-    animation: none;
+    clip-path: none;
+  }
+
+  .vd-skeleton__reactions::after {
+    content: none;
   }
 
   .vd-skeleton__pill--share,
   .vd-skeleton__pill--delete {
-    width: 44px;
+    width: var(--vd-action-height);
     margin-left: 0;
   }
 
@@ -1202,8 +1171,7 @@
 
   /* 操作栏：点赞点踩组合占满主行，删除按钮固定在右侧 */
   .vd-actions {
-    padding: 0;
-    gap: var(--space-2);
+    --vd-action-height: 44px;
   }
 
   .vd-actions__group {
@@ -1214,11 +1182,10 @@
     grid-template-columns: 1fr 1fr;
   }
 
-  /* Split pills match share and delete's 44px touch height. */
   .vd-actions__pill {
     justify-content: center;
-    height: 44px;
-    padding: 0 var(--space-3);
+    /* The grid supplies the width. Leave room for compact counts on narrow phones. */
+    padding-inline: var(--space-1);
   }
 
   /* Icon-only on phones (VideoActions renders them with `isIconOnly`). Delete
@@ -1226,7 +1193,7 @@
    * its muted icon keeps it the quietest of them. */
   .vd-actions__delete {
     margin-left: 0;
-    width: 44px;
+    width: var(--vd-action-height);
     padding: 0;
     justify-content: center;
     flex: 0 0 auto;
@@ -1234,7 +1201,7 @@
   }
 
   .vd-actions__share {
-    width: 44px;
+    width: var(--vd-action-height);
     padding: 0;
     justify-content: center;
     flex: 0 0 auto;

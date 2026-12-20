@@ -7,12 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import {
-  useLocation,
-  useNavigate,
-  useNavigationType,
-  useParams,
-} from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
@@ -25,7 +20,6 @@ import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
 import { AppShell } from "@/components/AppShell";
 import { DialogCloseButton } from "@/components/DialogCloseButton";
-import { VideoDetailLoading } from "@/components/VideoDetailLoading";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { VideoActions } from "@/components/VideoActions";
 import { VideoMetaHeader } from "@/components/VideoMetaHeader";
@@ -67,7 +61,11 @@ import {
   isVideoDeleted,
   subscribeVideoDeletions,
 } from "@/lib/videoDeletions";
-import { scrollPageTo, usePageScrollRoot } from "@/lib/pageScroll";
+import {
+  forgetCachedVideoDetail,
+  rememberVideoDetail,
+  type VideoDetailSnapshot,
+} from "@/lib/videoDetailCache";
 import { subscribeSessionCleanup } from "@/lib/sessionCleanup";
 import {
   readPositiveDuration,
@@ -81,15 +79,9 @@ import type {
 } from "@/types";
 import "@/styles/video-detail-dialogs.css";
 
-const DETAIL_CACHE_LIMIT = 20;
 const RECOMMENDATIONS_CACHE_LIMIT = 80;
 const COLLECTION_SUMMARY_CACHE_LIMIT = 20;
 
-type VideoDetailSnapshot = {
-  detail: VideoDetail;
-};
-
-const cachedVideoDetailsByID = new Map<string, VideoDetailSnapshot>();
 const cachedRecommendationsByID = new Map<string, VideoItem[]>();
 const cachedCollectionSummariesByID = new Map<
   string,
@@ -97,7 +89,7 @@ const cachedCollectionSummariesByID = new Map<
 >();
 
 subscribeVideoDeletions((id) => {
-  forgetVideoDetail(id);
+  cachedRecommendationsByID.delete(id);
   for (const [key, videos] of cachedRecommendationsByID) {
     cachedRecommendationsByID.set(key, filterDeletedVideos(videos));
   }
@@ -106,30 +98,12 @@ subscribeVideoDeletions((id) => {
 });
 
 subscribeSessionCleanup(() => {
-  cachedVideoDetailsByID.clear();
   cachedRecommendationsByID.clear();
   cachedCollectionSummariesByID.clear();
 });
 
-function readCachedVideoDetail(id: string): VideoDetailSnapshot | null {
-  if (isVideoDeleted(id)) return null;
-  return cachedVideoDetailsByID.get(id) ?? null;
-}
-
-function rememberVideoDetail(snapshot: VideoDetailSnapshot) {
-  const id = snapshot.detail.id;
-  if (isVideoDeleted(id)) return;
-  cachedVideoDetailsByID.delete(id);
-  cachedVideoDetailsByID.set(id, snapshot);
-
-  if (cachedVideoDetailsByID.size > DETAIL_CACHE_LIMIT) {
-    const oldestID = cachedVideoDetailsByID.keys().next().value;
-    if (oldestID) cachedVideoDetailsByID.delete(oldestID);
-  }
-}
-
 function forgetVideoDetail(id: string) {
-  cachedVideoDetailsByID.delete(id);
+  forgetCachedVideoDetail(id);
   cachedRecommendationsByID.delete(id);
   cachedCollectionSummariesByID.delete(id);
 }
@@ -159,32 +133,28 @@ function rememberRecommendations(id: string, videos: VideoItem[]) {
   cachedRecommendationsByID.set(id, filterDeletedVideos(videos));
 }
 
-export default function VideoDetailPage() {
-  const { id } = useParams<{ id: string }>();
+type VideoDetailPageProps = {
+  id?: string;
+  initialSnapshot: VideoDetailSnapshot | null;
+  loading: boolean;
+  setLoading: (loading: boolean) => void;
+};
 
-  // 参数变化时明确卸载上一台播放器；JSON 快照由下面的轻量缓存恢复。
-  return <VideoDetailContent key={id ?? "missing"} id={id} />;
-}
-
-function VideoDetailContent({ id }: { id?: string }) {
+export default function VideoDetailPage({
+  id,
+  initialSnapshot,
+  loading,
+  setLoading,
+}: VideoDetailPageProps) {
   const deletedVideoIDs = useSyncExternalStore(
     subscribeVideoDeletions,
     getDeletedVideoIDs,
     getDeletedVideoIDs
   );
-  const scrollRootRef = usePageScrollRoot();
   const navigate = useNavigate();
   const location = useLocation();
-  const navigationType = useNavigationType();
-  // VideoDetailContent is keyed by video id. Freeze how this video was entered
-  // so same-video history layers (such as the mobile collection sheet) do not
-  // restart detail loading or reset the document scroll position.
-  const [entryNavigationType] = useState(navigationType);
   const { isAdmin } = useAuth();
   const locationState = location.state as { from?: unknown } | null;
-  const [initialSnapshot] = useState<VideoDetailSnapshot | null>(() =>
-    id ? readCachedVideoDetail(id) : null
-  );
   const [detail, setDetail] = useState<VideoDetail | null>(
     initialSnapshot?.detail ?? null
   );
@@ -216,7 +186,6 @@ function VideoDetailContent({ id }: { id?: string }) {
     useState<VideoCollectionSummary | null>(() =>
       id ? (cachedCollectionSummariesByID.get(id) ?? null) : null
     );
-  const [loading, setLoading] = useState(initialSnapshot === null);
   const [detailError, setDetailError] = useState("");
   const [detailLoadVersion, setDetailLoadVersion] = useState(0);
   const [tagSaving, setTagSaving] = useState(false);
@@ -256,9 +225,6 @@ function VideoDetailContent({ id }: { id?: string }) {
       return;
     }
     let active = true;
-    if (entryNavigationType !== "POP") {
-      scrollPageTo(scrollRootRef, { top: 0, behavior: "auto" });
-    }
     if (initialSnapshot) {
       // effect 中更新最近使用顺序，保持 React 的 state initializer 无副作用。
       rememberVideoDetail(initialSnapshot);
@@ -309,13 +275,7 @@ function VideoDetailContent({ id }: { id?: string }) {
     return () => {
       active = false;
     };
-  }, [
-    detailLoadVersion,
-    entryNavigationType,
-    id,
-    initialSnapshot,
-    scrollRootRef,
-  ]);
+  }, [detailLoadVersion, id, initialSnapshot, setLoading]);
 
   useEffect(() => {
     if (!id) {
@@ -634,9 +594,7 @@ function VideoDetailContent({ id }: { id?: string }) {
     return fetchVideoSubtitles(id);
   }, [id]);
 
-  if (loading) {
-    return <VideoDetailLoading isAdmin={isAdmin} />;
-  }
+  if (loading) return null;
 
   if (!detail) {
     return (

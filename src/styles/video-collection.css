@@ -399,21 +399,15 @@
     border-bottom: 1px solid var(--border-subtle);
   }
 
-  .vd-collection-sheet__skeleton-thumb {
-    background: linear-gradient(
-      90deg,
-      var(--bg-elevated) 0%,
-      var(--bg-sunken) 45%,
-      var(--bg-elevated) 80%
-    );
-    background-size: 220% 100%;
+  .vd-collection-sheet__skeleton-thumb,
+  .vd-collection-sheet__skeleton-body span {
+    background: var(--bg-skeleton);
   }
 
   .vd-collection-sheet__skeleton-thumb {
     width: 142px;
     aspect-ratio: 16 / 9;
     border-radius: var(--radius-sm);
-    animation: shimmer 1.5s ease-in-out infinite;
   }
 
   .vd-collection-sheet__skeleton-body {

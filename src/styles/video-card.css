@@ -140,28 +140,12 @@
   inset: 0;
   z-index: 0;
   overflow: hidden;
+  border-radius: inherit;
   background: var(--bg-skeleton);
 }
 
 .video-card .thumb-placeholder[data-state="ready"] {
   background: none;
-}
-
-.thumb-placeholder::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-110%);
-  background: linear-gradient(
-    100deg,
-    transparent 25%,
-    rgba(255, 255, 255, 0.06) 48%,
-    transparent 72%
-  );
-}
-
-.thumb-placeholder[data-state="loading"]::after {
-  animation: thumbnail-loading-sweep 1.5s ease-in-out infinite;
 }
 
 @keyframes thumbnail-loading-sweep {
@@ -509,7 +493,7 @@
 
 /* Fades in after 120ms, like the detail skeleton, so fast loads skip it. */
 .video-grid-loading {
-  animation: video-grid-loading-in var(--motion-normal) var(--ease-out) 120ms both;
+  animation: video-grid-loading-in var(--motion-normal) var(--ease-out) var(--skeleton-reveal-delay) both;
 }
 
 @keyframes video-grid-loading-in {
@@ -519,9 +503,6 @@
 }
 
 .skeleton-card {
-  --skeleton-shimmer-base: var(--bg-skeleton);
-  --skeleton-shimmer-highlight: var(--bg-elevated);
-
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -535,14 +516,7 @@
 .skeleton-card__title,
 .skeleton-card__meta {
   display: block;
-  background: linear-gradient(
-    90deg,
-    var(--skeleton-shimmer-base) 25%,
-    var(--skeleton-shimmer-highlight) 50%,
-    var(--skeleton-shimmer-base) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
+  background: var(--bg-skeleton);
 }
 
 .skeleton-card__thumb {
@@ -605,26 +579,29 @@
     box-shadow: inset 0 0 0 2px var(--border-accent);
   }
 
-  .skeleton-card__thumb {
+  /* Include the full-bleed thumbnail in the card's sweep region. */
+  .skeleton-card {
     width: calc(100% + var(--container-pad-x) * 2);
     margin-inline: calc(var(--container-pad-x) * -1);
+  }
+
+  .skeleton-card__thumb {
     border-radius: 0;
+  }
+
+  .video-card__body {
+    width: calc(100% + var(--container-pad-x) * 2);
+    margin-inline: calc(var(--container-pad-x) * -1);
   }
 
   .video-card__body,
   .skeleton-card__body {
-    width: calc(100% + var(--container-pad-x) * 2);
-    margin-inline: calc(var(--container-pad-x) * -1);
     padding: var(--space-2) var(--space-2) 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .thumb-placeholder::after,
-  .preview-loader::after,
-  .skeleton-card__thumb,
-  .skeleton-card__title,
-  .skeleton-card__meta {
+  .preview-loader::after {
     animation: none !important;
   }
 
