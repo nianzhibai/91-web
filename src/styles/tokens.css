@@ -69,10 +69,9 @@
 
   /* ----- 容器与外壳 ----- */
   --container-max: 1760px;
+  --browse-content-max: 1320px;
   --container-pad-x: 32px;
-  --header-height: 64px;
-  --sidebar-width: 232px;
-  --sidebar-rail-width: 76px;
+  --header-height: 60px;
 
   /* ----- 过渡 ----- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);

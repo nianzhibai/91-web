@@ -1,212 +1,93 @@
+import { act, fireEvent, render, within } from "./helpers/dom";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
+import { createElement } from "react";
+import { waitFor } from "@testing-library/react/pure";
+import { MemoryRouter } from "react-router";
+import { AuthProvider } from "../src/admin/AuthContext";
+import { AppShell } from "../src/components/AppShell";
+import { MOBILE_NAV_QUERY } from "../src/lib/responsive";
 
-const navigationCss = readFileSync(
-  new URL("../src/styles/navigation.css", import.meta.url),
-  "utf8"
-);
-
-const baseCss = readFileSync(
-  new URL("../src/styles/base.css", import.meta.url),
-  "utf8"
-);
-
-const topBarSource = readFileSync(
-  new URL("../src/components/TopBar.tsx", import.meta.url),
-  "utf8"
-);
-
-const mainNavSource = readFileSync(
-  new URL("../src/components/MainNav.tsx", import.meta.url),
-  "utf8"
-);
-
-const appShellSource = readFileSync(
-  new URL("../src/components/AppShell.tsx", import.meta.url),
-  "utf8"
-);
-
-const videoDetailPageSource = readFileSync(
-  new URL("../src/pages/VideoDetailPage.tsx", import.meta.url),
-  "utf8"
-);
-
-const adminLayoutSource = readFileSync(
-  new URL("../src/admin/AdminLayout.tsx", import.meta.url),
-  "utf8"
-);
-
-const videoIconSource = readFileSync(
-  new URL("../src/components/icons/VideoIcon.tsx", import.meta.url),
-  "utf8"
-);
-
-const uploadIconSource = readFileSync(
-  new URL("../src/components/icons/UploadIcon.tsx", import.meta.url),
-  "utf8"
-);
-
-function ruleBody(css: string, selector: string): string {
-  const escapedSelector = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = css.match(new RegExp(`${escapedSelector}\\s*\\{([^}]*)\\}`));
-  assert.ok(match, `Expected CSS rule for ${selector}`);
-  return match[1];
+async function renderNavigation(t: TestContext, { mobile = false, admin = false, path = "/" } = {}) {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ authenticated: true, role: admin ? "admin" : "user" })
+  );
+  if (mobile) {
+    const matchMedia = window.matchMedia;
+    t.mock.method(window, "matchMedia", (query: string) =>
+      Object.assign(matchMedia(query), { matches: query === MOBILE_NAV_QUERY })
+    );
+  }
+  const view = render(createElement(MemoryRouter, { initialEntries: [path] },
+    createElement(AuthProvider, null, createElement(AppShell, { children: null }))
+  ));
+  await act(async () => {});
+  return view;
 }
 
-test("mobile menu links fill the full expanded menu row", () => {
-  // 默认 .main-nav__link 用 inline-flex（mobile 段不重写 display，所以仍是 flex 容器）。
-  const baseBody = ruleBody(navigationCss, ".main-nav__link");
-  assert.match(baseBody, /display\s*:\s*(?:inline-)?flex\b/);
-  // mobile 展开态把链接铺满整行。
-  const openBody = ruleBody(navigationCss, ".main-nav.is-open .main-nav__link");
-  assert.match(openBody, /width\s*:\s*100%/);
+test("the browse menu exposes home feeds and restores focus on Escape", async (t) => {
+  const view = await renderNavigation(t);
+  assert.equal(view.getByRole("link", { name: "短视频" }).getAttribute("href"), "/shorts");
+  const toggle = view.getByRole("button", { name: "打开菜单" });
+  toggle.focus();
+  fireEvent.click(toggle);
+  const menu = within(view.getByRole("dialog", { name: "浏览视频" }));
+  assert.ok(menu.getByRole("link", { name: "随机推荐", current: "page" }));
+  assert.equal(menu.getByRole("link", { name: "最热" }).getAttribute("href"), "/list");
+  assert.equal(menu.getByRole("link", { name: "最近观看" }).getAttribute("href"), "/list?sort=recent");
+  assert.equal(menu.queryByRole("link", { name: "相关度" }), null);
+  const latest = menu.getByRole("link", { name: "最新" });
+  latest.focus();
+  fireEvent.keyDown(latest, { key: "Escape" });
+  await waitFor(() => assert.ok(document.activeElement === toggle));
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
 });
 
-test("mobile logo motion resets after a tap", () => {
-  assert.match(
-    navigationCss,
-    /@media \(hover: hover\) and \(pointer: fine\) \{\s*\.main-nav__logo:hover \{[^}]*transform:\s*scale\(1\.02\);[^}]*\}\s*\.main-nav__logo:hover \.main-nav__logo-mark \{[^}]*transform:\s*scale\(1\.02\);/s
-  );
+for (const path of ["/", "/list"]) {
+  test(`sorting results on ${path} retains filters and resets pagination`, async (t) => {
+    const view = await renderNavigation(t, { path: path + "?q=city&tag=lake&sort=recent&page=2" });
+    fireEvent.click(view.getByRole("button", { name: "打开菜单" }));
+    const menu = within(view.getByRole("dialog", { name: "浏览视频" }));
+    assert.ok(menu.getByRole("link", { name: "最近观看", current: "page" }));
+    assert.equal(menu.getByRole("link", { name: "相关度" }).getAttribute("href"), path + "?q=city&tag=lake");
+    assert.equal(menu.getByRole("link", { name: "最新" }).getAttribute("href"), path + "?q=city&tag=lake&sort=latest");
+  });
+}
 
-  const activeLogo = ruleBody(navigationCss, ".main-nav__logo:active");
-  const activeMark = ruleBody(
-    navigationCss,
-    ".main-nav__logo:active .main-nav__logo-mark"
-  );
-  assert.match(activeLogo, /transform\s*:\s*scale\(0\.98\)/);
-  assert.match(activeMark, /transform\s*:\s*scale\(0\.98\)/);
+test("Escape closes mobile search and returns focus to its trigger", async (t) => {
+  const view = await renderNavigation(t, { mobile: true });
+  const toggle = view.getByRole("button", { name: "打开搜索" });
+  fireEvent.click(toggle);
+  const input = view.getByRole("textbox", { name: "搜索关键词" });
+  assert.ok(document.activeElement === input);
+  fireEvent.keyDown(input, { key: "Escape" });
+  await waitFor(() => assert.ok(document.activeElement === toggle));
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
 });
 
-test("short video navigation uses the supplied Font Awesome icon", () => {
-  assert.doesNotMatch(mainNavSource, /\bSparkles\b/);
-  assert.match(mainNavSource, /function ShortVideoIcon/);
-  assert.match(mainNavSource, /viewBox="0 0 448 512"/);
-  assert.match(mainNavSource, /fill="currentColor"/);
-  assert.match(mainNavSource, /M448\.5 209\.9c-44 \.1-87-13\.6-122\.8-39\.2/);
-  assert.match(mainNavSource, /const shortsNavItem = \{ to: "\/shorts", label: "短视频", icon: ShortVideoIcon \};/);
-});
+for (const mobile of [false, true]) {
+  const mode = mobile ? "mobile" : "desktop";
+  test(`the search shortcut transfers focus out of the ${mode} menu`, async (t) => {
+    const view = await renderNavigation(t, { mobile });
+    const toggle = view.getByRole("button", { name: "打开菜单" });
+    fireEvent.click(toggle);
+    const menu = within(view.getByRole("dialog", { name: "浏览视频" }));
+    const link = menu.getByRole("link", { name: "最新" });
+    link.focus();
+    fireEvent.keyDown(link, { key: "/" });
+    await waitFor(() => assert.ok(document.activeElement === view.getByRole("textbox")));
+    assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  });
 
-test("short videos open from the header on wide screens and the menu on narrow ones", () => {
-  assert.match(mainNavSource, /primary: \[homeNavItem, videoNavItem\]/);
-  assert.match(
-    mainNavSource,
-    /const menuItems = \[\s*shortsNavItem,\s*\.\.\.primary\.filter\(\(item\) => item !== homeNavItem\),\s*\];/
-  );
-  // Admin-only entries sit below a divider in the narrow-screen menu.
-  assert.match(
-    mainNavSource,
-    /\{admin\.length > 0 && \([\s\S]*?<Divider className="main-nav__divider" \/>[\s\S]*?\{admin\.map\(renderMenuItem\)\}/
-  );
-  assert.match(
-    mainNavSource,
-    /<div className="main-nav__actions">\s*<NavLink \{\.\.\.linkProps\(shortsNavItem\.to\)\} className="main-nav__action">/
-  );
-  assert.doesNotMatch(mainNavSource, /href="\/upload"/);
-  assert.match(
-    navigationCss,
-    /@media \(max-width: 991px\) \{[\s\S]*?\.main-nav__search-hint,\s*\.main-nav__actions \{\s*display:\s*none;/
-  );
-});
-
-test("public and admin video navigation share the supplied Font Awesome icon", () => {
-  assert.doesNotMatch(mainNavSource, /\bFilm\b/);
-  assert.doesNotMatch(adminLayoutSource, /\bFilm\b/);
-  assert.match(mainNavSource, /import \{ VideoIcon \} from "@\/components\/icons\/VideoIcon";/);
-  assert.match(adminLayoutSource, /import \{ VideoIcon \} from "@\/components\/icons\/VideoIcon";/);
-  assert.match(videoIconSource, /export function VideoIcon/);
-  assert.match(videoIconSource, /viewBox="0 0 576 512"/);
-  assert.match(videoIconSource, /M549\.7 124\.1C543\.5 100\.4 524\.9 81\.8 501\.4 75\.5/);
-  assert.match(mainNavSource, /const videoNavItem = \{ to: "\/list", label: "视频", icon: VideoIcon \};/);
-  assert.match(adminLayoutSource, /\{ to: "\/admin\/videos", Icon: VideoIcon \}/);
-});
-
-test("admin navigation uses the supplied Font Awesome icon", () => {
-  assert.doesNotMatch(mainNavSource, /\bSettings\b/);
-  assert.match(mainNavSource, /function AdminIcon/);
-  assert.match(mainNavSource, /viewBox="0 0 512 512"/);
-  assert.match(mainNavSource, /M195\.1 9\.5C198\.1-5\.3 211\.2-16 226\.4-16/);
-  assert.match(mainNavSource, /const adminNavItem = \{ to: "\/admin", label: "后台", icon: AdminIcon \}/);
-});
-
-test("upload navigation uses the supplied Font Awesome Pro icon", () => {
-  assert.doesNotMatch(mainNavSource, /icon: Upload\b/);
-  assert.match(mainNavSource, /import \{ UploadIcon \} from "@\/components\/icons\/UploadIcon";/);
-  assert.match(uploadIconSource, /commercial license: https:\/\/fontawesome\.com\/license/);
-  assert.match(uploadIconSource, /export function UploadIcon/);
-  assert.match(uploadIconSource, /M512 384c0 35\.3-28\.7 64-64 64L64 448/);
-  assert.match(mainNavSource, /const uploadNavItem = \{ to: "\/upload", label: "上传", icon: UploadIcon \}/);
-});
-
-test("mobile navigation toggle uses the supplied Font Awesome Pro menu icon", () => {
-  assert.doesNotMatch(mainNavSource, /<Menu size=\{22\} \/>/);
-  assert.match(mainNavSource, /function MobileMenuIcon/);
-  assert.match(mainNavSource, /viewBox="0 0 540 540"/);
-  assert.match(mainNavSource, /opacity="\.4"/);
-  assert.match(mainNavSource, /M27 306c0 7\.5 6 13\.5 13\.5 13\.5/);
-  assert.match(mainNavSource, /M454\.9 216C481\.4 216 503 195 504 168\.7/);
-  assert.match(mainNavSource, /className="main-nav__toggle"/);
-  assert.match(mainNavSource, /variant="ghost"\s*size="lg"\s*className="main-nav__toggle"/);
-  assert.match(mainNavSource, /open \? <X size=\{22\} aria-hidden="true" \/> : <MobileMenuIcon size=\{26\} \/>/);
-
-  const menuToggle = ruleBody(navigationCss, ".main-nav__toggle");
-  const hoveredMenuToggle = ruleBody(navigationCss, ".main-nav__toggle:hover");
-  const menuToggleIconBox = ruleBody(navigationCss, ".main-nav__toggle span:has(> svg)");
-  const menuToggleSvg = ruleBody(navigationCss, ".main-nav__toggle svg");
-  assert.match(menuToggle, /background\s*:\s*transparent/);
-  assert.match(menuToggle, /border\s*:\s*0/);
-  assert.match(hoveredMenuToggle, /background\s*:\s*transparent/);
-  assert.doesNotMatch(hoveredMenuToggle, /border-color/);
-  assert.match(menuToggleIconBox, /width\s*:\s*auto/);
-  assert.match(menuToggleIconBox, /height\s*:\s*auto/);
-  assert.match(menuToggleSvg, /flex\s*:\s*none/);
-});
-
-test("main nav keeps tap targets below the iOS PWA status area", () => {
-  const navBody = ruleBody(navigationCss, ".main-nav");
-  assert.match(navBody, /padding-top\s*:\s*env\(safe-area-inset-top,\s*0px\)/);
-
-  const openListBody = ruleBody(navigationCss, ".main-nav.is-open .main-nav__list");
-  assert.match(
-    openListBody,
-    /top\s*:\s*calc\(64px\s*\+\s*env\(safe-area-inset-top,\s*0px\)\)/
-  );
-});
-
-test("top bar does not render inactive public auth links", () => {
-  assert.doesNotMatch(topBarSource, /href="#(?:register|login)"/);
-  assert.doesNotMatch(topBarSource, />\s*(?:注册|登录)\s*</);
-});
-
-test("browser history restores the previous scroll position without animation", () => {
-  const htmlBody = ruleBody(baseCss, "html");
-  assert.match(htmlBody, /scroll-behavior\s*:\s*auto/);
-  assert.doesNotMatch(htmlBody, /scroll-behavior\s*:\s*smooth/);
-});
-
-test("the header owns global search and keeps list searches on the list page", () => {
-  assert.match(mainNavSource, /<SearchPanel[\s\S]*?navigationPath=\{searchNavigationPath\(location\.pathname\)\}[\s\S]*?className="search-panel--header"[\s\S]*?loading=\{searchLoading\}/);
-  assert.match(mainNavSource, /return pathname === "\/list" \? "\/list" : "\/";/);
-  // "/" focuses search unless the user is already typing somewhere.
-  assert.match(mainNavSource, /event\.key !== "\/"/);
-  assert.match(mainNavSource, /\^\(\?:INPUT\|TEXTAREA\|SELECT\)\$/);
-});
-
-test("the sidebar shares nav items with the mobile menu and collapses to a rail", () => {
-  assert.match(mainNavSource, /export function SideNav\(\)/);
-  assert.match(mainNavSource, /const homeNavItem = \{ to: "\/", label: "首页", icon: HomeIcon \};/);
-  assert.match(mainNavSource, /admin: isAdmin \? \[uploadNavItem, adminNavItem\] : \[\]/);
-  assert.match(appShellSource, /<SideNav \/>/);
-  assert.match(appShellSource, /navMode === "compact" \? "app-shell--compact-nav" : ""/);
-  assert.match(videoDetailPageSource, /<AppShell mobileAutoHideNav navMode="compact">/);
-
-  assert.match(ruleBody(navigationCss, ".side-nav"), /display\s*:\s*none/);
-  assert.match(
-    navigationCss,
-    /@media \(min-width: 992px\) \{[\s\S]*?\.side-nav \{[^}]*position:\s*sticky;[^}]*width:\s*var\(--sidebar-rail-width\)/
-  );
-  assert.match(
-    navigationCss,
-    /@media \(min-width: 1280px\) \{\s*\.app-shell:not\(\.app-shell--compact-nav\) \.side-nav \{[^}]*width:\s*var\(--sidebar-width\)/
-  );
-});
+  for (const admin of [false, true]) {
+    test(`${mode} navigation exposes only the permitted shortcuts for ${admin ? "admins" : "users"}`, async (t) => {
+      const view = await renderNavigation(t, { admin, mobile, path: "/upload" });
+      const upload = { name: "上传" };
+      assert.equal(view.queryByRole("link", upload)?.getAttribute("href"), admin && !mobile ? "/upload" : undefined);
+      fireEvent.click(view.getByRole("button", { name: "个人中心" }));
+      const account = within(view.getByRole("dialog", { name: "个人中心" }));
+      assert.equal(account.queryByRole("link", { name: "后台" })?.getAttribute("href"), admin ? "/admin" : undefined);
+      assert.equal(account.queryByRole("link", upload)?.getAttribute("href"), admin && mobile ? "/upload" : undefined);
+    });
+  }
+}

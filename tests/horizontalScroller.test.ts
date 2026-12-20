@@ -9,6 +9,7 @@ function Strip() {
   const { ref, overflow } = useHorizontalScroller<HTMLDivElement>({
     activeSelector: ".is-active",
     revealKey: null,
+    revealOnResize: true,
   });
   return createElement(
     "div",
@@ -75,4 +76,25 @@ test("horizontal scroller lets the page scroll once the strip hits an edge", () 
   strip.scrollLeft = 400;
   assert.equal(wheel(strip, { deltaY: 50 }), false);
   assert.equal(strip.scrollLeft, 400);
+});
+
+test("a narrower tag strip reveals the active link without animating", (t) => {
+  let resize!: () => void;
+  const previous = globalThis.ResizeObserver;
+  t.after(() => { globalThis.ResizeObserver = previous; });
+  globalThis.ResizeObserver = class {
+    constructor(callback: () => void) { resize = callback; }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  const strip = setupStrip();
+  const active = strip.querySelector("button")!;
+  active.getBoundingClientRect = () => new window.DOMRect(250, 0, 60, 32);
+  strip.style.scrollPaddingInlineEnd = "16px";
+  const scrollTo = t.mock.fn();
+  strip.scrollTo = scrollTo;
+
+  act(() => resize());
+  assert.deepEqual(scrollTo.mock.calls[0].arguments, [{ left: 126, behavior: "auto" }]);
 });

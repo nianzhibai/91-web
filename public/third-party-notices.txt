@@ -1,0 +1,9 @@
+TikTok icon from Font Awesome Free 7.3.1
+Copyright 2026 Fonticons, Inc.
+https://fontawesome.com/icons/brands/solid/tiktok
+https://fontawesome.com/license/free
+
+The icon is licensed under CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+The original SVG path is used in a React component with inherited color.
+The TikTok trademark belongs to its respective owner.

@@ -2,13 +2,23 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  readHomeFeed,
   readListingPage,
   readListingSort,
   normalizeListingSearchParams,
+  withHomeFeed,
   withListingNavigation,
   withListingPage,
   withListingSort,
 } from "../src/lib/listingSearchParams.ts";
+
+test("home feed links preserve filters and omit the default feed", () => {
+  const params = new URLSearchParams("q=city&feed=unknown");
+  assert.equal(readHomeFeed(params), "recommend");
+  const latest = withHomeFeed(params, "latest");
+  assert.equal(readHomeFeed(latest), "latest");
+  assert.equal(withHomeFeed(latest, "recommend").toString(), "q=city");
+});
 
 test("listing sort is restored from the URL after returning from a video", () => {
   assert.equal(readListingSort(new URLSearchParams("sort=latest")), "latest");

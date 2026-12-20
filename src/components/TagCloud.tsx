@@ -1,14 +1,17 @@
 import {
   memo,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactNode,
 } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Button } from "@astryxdesign/core/Button";
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowsClockwise";
+import { CaretLeftIcon } from "@phosphor-icons/react/dist/csr/CaretLeft";
+import { CaretRightIcon } from "@phosphor-icons/react/dist/csr/CaretRight";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import {
   fetchTags,
   readCachedTags,
@@ -16,6 +19,7 @@ import {
   type TagItem,
 } from "@/data/videos";
 import { withListingNavigation } from "@/lib/listingSearchParams";
+import { useHorizontalScroller } from "@/lib/useHorizontalScroller";
 import { useRouteActivity } from "@/lib/routeActivity";
 
 type TagCloudStatus = "loading" | "ready" | "error";
@@ -43,37 +47,11 @@ export const TagCloud = memo(function TagCloud({
     () => (cachedTags === null ? "loading" : "ready")
   );
   const [retryVersion, setRetryVersion] = useState(0);
-  const containerRef = useRef<HTMLElement | null>(null);
-  const revealedRef = useRef(false);
   const currentTags = cachedTags ?? tags;
   const visibleTags = useMemo(
     () => currentTags.filter((tag) => typeof tag.count !== "number" || tag.count > 0),
     [currentTags]
   );
-
-  // On phones the tags form one swipe row. Center the active tag in it: at
-  // once when the row first renders, smoothly when the selection changes.
-  // A wrapping row (wide screens) has nothing to scroll.
-  useLayoutEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    const firstReveal = !revealedRef.current;
-    revealedRef.current = true;
-    const active = container.querySelector<HTMLElement>(".tag-cloud__link.is-active");
-    if (!active || container.scrollWidth <= container.clientWidth) return;
-
-    const containerRect = container.getBoundingClientRect();
-    const activeRect = active.getBoundingClientRect();
-    const left =
-      container.scrollLeft +
-      activeRect.left -
-      containerRect.left -
-      (containerRect.width - activeRect.width) / 2;
-    const smooth =
-      !firstReveal &&
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    container.scrollTo({ left, behavior: smooth ? "smooth" : "auto" });
-  }, [activeTag, visibleTags, status]);
 
   useEffect(() => {
     if (cachedTags !== null) {
@@ -104,7 +82,7 @@ export const TagCloud = memo(function TagCloud({
   }, [cachedTags, retryVersion, routeActive]);
 
   if (status === "loading") return null;
-  if (status === "ready" && visibleTags.length === 0) return null;
+  if (status === "ready" && visibleTags.length === 0 && !activeTag) return null;
 
   const failed = status === "error" && visibleTags.length === 0;
 
@@ -115,29 +93,28 @@ export const TagCloud = memo(function TagCloud({
     return query ? `${linkBasePath}?${query}` : linkBasePath;
   };
 
-  const renderTag = (tag: TagItem) => (
+  const renderTag = (label: string, key: string) => (
     <Link
-      key={tag.id}
-      to={buildTagHref(tag.label)}
-      className={`tag-cloud__link${activeTag === tag.label ? " is-active" : ""}`}
-      aria-current={activeTag === tag.label ? "true" : undefined}
+      key={key}
+      to={buildTagHref(label)}
+      className={`tag-cloud__link${activeTag === label ? " is-active" : ""}`}
+      aria-current={activeTag === label ? "true" : undefined}
       onClick={onTagSelect}
     >
-      {tag.label}
+      {label || "全部"}
     </Link>
   );
 
   return (
-    <nav
-      ref={containerRef}
-      className="tag-cloud-container"
-      aria-label="热门标签"
-    >
+    <nav className="tag-cloud-container" aria-label="热门标签">
       {failed ? (
         <div className="tag-cloud__error" role="status">
-          <span>标签加载失败</span>
-          <Button
-            label="重新加载"
+          {activeTag && renderTag(activeTag, "current")}
+          <span className={activeTag ? "sr-only" : undefined}>标签加载失败</span>
+          <IconButton
+            label="重新加载标签"
+            tooltip="重新加载标签"
+            icon={<ArrowsClockwiseIcon size={16} aria-hidden="true" />}
             variant="ghost"
             size="sm"
             className="tag-cloud__retry"
@@ -145,8 +122,57 @@ export const TagCloud = memo(function TagCloud({
           />
         </div>
       ) : (
-        visibleTags.map(renderTag)
+        <TagStrip revealKey={`${activeTag}|${visibleTags.length}`}>
+          {renderTag("", "all")}
+          {activeTag && !visibleTags.some((tag) => tag.label === activeTag) &&
+            renderTag(activeTag, "current")}
+          {visibleTags.map((tag) => renderTag(tag.label, `tag:${tag.id}`))}
+        </TagStrip>
       )}
     </nav>
   );
 });
+
+// Mount the scroller with its row so it can observe tags loaded asynchronously.
+function TagStrip({ revealKey, children }: { revealKey: string; children: ReactNode }) {
+  const { ref, overflow, scrollByPage } = useHorizontalScroller<HTMLDivElement>({
+    activeSelector: ".tag-cloud__link.is-active",
+    revealKey,
+    revealOnResize: true,
+  });
+
+  return (
+    <>
+      {overflow.start && (
+        <IconButton
+          className="tag-cloud__arrow is-start"
+          variant="ghost"
+          size="sm"
+          tabIndex={-1}
+          label="向左滚动标签"
+          icon={<CaretLeftIcon size={18} aria-hidden="true" />}
+          onClick={() => scrollByPage(-1)}
+        />
+      )}
+      <div
+        ref={ref}
+        className="tag-cloud__strip"
+        data-overflow-start={overflow.start || undefined}
+        data-overflow-end={overflow.end || undefined}
+      >
+        {children}
+      </div>
+      {overflow.end && (
+        <IconButton
+          className="tag-cloud__arrow is-end"
+          variant="ghost"
+          size="sm"
+          tabIndex={-1}
+          label="向右滚动标签"
+          icon={<CaretRightIcon size={18} aria-hidden="true" />}
+          onClick={() => scrollByPage(1)}
+        />
+      )}
+    </>
+  );
+}

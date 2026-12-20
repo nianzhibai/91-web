@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { RefreshCw } from "lucide-react";
+import { ArrowsClockwiseIcon } from "@phosphor-icons/react/dist/csr/ArrowsClockwise";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { useLocation, useSearchParams } from "react-router";
 import { AdminEmptyVisual } from "@/admin/AdminEmptyVisual";
 import { AppShell } from "@/components/AppShell";
-import { HomeFeedTabs } from "@/components/HomeFeedTabs";
 import { InfiniteFeedStatus } from "@/components/InfiniteFeedStatus";
 import { ListingLoadError } from "@/components/ListingLoadError";
-import { SortToolbar } from "@/components/SortToolbar";
 import { TagCloud } from "@/components/TagCloud";
 import { VideoGrid } from "@/components/VideoGrid";
 import { VirtualVideoGrid } from "@/components/VirtualVideoGrid";
@@ -20,9 +18,6 @@ import {
   readHomeFeed,
   readListingSort,
   normalizeListingSearchParams,
-  withHomeFeed,
-  withListingNavigation,
-  type HomeFeedKey,
 } from "@/lib/listingSearchParams";
 import { MOBILE_VIDEO_PAGE_SIZE, useIsMobile } from "@/lib/responsive";
 import { useRouteActivity } from "@/lib/routeActivity";
@@ -32,7 +27,6 @@ import {
   useListingRestoreTarget,
   useListingScrollRestore,
 } from "@/lib/useListingScrollRestore";
-import type { SortKey } from "@/types";
 
 const HOME_DESKTOP_BATCH_SIZE = 20;
 
@@ -132,45 +126,10 @@ export default function HomePage() {
   const showRefresh = isRandomRecommendationFeed;
   const refreshing = showRefresh && homeFeed.initialLoading;
 
-  const handleSearchSortChange = useCallback(
-    (nextSort: SortKey) => {
-      setSearchParams(
-        (current) =>
-          withListingNavigation(current, { sort: nextSort, page: 1 }),
-        { replace: true }
-      );
-    },
-    [setSearchParams]
-  );
-
-  const handleFeedChange = useCallback(
-    (nextFeed: HomeFeedKey) => {
-      setSearchParams((current) => withHomeFeed(current, nextFeed), {
-        replace: true,
-      });
-    },
-    [setSearchParams]
-  );
-
   return (
     <AppShell mobileAutoHideNav searchLoading={homeFeed.initialLoading}>
       <div className="container page-section home-primary-section">
-        <div className="listing-toolbar">
-          {hasActiveFilter ? (
-            <SortToolbar
-              sort={searchSort}
-              showRelevance={hasActiveSearch}
-              sortDisabled={homeFeed.initialLoading}
-              onSortChange={handleSearchSortChange}
-            />
-          ) : (
-            <HomeFeedTabs
-              feed={feed}
-              onChange={handleFeedChange}
-            />
-          )}
-          <TagCloud linkBasePath="/" />
-        </div>
+        <TagCloud linkBasePath="/" />
 
         {homeFeed.initialLoading && !feedHasContent ? (
           <VideoGrid
@@ -227,9 +186,9 @@ export default function HomePage() {
         <IconButton
           className={`home-refresh ${refreshing ? "is-refreshing" : ""}`}
           label="刷新首页"
-          icon={<RefreshCw size={18} aria-hidden="true" />}
+          icon={<ArrowsClockwiseIcon size={20} aria-hidden="true" />}
           variant="secondary"
-          size="md"
+          size="lg"
           elevation="med"
           isDisabled={refreshing}
           onClick={refreshHome}

@@ -6,7 +6,6 @@ import {
   matchingVirtualGridSnapshot,
   parseVirtualGridSnapshot,
   shouldLoadMore,
-  virtualGridColumns,
   virtualRowCount,
   virtualRowRange,
 } from "../src/lib/virtualGrid.ts";
@@ -110,25 +109,6 @@ test("each row maps to its own slice of the list", () => {
   assert.deepEqual(virtualRowRange(5, 4, 10), { start: 10, end: 10 });
   assert.deepEqual(virtualRowRange(-1, 4, 10), { start: 0, end: 0 });
   assert.deepEqual(virtualRowRange(0, 4, 0), { start: 0, end: 0 });
-});
-
-test("grid columns are known before the first browser paint", () => {
-  assert.equal(
-    virtualGridColumns({ mobile: false, tablet: false }),
-    4
-  );
-  assert.equal(
-    virtualGridColumns({ mobile: false, tablet: false, wide: true }),
-    5
-  );
-  assert.equal(
-    virtualGridColumns({ mobile: false, tablet: true }),
-    3
-  );
-  assert.equal(
-    virtualGridColumns({ mobile: true, tablet: true }),
-    1
-  );
 });
 
 test("the load-more trigger comes from the render window and stops at the end", () => {

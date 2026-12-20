@@ -7,10 +7,8 @@ import { virtualGridColumns } from "@/lib/virtualGrid";
  */
 /** One-column video grid (`video-card.css`). */
 export const SINGLE_COLUMN_GRID_QUERY = "(max-width: 767px)";
-/** Three-column video grid (`video-card.css`). */
-export const TABLET_GRID_QUERY = "(max-width: 991px)";
-/** Five-column video grid (`video-card.css`). */
-export const WIDE_GRID_QUERY = "(min-width: 1680px)";
+/** Four-column video grid (`video-card.css`). Intermediate widths use three. */
+export const FOUR_COLUMN_GRID_QUERY = "(min-width: 1280px)";
 /** Bottom navigation and mobile-only sheets (`navigation.css`, `admin.css`). */
 export const MOBILE_NAV_QUERY = "(max-width: 768px)";
 /** Narrow mobile layout (`admin.css` compact pagination, `video-player.css`). */
@@ -45,8 +43,7 @@ export function readResponsiveGridColumns(): number {
   if (typeof window === "undefined") return 4;
   return virtualGridColumns({
     mobile: window.matchMedia(SINGLE_COLUMN_GRID_QUERY).matches,
-    tablet: window.matchMedia(TABLET_GRID_QUERY).matches,
-    wide: window.matchMedia(WIDE_GRID_QUERY).matches,
+    desktop: window.matchMedia(FOUR_COLUMN_GRID_QUERY).matches,
   });
 }
 
@@ -56,18 +53,15 @@ export function useResponsiveGridColumns(active = true): number {
   useLayoutEffect(() => {
     if (!active) return;
     const mobile = window.matchMedia(SINGLE_COLUMN_GRID_QUERY);
-    const tablet = window.matchMedia(TABLET_GRID_QUERY);
-    const wide = window.matchMedia(WIDE_GRID_QUERY);
+    const desktop = window.matchMedia(FOUR_COLUMN_GRID_QUERY);
     const update = () => setColumns(readResponsiveGridColumns());
     mobile.addEventListener("change", update);
-    tablet.addEventListener("change", update);
-    wide.addEventListener("change", update);
+    desktop.addEventListener("change", update);
     // Catch viewport changes that happened while the listing was inactive.
     update();
     return () => {
       mobile.removeEventListener("change", update);
-      tablet.removeEventListener("change", update);
-      wide.removeEventListener("change", update);
+      desktop.removeEventListener("change", update);
     };
   }, [active]);
 

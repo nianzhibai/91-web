@@ -3,6 +3,8 @@
  * AppShell / Container / Hero / Section / Footer / Upload / BackToTop
  * ========================================================= */
 .app-shell {
+  /* The header, listing and player with its rail share the same content edges. */
+  --container-max: calc(var(--browse-content-max) + 2 * var(--container-pad-x));
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -33,7 +35,9 @@
   position: fixed;
   inset: 0;
   z-index: calc(var(--z-modal) - 1);
-  width: 100%;
+  /* This scroller reserves its own gutter. Start from the full viewport so
+   * the frozen document's scrollbar space isn't subtracted a second time. */
+  width: 100vw;
   height: 100vh;
   height: 100dvh;
   overflow-x: hidden;
@@ -51,20 +55,6 @@
   top: 0;
   z-index: var(--z-nav);
   flex: 0 0 auto;
-}
-
-.app-shell__body {
-  display: flex;
-  flex: 1 0 auto;
-  align-items: stretch;
-  min-width: 0;
-}
-
-.app-shell__content {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-width: 0;
 }
 
 .app-shell__main {
@@ -102,7 +92,7 @@
   padding: 72px 16px 24px;
 }
 
-/* 首页、视频排序和详情页推荐栏共用的分段切换。 */
+/* Video detail rail tabs */
 .content-tabs {
   display: flex;
   align-items: center;
@@ -114,11 +104,6 @@
   scrollbar-width: none;
 }
 
-.content-tabs[data-disabled="true"] {
-  opacity: 0.6;
-  pointer-events: none;
-}
-
 .content-tabs::-webkit-scrollbar {
   display: none;
 }
@@ -126,31 +111,6 @@
 @media (max-width: 640px) {
   .content-tabs {
     margin-top: 0;
-  }
-}
-
-/* 排序/推荐切换在左，标签芯片紧随其后；标签过多时自然换行。 */
-.listing-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-5);
-}
-
-.listing-toolbar > .content-tabs {
-  margin: 0;
-}
-
-.listing-toolbar > .tag-cloud-container {
-  flex: 1 1 320px;
-  min-width: 0;
-}
-
-/* On phones the tags become a full-bleed swipe row on a line of their own. */
-@media (max-width: 768px) {
-  .listing-toolbar > .tag-cloud-container {
-    flex: none;
   }
 }
 
