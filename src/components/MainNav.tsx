@@ -392,7 +392,6 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
               href={uploadNavItem.to}
               className="main-nav__upload"
               label={uploadNavItem.label}
-              tooltip={uploadNavItem.label}
               variant="ghost"
               size="lg"
               icon={<uploadNavItem.icon size={20} aria-hidden="true" />}
