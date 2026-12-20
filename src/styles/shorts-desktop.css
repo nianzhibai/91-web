@@ -166,6 +166,10 @@
     display: none;
   }
 
+  .shorts-header::before {
+    display: none;
+  }
+
   .shorts-header__back {
     display: none;
   }
@@ -249,7 +253,7 @@
     font-family: inherit;
     font-size: 15px;
     line-height: 1.65;
-    font-weight: var(--weight-regular);
+    font-weight: var(--weight-semibold);
     letter-spacing: normal;
     text-shadow: 0 1px 4px rgb(0 0 0 / 40%);
   }
@@ -257,6 +261,11 @@
   .shorts-slide__title {
     min-height: 0;
     max-height: 3.3em;
+  }
+
+  .shorts-slide[data-scrubbing="true"] :is(.shorts-slide__overlay, .shorts-slide__actions) {
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .shorts-desktop-sidebar__footer p {
@@ -365,12 +374,13 @@
     height: 46px;
     background: var(--shorts-bg-hover);
     margin-bottom: 2px;
-    border: 2px solid rgb(255 255 255 / 80%);
+    border: 2px solid color-mix(in srgb, var(--shorts-drive-color, #fff) 68%, rgb(255 255 255 / 45%));
+    box-shadow: none;
   }
 
   .shorts-drive-badge:hover {
     background: var(--shorts-bg-active);
-    border-color: #fff;
+    border-color: var(--shorts-drive-color, #fff);
   }
 
   .shorts-slide__action {
@@ -381,6 +391,10 @@
     width: 58px;
     border-radius: 8px;
     background: transparent;
+  }
+
+  .shorts-slide__action--subtle {
+    opacity: 1;
   }
 
   .shorts-slide__action svg {
@@ -407,6 +421,7 @@
     font-size: 12px;
     line-height: 1.2;
     font-weight: var(--weight-medium);
+    color: inherit;
     text-shadow: 0 1px 3px rgb(0 0 0 / 50%);
     white-space: nowrap;
   }
@@ -460,14 +475,18 @@
     right: var(--shorts-player-gutter);
     bottom: 43px;
     height: 18px;
+    align-items: center;
+    padding-bottom: 0;
   }
 
-  .shorts-slide__progress-track {
+  .shorts-slide__progress-track,
+  .shorts-slide[data-paused="true"] .shorts-slide__progress-track {
     height: 2px;
     background: rgb(255 255 255 / 20%);
   }
 
-  .shorts-slide__progress-fill {
+  .shorts-slide__progress-fill,
+  .shorts-slide[data-paused="true"] .shorts-slide__progress-fill {
     background: var(--shorts-accent);
   }
 
@@ -511,6 +530,7 @@
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+    animation: none;
   }
 
   .shorts-slide__paused-icon svg {

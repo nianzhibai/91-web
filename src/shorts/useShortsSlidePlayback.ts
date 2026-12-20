@@ -117,6 +117,7 @@ export function useShortsSlidePlayback(options: ShortsSlidePlaybackOptions) {
   const [sourceState, setSourceState] = useState<PlaybackState | null>(null);
   const [fastActive, setFastActive] = useState(false);
   const [mediaAspectRatio, setMediaAspectRatio] = useState(9 / 16);
+  const [knownMediaAspect, setKnownMediaAspect] = useState<number | null>(null);
   const hasMediaDimensionsRef = useRef(false);
 
   const [isBuffering, setIsBufferingState] = useState(false);
@@ -138,11 +139,40 @@ export function useShortsSlidePlayback(options: ShortsSlidePlaybackOptions) {
   const keyboardSeekPreviewRef = useRef(keyboardSeekPreview);
   keyboardSeekPreviewRef.current = keyboardSeekPreview;
 
+  const posterElRef = useRef<HTMLImageElement | null>(null);
+  const lastItemIdRef = useRef(item.id);
+
+  useLayoutEffect(() => {
+    if (lastItemIdRef.current === item.id) return;
+    lastItemIdRef.current = item.id;
+    hasMediaDimensionsRef.current = false;
+    const img = posterElRef.current;
+    if (img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      const ratio = img.naturalWidth / img.naturalHeight;
+      setMediaAspectRatio(ratio);
+      setKnownMediaAspect(ratio);
+      return;
+    }
+    setKnownMediaAspect(null);
+  }, [item.id]);
+
+  const handlePosterRef = useCallback((img: HTMLImageElement | null) => {
+    posterElRef.current = img;
+    if (!img || hasMediaDimensionsRef.current) return;
+    if (img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+      const ratio = img.naturalWidth / img.naturalHeight;
+      setMediaAspectRatio(ratio);
+      setKnownMediaAspect(ratio);
+    }
+  }, []);
+
   const handlePosterLoad = useCallback((event: React.SyntheticEvent<HTMLImageElement>) => {
     if (hasMediaDimensionsRef.current) return;
     const { naturalWidth, naturalHeight } = event.currentTarget;
     if (naturalWidth > 0 && naturalHeight > 0) {
-      setMediaAspectRatio(naturalWidth / naturalHeight);
+      const ratio = naturalWidth / naturalHeight;
+      setMediaAspectRatio(ratio);
+      setKnownMediaAspect(ratio);
     }
   }, []);
 
@@ -512,7 +542,9 @@ export function useShortsSlidePlayback(options: ShortsSlidePlaybackOptions) {
       if (!belongsToSlide()) return;
       if (video.videoWidth > 0 && video.videoHeight > 0) {
         hasMediaDimensionsRef.current = true;
-        setMediaAspectRatio(video.videoWidth / video.videoHeight);
+        const ratio = video.videoWidth / video.videoHeight;
+        setMediaAspectRatio(ratio);
+        setKnownMediaAspect(ratio);
       }
       updateDuration(readPositiveDuration(video.duration) ?? 0);
       if (
@@ -858,6 +890,8 @@ export function useShortsSlidePlayback(options: ShortsSlidePlaybackOptions) {
     fastActive,
     setFastActive,
     mediaAspectRatio,
+    knownMediaAspect,
+    handlePosterRef,
     handlePosterLoad,
     isBuffering,
     duration,

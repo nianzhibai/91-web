@@ -16,7 +16,12 @@ import { ShortsPlaybackControls } from "./ShortsPlaybackControls";
 import { ShortsSlideActionRail } from "./ShortsSlideActionRail";
 import { ShortsSlideOverlays } from "./ShortsSlideOverlays";
 import { ShortsSlideProgressBar } from "./ShortsSlideProgressBar";
-import { adjacentShortsSlide, formatClock } from "./shortsFormat";
+import {
+  adjacentShortsSlide,
+  formatClock,
+  shouldCoverShortsMedia,
+  tokenizeShortsTitle,
+} from "./shortsFormat";
 import type { useShortsAudio } from "./useShortsAudio";
 import type { ShortsKeyboardSeekPreview } from "./useShortsKeyboard";
 import { useShortsPlaybackPreferences } from "./useShortsPlaybackPreferences";
@@ -31,6 +36,7 @@ export type ShortsSlideProps = {
   index: number;
   isActive: boolean;
   isDesktop: boolean;
+  viewportAspect: number;
   usesIOSLoopControl: boolean;
   canGoPrevious: boolean;
   canGoNext: boolean;
@@ -92,6 +98,7 @@ function ShortsSlideImpl({
   index,
   isActive,
   isDesktop,
+  viewportAspect,
   usesIOSLoopControl,
   canGoPrevious,
   canGoNext,
@@ -390,6 +397,11 @@ function ShortsSlideImpl({
   }
 
   const detailPath = `/video/${encodeURIComponent(item.id)}`;
+  const coversViewport = shouldCoverShortsMedia({
+    isDesktop,
+    mediaAspect: playback.knownMediaAspect,
+    viewportAspect,
+  });
 
   return (
     <article
@@ -399,6 +411,9 @@ function ShortsSlideImpl({
       data-index={index}
       data-feed-key={itemKey}
       data-active={isActive}
+      data-media-fit={coversViewport ? "cover" : "contain"}
+      data-scrubbing={playback.scrubbing ? "true" : undefined}
+      data-paused={playback.paused ? "true" : undefined}
     >
       <div
         className="shorts-slide__layout"
@@ -417,6 +432,7 @@ function ShortsSlideImpl({
               <div ref={videoSlotRef} className="shorts-slide__video-slot" />
 
               <img
+                ref={playback.handlePosterRef}
                 className="shorts-slide__poster"
                 src={item.poster}
                 alt=""
@@ -485,7 +501,20 @@ function ShortsSlideImpl({
             </div>
 
             <div className="shorts-slide__overlay">
-              <h2 className="shorts-slide__title">{item.title}</h2>
+              <h2 className="shorts-slide__title">
+                {tokenizeShortsTitle(item.title).map((segment, segmentIndex) =>
+                  segment.isTag ? (
+                    <span
+                      key={segmentIndex}
+                      className={`shorts-slide__title-tag${segment.nowrap ? " is-nowrap" : ""}`}
+                    >
+                      {segment.text}
+                    </span>
+                  ) : (
+                    segment.text
+                  )
+                )}
+              </h2>
             </div>
           </div>
 

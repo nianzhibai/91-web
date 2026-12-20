@@ -5,6 +5,7 @@ import { EyeSlashIcon } from "@phosphor-icons/react/dist/csr/EyeSlash";
 import { ShareFatIcon } from "@phosphor-icons/react/dist/csr/ShareFat";
 import { ThumbsDownIcon } from "@phosphor-icons/react/dist/csr/ThumbsDown";
 import { ThumbsUpIcon } from "@phosphor-icons/react/dist/csr/ThumbsUp";
+import { sourceKindFromLabel } from "@/lib/driveKinds";
 import type { VideoReaction } from "@/lib/videoReaction";
 import { SHORTS_ACTION_SHORTCUTS } from "./controlShortcuts";
 import { ShortsTooltip } from "./ShortsTooltip";
@@ -51,6 +52,8 @@ export function ShortsSlideActionRail({
 }: ShortsSlideActionRailProps) {
   const isLiked = reaction === "like";
   const isDisliked = reaction === "dislike";
+  const resolvedSource = sourceLabel || "本地";
+  const driveKind = sourceKindFromLabel(resolvedSource);
   return (
     <div className="shorts-slide__sidebar">
       <aside
@@ -61,12 +64,15 @@ export function ShortsSlideActionRail({
           <Link
             to={detailPath}
             className="shorts-drive-badge"
+            data-drive-kind={driveKind || undefined}
             aria-label="来源"
             aria-keyshortcuts={SHORTS_ACTION_SHORTCUTS.source}
             data-shorts-shortcut={SHORTS_ACTION_SHORTCUTS.source}
             onClick={(event) => onRouteClick(event, detailPath)}
           >
-            {getDriveShortName(sourceLabel || "本地")}
+            <span className="shorts-drive-badge__text">
+              {getDriveShortName(resolvedSource)}
+            </span>
           </Link>
         </ShortsTooltip>
 
@@ -149,7 +155,7 @@ export function ShortsSlideActionRail({
           >
             <button
               type="button"
-              className="shorts-slide__action"
+              className="shorts-slide__action shorts-slide__action--subtle"
               aria-label="隐藏"
               aria-keyshortcuts={SHORTS_ACTION_SHORTCUTS.hide}
               data-shorts-shortcut={SHORTS_ACTION_SHORTCUTS.hide}

@@ -117,13 +117,25 @@ body.shorts-document-scroll::before {
   grid-template-columns: 44px minmax(0, 1fr) 92px;
   column-gap: 4px;
   align-items: center;
+  background: transparent;
+  pointer-events: none;
+}
+
+/* 顶部多段缓动遮罩：比按钮区略高，避免顶部出现硬切暗带。 */
+.shorts-header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(104px + env(safe-area-inset-top));
   background: linear-gradient(
     to bottom,
-    rgba(0, 0, 0, 0.7) 0%,
-    rgba(0, 0, 0, 0.4) 40%,
-    rgba(0, 0, 0, 0) 100%
+    rgb(0 0 0 / 54%) 0%,
+    rgb(0 0 0 / 32%) 34%,
+    rgb(0 0 0 / 12%) 68%,
+    rgb(0 0 0 / 0%) 100%
   );
   pointer-events: none;
+  z-index: -1;
 }
 
 .shorts-header__back,
@@ -138,7 +150,7 @@ body.shorts-document-scroll::before {
   padding: 0;
   background: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: 50%;
   color: #fff;
   cursor: pointer;
   transition: opacity 0.18s ease, transform 0.18s ease;
@@ -146,10 +158,17 @@ body.shorts-document-scroll::before {
 }
 
 .shorts-header__back svg,
-.shorts-header__icon-btn svg,
+.shorts-header__icon-btn svg {
+  flex: 0 0 auto;
+  filter: drop-shadow(0 1px 4px rgb(0 0 0 / 48%));
+}
+
 .shorts-slide__action svg {
   flex: 0 0 auto;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+  width: 28px;
+  height: 28px;
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 48%))
+    drop-shadow(0 0 1px rgb(0 0 0 / 28%));
 }
 
 /* 触屏可能把 :hover 留到下一次点击；悬停样式只交给鼠标等精确指针。 */
@@ -189,7 +208,7 @@ body.shorts-document-scroll::before {
   min-width: 0;
   display: flex;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   pointer-events: auto;
 }
 
@@ -206,7 +225,7 @@ body.shorts-document-scroll::before {
 
   .shorts-header__fullscreen {
     position: absolute;
-    top: calc(100% + 8px);
+    top: calc(100% + 6px);
     right: 0;
   }
 }
@@ -219,31 +238,33 @@ body.shorts-document-scroll::before {
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: rgba(255, 255, 255, 0.65);
+  color: rgb(255 255 255 / 62%);
   font: inherit;
-  font-size: 16px;
-  font-weight: var(--weight-semibold);
+  font-size: 15.5px;
+  font-weight: var(--weight-medium);
   line-height: 1;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 4px rgb(0 0 0 / 48%);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: color 0.18s ease;
+  transition: color 0.18s ease, font-weight 0.18s ease;
 }
 
 .shorts-header__tab[aria-selected="true"] {
   color: #fff;
+  font-weight: var(--weight-semibold);
 }
 
 .shorts-header__tab[aria-selected="true"]::after {
   content: "";
   position: absolute;
-  bottom: 2px;
+  bottom: 7px;
   left: 50%;
   transform: translateX(-50%);
-  width: 20px;
-  height: 3px;
-  border-radius: 2px;
+  width: 16px;
+  height: 2.5px;
+  border-radius: var(--radius-pill);
   background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -340,11 +361,10 @@ html.shorts-document-scroll.is-pager-driven body {
 
 /* ---------- 单屏 (高度锁定 svh 杜绝抖动) ---------- */
 .shorts-slide {
-  --shorts-progress-bottom: 12px;
-  --shorts-progress-height: 44px;
-  --shorts-title-height: 54px;
+  --shorts-progress-bottom: 6px;
+  --shorts-progress-height: 28px;
   --shorts-title-bottom: calc(
-    var(--shorts-progress-bottom) + var(--shorts-progress-height) + 16px
+    var(--shorts-progress-bottom) + var(--shorts-progress-height)
   );
   position: relative;
   width: 100%;
@@ -368,12 +388,20 @@ html.shorts-document-scroll.is-pager-driven body {
   overflow: hidden;
 }
 
+/* 底部多段缓动遮罩：前段轻透、后段托底，消除线性渐变分界并保障标题可读性。 */
 .shorts-slide__player::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
-  height: 220px;
-  background: linear-gradient(transparent, rgb(0 0 0 / 65%));
+  height: 280px;
+  background: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 0%) 0%,
+    rgb(0 0 0 / 6%) 26%,
+    rgb(0 0 0 / 22%) 56%,
+    rgb(0 0 0 / 48%) 80%,
+    rgb(0 0 0 / 74%) 100%
+  );
   z-index: 2;
   pointer-events: none;
 }
@@ -439,6 +467,11 @@ html.shorts-document-scroll.is-pager-driven body {
   opacity: 1;
 }
 
+/* 竖屏移动端对比例接近屏幕的竖屏视频铺满画幅，消除上下硬切割黑边。 */
+.shorts-slide[data-media-fit="cover"] :is(.shorts-slide__video, .shorts-slide__poster) {
+  object-fit: cover;
+}
+
 /* 真机 A/B/兼容回退专用；默认页面不会命中这些规则。 */
 .shorts-page.has-video-transition .shorts-slide__video {
   transform: scale(0.96);
@@ -498,6 +531,12 @@ html.shorts-document-scroll.is-pager-driven body {
 ) {
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
+}
+
+/* 拖动进度条时淡隐标题与右侧栏，突出画面与时间反馈。 */
+.shorts-slide[data-scrubbing="true"] :is(.shorts-slide__overlay, .shorts-slide__actions) {
+  opacity: 0;
   pointer-events: none;
 }
 
@@ -577,6 +616,24 @@ html.shorts-document-scroll.is-pager-driven body {
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.38);
+  animation: shorts-paused-in 180ms var(--ease-spring) both;
+}
+
+@keyframes shorts-paused-in {
+  from {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shorts-slide__paused-icon {
+    animation: none;
+  }
 }
 
 .shorts-slide__paused-icon svg {
@@ -683,21 +740,24 @@ html.shorts-document-scroll.is-pager-driven body {
   top: calc(76px + env(safe-area-inset-top));
   left: 50%;
   transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 6px 14px;
-  border-radius: var(--radius-sm);
-  background: rgba(0, 0, 0, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: var(--radius-pill);
+  background: rgb(14 14 18 / 76%);
+  border: 1px solid rgb(255 255 255 / 15%);
   color: #fff;
   font-size: 13px;
-  font-weight: var(--weight-bold);
-  letter-spacing: 0.05em;
+  font-weight: var(--weight-semibold);
+  letter-spacing: 0.03em;
   white-space: nowrap;
   pointer-events: none;
   z-index: 10;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   animation: shorts-rate-in 150ms var(--ease-out) forwards;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 34%);
 }
 
 @keyframes shorts-rate-in {
@@ -715,7 +775,7 @@ html.shorts-document-scroll.is-pager-driven body {
 .shorts-slide__overlay {
   position: absolute;
   left: calc(16px + env(safe-area-inset-left));
-  right: calc(80px + env(safe-area-inset-right));
+  right: calc(78px + env(safe-area-inset-right));
   bottom: calc(env(safe-area-inset-bottom) + var(--shorts-title-bottom));
   padding: 0;
   background: transparent;
@@ -725,33 +785,37 @@ html.shorts-document-scroll.is-pager-driven body {
 
 .shorts-slide__title {
   margin: 0;
-  font-size: 18px;
+  font-size: 15px;
   line-height: 1.5;
   font-weight: var(--weight-semibold);
+  letter-spacing: 0.01em;
   color: #fff;
-  text-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+  text-shadow: 0 1px 4px rgb(0 0 0 / 55%), 0 0 1px rgb(0 0 0 / 30%);
   white-space: normal;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  overflow-wrap: anywhere;
-  min-height: var(--shorts-title-height);
+  overflow-wrap: break-word;
   max-height: 3em;
   /* 标题上的轻点继续交给视频手势，避开进度条上方的透明触控区。 */
   pointer-events: auto;
+}
+
+.shorts-slide__title-tag.is-nowrap {
+  white-space: nowrap;
 }
 
 /* ---------- 右下角竖排操作栏 ---------- */
 .shorts-slide__actions {
   position: absolute;
   right: calc(14px + env(safe-area-inset-right));
-  /* 操作栏位于为两行标题预留的区域上方。 */
-  bottom: calc(env(safe-area-inset-bottom) + var(--shorts-title-bottom) + var(--shorts-title-height) + 16px);
+  /* 与标题底边齐平，避免右下角留白死区并把交互热区落到单手拇指舒适区。 */
+  bottom: calc(env(safe-area-inset-bottom) + var(--shorts-title-bottom));
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   z-index: 15;
 }
 
@@ -765,20 +829,22 @@ html.shorts-document-scroll.is-pager-driven body {
 
 /* 来源云盘圆形徽章，也是当前视频的详情链接。 */
 .shorts-drive-badge {
+  --shorts-drive-color: #fff;
   flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  background: rgba(0, 0, 0, 0.22);
-  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: rgb(0 0 0 / 28%);
+  border: 1.5px solid color-mix(in srgb, var(--shorts-drive-color) 72%, rgb(255 255 255 / 55%));
+  box-shadow: 0 2px 10px rgb(0 0 0 / 32%);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: var(--weight-bold);
-  letter-spacing: 0;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 45%);
   position: relative;
   z-index: 2;
   margin-bottom: 4px;
@@ -789,10 +855,26 @@ html.shorts-document-scroll.is-pager-driven body {
     border-color 0.18s ease;
 }
 
+.shorts-drive-badge[data-drive-kind="quark"] { --shorts-drive-color: var(--drive-quark); }
+.shorts-drive-badge[data-drive-kind="p115"] { --shorts-drive-color: var(--drive-p115); }
+.shorts-drive-badge[data-drive-kind="p123"] { --shorts-drive-color: var(--drive-p123); }
+.shorts-drive-badge[data-drive-kind="pikpak"] { --shorts-drive-color: var(--drive-pikpak); }
+.shorts-drive-badge[data-drive-kind="wopan"] { --shorts-drive-color: var(--drive-wopan); }
+.shorts-drive-badge[data-drive-kind="yun139"] { --shorts-drive-color: var(--drive-yun139); }
+.shorts-drive-badge[data-drive-kind="guangyapan"] { --shorts-drive-color: var(--drive-guangyapan); }
+.shorts-drive-badge[data-drive-kind="onedrive"] { --shorts-drive-color: var(--drive-onedrive); }
+.shorts-drive-badge[data-drive-kind="googledrive"] { --shorts-drive-color: var(--drive-googledrive); }
+.shorts-drive-badge[data-drive-kind="webdav"] { --shorts-drive-color: var(--drive-webdav); }
+.shorts-drive-badge[data-drive-kind="localstorage"] { --shorts-drive-color: var(--drive-localstorage); }
+
+.shorts-drive-badge__text {
+  line-height: 1;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .shorts-drive-badge:hover {
-    background: rgba(255, 255, 255, 0.14);
-    border-color: rgba(255, 255, 255, 0.38);
+    background: rgb(255 255 255 / 16%);
+    border-color: var(--shorts-drive-color);
     color: #fff;
   }
 }
@@ -810,7 +892,7 @@ html.shorts-document-scroll.is-pager-driven body {
   border: 0;
   width: 48px;
   height: 48px;
-  border-radius: 4px;
+  border-radius: 8px;
   padding: 0;
   color: #fff;
   cursor: pointer;
@@ -820,9 +902,13 @@ html.shorts-document-scroll.is-pager-driven body {
   position: relative;
 }
 
+.shorts-slide__action--subtle {
+  opacity: 0.86;
+}
+
 /* 大拇指物理触控回弹微缩放动效 */
 .shorts-slide__action:active {
-  transform: scale(0.85);
+  transform: scale(0.86);
 }
 
 .shorts-slide__action:disabled {
@@ -832,7 +918,7 @@ html.shorts-document-scroll.is-pager-driven body {
 
 @media (hover: hover) and (pointer: fine) {
   .shorts-slide__action:hover {
-    opacity: 0.8;
+    opacity: 0.88;
     transform: scale(1.08);
   }
 }
@@ -849,11 +935,17 @@ html.shorts-document-scroll.is-pager-driven body {
   .shorts-drive-badge {
     width: 38px;
     height: 38px;
+    margin-bottom: 0;
   }
 
   .shorts-slide__action {
     width: 40px;
     height: 40px;
+  }
+
+  .shorts-slide__action svg {
+    width: 24px;
+    height: 24px;
   }
 
   .shorts-slide__overlay {
@@ -927,20 +1019,27 @@ html.shorts-document-scroll.is-pager-driven body {
   height: var(--shorts-progress-height);
   z-index: 16;
   display: flex;
-  align-items: center; /* 纵向居中，使实际感应轴心往上提升，拉大与屏幕底边缘的安全间距 */
+  align-items: flex-end;
+  padding-bottom: 8px;
+  box-sizing: border-box;
   /* 拦截手势：进度条上的手指不要触发 feed 上下滚动 */
   touch-action: none;
   cursor: pointer;
 }
 
-/* 进度条轨道 */
+/* 进度条轨道：播放时安静纤细，暂停与拖动时自动浮显强调 */
 .shorts-slide__progress-track {
   width: 100%;
-  height: 3px;
-  background: rgba(255, 255, 255, 0.22);
+  height: 2px;
+  background: rgb(255 255 255 / 18%);
   position: relative;
   border-radius: var(--radius-pill);
   transition: height 0.15s ease, background-color 0.15s ease;
+}
+
+.shorts-slide[data-paused="true"] .shorts-slide__progress-track {
+  height: 3px;
+  background: rgb(255 255 255 / 26%);
 }
 
 /* 进度条悬停/激活手柄 (微型发光白点) */
@@ -962,8 +1061,8 @@ html.shorts-document-scroll.is-pager-driven body {
 
 /* 悬停或拖动状态下，轨道变粗，白色手柄浮现 */
 .shorts-slide__progress.is-scrubbing .shorts-slide__progress-track {
-  height: 6px;
-  background: rgba(255, 255, 255, 0.35);
+  height: 5px;
+  background: rgb(255 255 255 / 32%);
 }
 
 .shorts-slide__progress.is-scrubbing .shorts-slide__progress-track::after {
@@ -972,8 +1071,8 @@ html.shorts-document-scroll.is-pager-driven body {
 
 @media (hover: hover) and (pointer: fine) {
   .shorts-slide__progress:hover .shorts-slide__progress-track {
-    height: 6px;
-    background: rgba(255, 255, 255, 0.35);
+    height: 5px;
+    background: rgb(255 255 255 / 32%);
   }
 
   .shorts-slide__progress:hover .shorts-slide__progress-track::after {
@@ -986,18 +1085,22 @@ html.shorts-document-scroll.is-pager-driven body {
   left: 0;
   top: 0;
   bottom: 0;
-  background: var(--shorts-accent);
+  background: rgb(255 255 255 / 68%);
   border-radius: var(--radius-pill);
   width: 100%;
   transform-origin: left center;
   transform: scaleX(var(--progress, 0));
-  transition: transform 80ms linear;
+  transition: transform 80ms linear, background-color 0.15s ease;
+}
+
+.shorts-slide[data-paused="true"] .shorts-slide__progress-fill {
+  background: rgb(255 255 255 / 92%);
 }
 
 .shorts-slide__progress.is-scrubbing .shorts-slide__progress-fill {
   transition: none;
-  background: var(--shorts-accent);
-  box-shadow: 0 0 8px rgba(228, 228, 231, 0.3);
+  background: #fff;
+  box-shadow: 0 0 8px rgb(255 255 255 / 35%);
 }
 
 .shorts-slide__progress-hover-time {
@@ -1027,19 +1130,20 @@ html.shorts-document-scroll.is-pager-driven body {
   position: absolute;
   left: 50%;
   transform: translateX(-50%) scale(0.9);
-  padding: 6px 14px;
-  border-radius: var(--radius-sm);
-  background: rgba(0, 0, 0, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 7px 16px;
+  border-radius: var(--radius-pill);
+  background: rgb(14 14 18 / 78%);
+  border: 1px solid rgb(255 255 255 / 15%);
   color: #fff;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: var(--weight-semibold);
-  letter-spacing: 0.05em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
   white-space: nowrap;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   pointer-events: none;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 45%);
   animation: shorts-tooltip-pop 150ms var(--ease-out) forwards;
 }
 

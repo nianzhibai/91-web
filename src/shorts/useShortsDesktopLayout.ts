@@ -15,3 +15,21 @@ export function useShortsDesktopLayout() {
     () => false
   );
 }
+
+function subscribeViewportAspect(onChange: () => void) {
+  window.addEventListener("resize", onChange);
+  window.addEventListener("orientationchange", onChange);
+  return () => {
+    window.removeEventListener("resize", onChange);
+    window.removeEventListener("orientationchange", onChange);
+  };
+}
+
+function readViewportAspect() {
+  if (window.innerWidth <= 0 || window.innerHeight <= 0) return 0;
+  return Math.round((window.innerWidth / window.innerHeight) * 100) / 100;
+}
+
+export function useShortsViewportAspect() {
+  return useSyncExternalStore(subscribeViewportAspect, readViewportAspect, () => 0);
+}

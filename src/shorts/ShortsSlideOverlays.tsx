@@ -1,4 +1,5 @@
 import { EyeSlashIcon } from "@phosphor-icons/react/dist/csr/EyeSlash";
+import { FastForwardIcon } from "@phosphor-icons/react/dist/csr/FastForward";
 import { PlayIcon } from "@phosphor-icons/react/dist/csr/Play";
 import { ThumbsUpIcon } from "@phosphor-icons/react/dist/csr/ThumbsUp";
 import { WarningCircleIcon } from "@phosphor-icons/react/dist/csr/WarningCircle";
@@ -59,7 +60,8 @@ export function ShortsSlideOverlays({
     <>
       {(fastActive || keyboardFastPlayback) && (
         <div className="shorts-slide__rate-hint" aria-hidden="true">
-          2 倍速
+          <FastForwardIcon size={13} weight="fill" aria-hidden="true" />
+          <span>2 倍速</span>
         </div>
       )}
 

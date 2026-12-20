@@ -76,7 +76,10 @@ import {
 } from "@/shorts/shortsRecommendationAnchor";
 import { usePlaybackTelemetry } from "@/lib/usePlaybackTelemetry";
 import { useShortsKeyboard } from "@/shorts/useShortsKeyboard";
-import { useShortsDesktopLayout } from "@/shorts/useShortsDesktopLayout";
+import {
+  useShortsDesktopLayout,
+  useShortsViewportAspect,
+} from "@/shorts/useShortsDesktopLayout";
 import { useShortsAudio } from "@/shorts/useShortsAudio";
 import { exitShortsFullscreen } from "@/shorts/fullscreen";
 import { useShortsNavigation } from "@/shorts/useShortsNavigation";
@@ -181,6 +184,7 @@ function ShortsPlayback({
   const [activeIndex, setActiveIndex] = useState(0);
   const { muted, setMuted, playWithAudioFallback } = useShortsAudio();
   const isDesktop = useShortsDesktopLayout();
+  const viewportAspect = useShortsViewportAspect();
   const [autoAdvance, setAutoAdvance] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1);
   const [volume, setVolume] = useState(1);
@@ -995,7 +999,7 @@ function ShortsPlayback({
           title="返回首页"
           onClick={handleBackToHomeClick}
         >
-          <CaretLeftIcon size={26} aria-hidden="true" />
+          <CaretLeftIcon size={24} aria-hidden="true" />
           <span className="shorts-header__back-label">返回首页</span>
         </Link>
         <div className="shorts-header__actions">
@@ -1010,7 +1014,7 @@ function ShortsPlayback({
                 void requestFullscreen();
               }}
             >
-              <CornersOutIcon size={24} aria-hidden="true" />
+              <CornersOutIcon size={21} aria-hidden="true" />
             </button>
           )}
           <button
@@ -1025,9 +1029,9 @@ function ShortsPlayback({
             }}
           >
             {muted ? (
-              <SpeakerSlashIcon size={26} aria-hidden="true" />
+              <SpeakerSlashIcon size={23} aria-hidden="true" />
             ) : (
-              <SpeakerHighIcon size={26} aria-hidden="true" />
+              <SpeakerHighIcon size={23} aria-hidden="true" />
             )}
           </button>
         </div>
@@ -1140,6 +1144,7 @@ function ShortsPlayback({
                 index={index}
                 isActive={isActiveSlide}
                 isDesktop={isDesktop}
+                viewportAspect={viewportAspect}
                 usesIOSLoopControl={useIOSSharedVideo}
                 canGoPrevious={index > 0}
                 canGoNext={index < items.length - 1}

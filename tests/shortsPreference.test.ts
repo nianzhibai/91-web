@@ -158,10 +158,12 @@ test("mobile shorts scrubbing time is shown at the top", () => {
 });
 
 test("mobile shorts title stays plain text without creating a gesture dead zone", () => {
-  assert.match(
-    shortsSlideSource,
-    /<h2\s+className="shorts-slide__title"[^>]*>\s*\{item\.title\}\s*<\/h2>/
+  const titleBlock = /<h2\s+className="shorts-slide__title"[^>]*>([\s\S]*?)<\/h2>/.exec(
+    shortsSlideSource
   );
+  assert.ok(titleBlock, "shorts title heading should exist");
+  assert.match(titleBlock[1], /tokenizeShortsTitle\(item\.title\)/);
+  assert.doesNotMatch(titleBlock[1], /<a\b|<Link\b|<button\b|onClick=/);
   assert.match(shortsSlideSource, /<div className="shorts-slide__overlay">/);
   assert.doesNotMatch(shortsPageSource, /shorts-slide__title-link/);
   assert.doesNotMatch(shortsCssSource, /\.shorts-slide__overlay \* \{/);
