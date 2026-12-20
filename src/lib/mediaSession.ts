@@ -27,7 +27,7 @@ function resolveArtwork(artworkSrc?: string): MediaImage[] {
   }
   const iconHref =
     typeof document !== "undefined"
-      ? document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.href
+      ? document.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/png"]')?.href
       : undefined;
   if (iconHref && iconHref !== artworkSrc) {
     images.push({ src: iconHref, sizes: "512x512", type: "image/png" });

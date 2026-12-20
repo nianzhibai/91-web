@@ -31,21 +31,8 @@
 }
 
 .share-page__brand {
-  display: inline-flex;
-  align-items: center;
-}
-
-.share-page__brand {
-  gap: var(--space-3);
-  color: var(--text-strong);
-  font-size: var(--font-md);
-  font-weight: var(--weight-bold);
-}
-
-.share-page__brand img {
-  width: 36px;
+  width: auto;
   height: 36px;
-  object-fit: contain;
 }
 
 .share-page__main {
@@ -145,8 +132,8 @@
     min-height: 56px;
   }
 
-  .share-page__brand span {
-    font-size: var(--font-sm);
+  .share-page__brand {
+    height: var(--space-7);
   }
 
   .share-page__main {

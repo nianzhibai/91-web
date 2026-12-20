@@ -11,7 +11,7 @@ import { useAuth } from "./AuthContext";
 import { AuthUnavailable } from "./AuthUnavailable";
 import * as api from "./api";
 import { PasswordInput } from "./PasswordInput";
-import brandIconUrl from "@/assets/brand-icon.png";
+import { BrandMark } from "@/components/BrandMark";
 
 // Backend auth errors are short English codes (`admin_auth.go`); show them in
 // the UI language and fall back to the raw message for anything unrecognised.
@@ -168,7 +168,7 @@ export function LoginPage() {
     <div className="auth-page">
       <main className="auth-panel">
         <header className="auth-panel__head">
-          <img className="auth-panel__logo" src={brandIconUrl} alt="91" />
+          <BrandMark className="auth-panel__logo" />
           {isSetup && <h1 className="auth-panel__title">欢迎使用 91</h1>}
         </header>
 

@@ -54,9 +54,8 @@
 }
 
 .auth-panel__logo {
-  width: 56px;
-  height: 56px;
-  object-fit: contain;
+  width: auto;
+  height: var(--space-9);
 }
 
 .auth-panel__title {

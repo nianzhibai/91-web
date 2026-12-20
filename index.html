@@ -3,8 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="referrer" content="no-referrer" />
-    <link rel="icon" type="image/png" href="/app-icon-512-v5.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v5.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/app-icon-512-v6.png" data-light="favicon-light.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" data-light="favicon-light.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v6.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -28,6 +29,21 @@
           if (t === "light" || t === "dark") theme = t;
         } catch (e) {}
         document.documentElement.setAttribute("data-theme", theme);
+        // Resolve both palettes relative to Vite's versioned icon URLs.
+        var icons = Array.from(document.querySelectorAll('link[rel="icon"][data-light]'), function (link) {
+          return { link: link, dark: link.href, light: new URL(link.dataset.light, link.href).href };
+        });
+        function syncIcons() {
+          var light = document.documentElement.dataset.theme === "light";
+          icons.forEach(function (icon) {
+            var href = light ? icon.light : icon.dark;
+            if (icon.link.href !== href) icon.link.href = href;
+          });
+        }
+        syncIcons();
+        new MutationObserver(syncIcons).observe(document.documentElement, {
+          attributeFilter: ["data-theme"],
+        });
         var standalone =
           navigator.standalone === true ||
           (window.matchMedia &&

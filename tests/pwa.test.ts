@@ -24,6 +24,14 @@ const tokensCss = readFileSync(new URL("../src/styles/tokens.css", import.meta.u
 const navigationCss = readFileSync(new URL("../src/styles/navigation.css", import.meta.url), "utf8");
 const baseCss = readFileSync(new URL("../src/styles/base.css", import.meta.url), "utf8");
 
+const page = new window.DOMParser().parseFromString(indexHtml, "text/html");
+
+test("iPhone home-screen launch uses the manifest and standalone status bar", () => {
+  assert.equal(page.querySelector('link[rel="manifest"]')?.getAttribute("href"), "/manifest.webmanifest");
+  assert.equal(page.querySelector('meta[name="apple-mobile-web-app-capable"]')?.getAttribute("content"), "yes");
+  assert.equal(page.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.getAttribute("content"), "black-translucent");
+});
+
 test("manifest declares stable id, theme colors, shortcuts and existing relative icons", () => {
   assert.equal(manifest.id, "/");
   assert.equal(manifest.display, "standalone");
@@ -32,15 +40,14 @@ test("manifest declares stable id, theme colors, shortcuts and existing relative
   assert.equal(manifest.background_color, "#0c0c0e");
   assert.equal(manifest.theme_color, "#0c0c0e");
 
+  assert.deepEqual(new Set(manifest.icons.map(icon => icon.purpose)), new Set(["any", "maskable"]));
   for (const icon of manifest.icons) {
     assert.ok(!icon.src.startsWith("/"), `icon ${icon.src} should stay relative`);
-    assert.ok(
-      existsSync(new URL(`../public/${icon.src}`, import.meta.url)),
-      `icon asset public/${icon.src} must exist`
-    );
+    const png = readFileSync(new URL(`../public/${icon.src}`, import.meta.url));
+    assert.equal(`${png.readUInt32BE(16)}x${png.readUInt32BE(20)}`, icon.sizes, icon.src);
   }
 
-  assert.ok(manifest.shortcuts && manifest.shortcuts.length >= 3);
+  assert.ok(manifest.shortcuts);
   assert.deepEqual(
     manifest.shortcuts.map((s) => s.url),
     ["/shorts", "/list", "/admin/drives"]
@@ -96,9 +103,9 @@ test("standard/brand icons use transparent RGBA while maskable and touch icons m
     assert.deepEqual(pixel, expectedBg, `${icon.src} backdrop should match manifest background_color`);
   }
 
-  const touchHref = /<link rel="apple-touch-icon"[^>]*href="\/([^"]+)"/.exec(indexHtml)?.[1];
+  const touchHref = page.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href");
   assert.ok(touchHref, "index.html should declare apple-touch-icon");
-  const touchIcon = inspectPngCorner(new URL(`../public/${touchHref}`, import.meta.url));
+  const touchIcon = inspectPngCorner(new URL(`../public${touchHref}`, import.meta.url));
   assert.equal(touchIcon.colorType, 2, `${touchHref} should be opaque RGB`);
   assert.deepEqual(touchIcon.pixel, expectedBg, `${touchHref} backdrop should match manifest background_color`);
 });
@@ -169,6 +176,12 @@ test("bindVideoMediaSession syncs metadata, handlers and cleans up on dispose", 
     }
   });
 
+  // An SVG favicon can precede the PNG, but media artwork must still use the PNG.
+  const svg = page.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/svg+xml"]')!;
+  const png = page.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/png"]')!;
+  document.head.append(svg, png);
+  t.after(() => { svg.remove(); png.remove(); });
+
   const video = document.createElement("video");
   Object.defineProperty(video, "duration", { value: 120, configurable: true });
   Object.defineProperty(video, "paused", { value: false, configurable: true });
@@ -189,6 +202,11 @@ test("bindVideoMediaSession syncs metadata, handlers and cleans up on dispose", 
   });
 
   assert.equal((fakeSession.metadata as FakeMediaMetadata).title, "示例视频");
+  assert.deepEqual((fakeSession.metadata as FakeMediaMetadata).artwork.at(-1), {
+    src: png.href,
+    sizes: "512x512",
+    type: "image/png",
+  });
   assert.equal(fakeSession.playbackState, "playing");
   assert.equal(positions.at(-1)?.duration, 120);
 

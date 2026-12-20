@@ -14,13 +14,6 @@ const shortsPlatformSource = readFileSync(
   new URL("../src/shorts/platform.ts", import.meta.url),
   "utf8"
 );
-const indexHtml = readFileSync(
-  new URL("../index.html", import.meta.url),
-  "utf8"
-);
-const manifest = JSON.parse(
-  readFileSync(new URL("../public/manifest.webmanifest", import.meta.url), "utf8")
-) as { icons: Array<{ src: string; sizes: string; purpose: string }> };
 
 // iOS Safari/WebKit does not composite an inline <video> nested inside a
 // `position: fixed` ancestor — the video decodes and plays but never paints
@@ -48,35 +41,4 @@ test("iPhone browser preserves document scrolling with capability-gated native f
   assert.match(shortsCss, /html\.shorts-document-scroll[\s\S]*scroll-snap-type:\s*y mandatory/);
   assert.match(shortsCss, /\.shorts-page\.is-document-scroll \.shorts-feed[\s\S]*overflow-y:\s*visible/);
   assert.match(shortsCss, /\.shorts-page\.is-document-scroll \.shorts-header,[\s\S]*\.shorts-page\.is-document-scroll \.shorts-hud-toast[\s\S]*position:\s*fixed/);
-});
-
-test("app has standalone display metadata for iPhone home-screen launch", () => {
-  assert.match(indexHtml, /<link rel="manifest" href="\/manifest\.webmanifest" \/>/);
-  assert.match(
-    indexHtml,
-    /<link rel="apple-touch-icon" sizes="180x180" href="\/apple-touch-icon-v5\.png" \/>/
-  );
-  assert.match(indexHtml, /<meta name="apple-mobile-web-app-capable" content="yes" \/>/);
-  assert.match(indexHtml, /<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" \/>/);
-});
-
-test("shortcuts and installed apps use separate standard and maskable icons", () => {
-  const favicon = /<link rel="icon"[^>]*href="([^"]+)"/.exec(indexHtml)?.[1];
-  assert.ok(favicon, "The app shell should declare a favicon");
-  // Manifest icons are relative so they resolve against the versioned manifest URL.
-  const sharedIcon = manifest.icons.find(
-    (icon) => `/${icon.src}` === favicon && icon.sizes === "512x512" && icon.purpose === "any"
-  );
-  const maskableIcons = manifest.icons.filter((icon) => icon.purpose === "maskable");
-  assert.ok(manifest.icons.every((icon) => !icon.src.startsWith("/")));
-  assert.ok(sharedIcon, "The favicon and standard launcher icon should share the same 'any' asset");
-  assert.ok(
-    manifest.icons.every((icon) => icon.purpose === "any" || icon.purpose === "maskable"),
-    "Icons must not combine 'any' and 'maskable' on the same artwork"
-  );
-  assert.ok(maskableIcons.length >= 1, "A dedicated maskable icon should be provided for adaptive launchers");
-  assert.ok(
-    maskableIcons.every((icon) => `/${icon.src}` !== favicon),
-    "Maskable icon must be a separate safe-zone artwork from the shared 'any' icon"
-  );
 });

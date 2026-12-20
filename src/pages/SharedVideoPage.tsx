@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import { Heading } from "@astryxdesign/core/Heading";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { Text } from "@astryxdesign/core/Text";
-import brandIconUrl from "@/assets/brand-icon.png";
+import { BrandMark } from "@/components/BrandMark";
 import linkUsedImage from "@/assets/share-link-used.webp";
 import { Footer } from "@/components/Footer";
 import { VideoInfoPanel } from "@/components/VideoInfoPanel";
@@ -82,9 +82,7 @@ export default function SharedVideoPage() {
     <div className="share-page">
       <header className="share-page__header">
         <div className="container share-page__header-inner">
-          <div className="share-page__brand" aria-label="91">
-            <img src={brandIconUrl} alt="" />
-          </div>
+          <BrandMark className="share-page__brand" />
         </div>
       </header>
 
