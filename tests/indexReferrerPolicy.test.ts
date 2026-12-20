@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { JSDOM } from "jsdom";
 import { applyTheme, normalizeTheme, overrideThemeColor, THEME_COLORS } from "../src/lib/theme.ts";
@@ -17,25 +17,38 @@ test("app shell prevents referrer leakage for 302 video playback", () => {
   );
 });
 
-test("app shell applies the saved theme without writing storage", () => {
-  const dom = new JSDOM(indexHtml, {
-    url: "http://localhost/",
+test("saved and live themes keep favicons under the versioned asset path", async (t) => {
+  const base = "/_frontend/test/1.0.0/";
+  const dom = new JSDOM(indexHtml.replaceAll('href="/', `href="${base}`), {
+    url: "http://localhost/video/1",
     runScripts: "dangerously",
     beforeParse(window) {
       window.localStorage.setItem("video-site:theme", "light");
       window.Storage.prototype.setItem = () => { throw new Error("Storage quota exceeded"); };
     },
   });
-  try {
-    assert.equal(dom.window.document.documentElement.getAttribute("data-theme"), "light");
-    assert.equal(dom.window.localStorage.getItem("video-site:theme"), "light");
-    assert.equal(
-      dom.window.document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
-      THEME_COLORS.light
-    );
-  } finally {
-    dom.window.close();
+  t.after(() => dom.window.close());
+  const doc = dom.window.document;
+  assert.equal(doc.documentElement.dataset.theme, "light");
+  assert.equal(dom.window.localStorage.getItem("video-site:theme"), "light");
+  assert.equal(doc.querySelector('meta[name="theme-color"]')?.getAttribute("content"), THEME_COLORS.light);
+
+  const icons = Array.from(doc.querySelectorAll<HTMLLinkElement>('link[rel="icon"]'));
+  const paths = () => icons.map((icon) => new URL(icon.href).pathname);
+  const light = paths();
+  assert.equal(icons.length, 2);
+  assert.deepEqual(light, icons.map((icon) => base + icon.dataset.light));
+  doc.documentElement.dataset.theme = "dark";
+  await Promise.resolve();
+  const dark = paths();
+  for (const path of [...light, ...dark]) {
+    assert.ok(path.startsWith(base) && path.length > base.length);
+    assert.ok(existsSync(new URL("../public/" + path.slice(base.length), import.meta.url)), path);
   }
+  assert.ok(dark.every((path, i) => path !== light[i]));
+  doc.documentElement.dataset.theme = "light";
+  await Promise.resolve();
+  assert.deepEqual(paths(), light);
 });
 
 test("retired light palettes restore as light before the app mounts", () => {
