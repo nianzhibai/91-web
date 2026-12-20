@@ -67,7 +67,6 @@ test("admin tags manage custom and generated tags", () => {
   );
   assert.doesNotMatch(tagsPageSource, /SearchPanel|admin-tags-search|searchQuery|setSearchQuery/);
   assert.doesNotMatch(tagsPageSource, /搜索标签名或包含词|搜索标签名或规则词/);
-  assert.match(tagsPageSource, /<TabList[\s\S]*?role="tablist"/);
   assert.doesNotMatch(tagsPageSource, /admin-tags-filter-tab__count/);
   assert.doesNotMatch(tagsPageSource, /aria-label=\{`\$\{label\} \(\$\{count\}\)`\}/);
   assert.doesNotMatch(tagsPageSource, /aria-label=\{`全部 \(\$\{stats\.total\}\)`\}/);

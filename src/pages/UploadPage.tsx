@@ -18,7 +18,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { Card } from "@astryxdesign/core/Card";
 import { Field } from "@astryxdesign/core/Field";
 import { ProgressBar } from "@astryxdesign/core/ProgressBar";
-import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { AppShell } from "@/components/AppShell";
@@ -33,6 +33,7 @@ import {
 } from "@/data/videos";
 import { uploadVideoWithProgress, type UploadProgress } from "@/data/uploadVideo";
 import { formatBytes } from "@/lib/format";
+import { COMPACT_MOBILE_QUERY, useMediaQuery } from "@/lib/responsive";
 import { defaultUploadTitleFromFileName } from "@/lib/uploadTitle";
 import type { VideoItem } from "@/types";
 
@@ -67,6 +68,7 @@ type UploadMode = "local" | "remote";
 const LEAVE_DURING_UPLOAD_PROMPT = "视频仍在上传，离开页面会取消上传。确定离开吗？";
 
 export default function UploadPage() {
+  const compactMobile = useMediaQuery(COMPACT_MOBILE_QUERY);
   const [mode, setMode] = useState<UploadMode>("local");
   const [file, setFile] = useState<File | null>(null);
   const [remoteURL, setRemoteURL] = useState("");
@@ -295,24 +297,17 @@ export default function UploadPage() {
         <Card className="upload-panel" padding={5}>
           <form className="upload-panel__form" onSubmit={handleSubmit}>
             <div className="upload-mode-switch">
-              <TabList
+              <SegmentedControl
+                label="上传方式"
+                size="md"
+                layout={compactMobile ? "fill" : "hug"}
                 value={mode}
+                isDisabled={saving}
                 onChange={(next) => changeMode(next as UploadMode)}
-                size="sm"
-                role="tablist"
-                aria-label="上传方式"
               >
-                <Tab
-                  value="local"
-                  label="本地文件"
-                  aria-disabled={(saving && mode !== "local") || undefined}
-                />
-                <Tab
-                  value="remote"
-                  label="视频直链"
-                  aria-disabled={(saving && mode !== "remote") || undefined}
-                />
-              </TabList>
+                <SegmentedControlItem value="local" label="本地文件" />
+                <SegmentedControlItem value="remote" label="视频直链" />
+              </SegmentedControl>
             </div>
 
             {mode === "local" ? (

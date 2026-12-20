@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import { Film, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
-import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import * as api from "./api";
 import { useToast } from "@/components/ToastContext";
@@ -263,18 +263,17 @@ export function TagsPage() {
           <div className="admin-tags-toolbar">
             {stats.total > 0 && (
               <aside className="admin-tags-filter-panel" aria-label="标签分类">
-                <TabList
+                <SegmentedControl
+                  label="标签分类"
+                  size="md"
                   value={filterSource}
                   onChange={setFilterSource}
-                  size="sm"
-                  role="tablist"
-                  aria-label="标签分类"
                 >
-                  <Tab value="all" label="全部" />
+                  <SegmentedControlItem value="all" label="全部" />
                   {TAG_SOURCE_FILTERS.filter((source) => (stats.sourceCounts[source] ?? 0) > 0).map((source) => (
-                    <Tab key={source} value={source} label={sourceLabel(source)} />
+                    <SegmentedControlItem key={source} value={source} label={sourceLabel(source)} />
                   ))}
-                </TabList>
+                </SegmentedControl>
               </aside>
             )}
 

@@ -9,8 +9,8 @@ import {
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { Selector } from "@astryxdesign/core/Selector";
-import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import * as api from "./api";
 import { useToast } from "@/components/ToastContext";
@@ -178,16 +178,15 @@ export function UsersPage() {
     >
       <div className="admin-users-toolbar">
         <div className="admin-users-tabs">
-          <TabList
+          <SegmentedControl
+            label="用户分组"
+            size="md"
             value={tab}
             onChange={(next) => setTab(next as Tab)}
-            size="sm"
-            role="tablist"
-            aria-label="用户分组"
           >
-            <Tab value="users" label="用户列表" />
-            <Tab value="ips" label="封禁IP" />
-          </TabList>
+            <SegmentedControlItem value="users" label="用户列表" />
+            <SegmentedControlItem value="ips" label="封禁IP" />
+          </SegmentedControl>
         </div>
       </div>
 

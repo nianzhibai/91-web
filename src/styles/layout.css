@@ -348,11 +348,6 @@
   justify-self: center;
 }
 
-.upload-mode-switch [role="tab"][aria-disabled="true"] {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .upload-drop {
   position: relative;
   display: grid;
@@ -745,15 +740,6 @@
   .upload-mode-switch {
     display: block;
     justify-self: stretch;
-  }
-
-  .upload-mode-switch > *,
-  .upload-mode-switch [role="tablist"] {
-    width: 100%;
-  }
-
-  .upload-mode-switch [role="tab"] {
-    flex: 1 1 0;
   }
 
   .upload-actions > * {
