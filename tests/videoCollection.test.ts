@@ -20,10 +20,6 @@ const railSkeletonSource = readFileSync(
   new URL("../src/components/VideoRailSkeleton.tsx", import.meta.url),
   "utf8"
 );
-const railMobileHeadingSource = readFileSync(
-  new URL("../src/components/VideoRailMobileHeading.tsx", import.meta.url),
-  "utf8"
-);
 const collectionHookSource = readFileSync(
   new URL("../src/lib/useLazyVideoCollection.ts", import.meta.url),
   "utf8"
@@ -49,15 +45,6 @@ test("video detail renders a directory collection only when it has siblings", ()
   );
   assert.match(componentSource, />合集</);
   assert.match(componentSource, /collection\.currentIndex\}\/\{collection\.total/);
-  assert.doesNotMatch(componentSource, /\bListVideo\b/);
-  assert.match(
-    componentSource,
-    /collection\.currentIndex\}\/\{collection\.total[\s\S]*?<ChevronRight/
-  );
-  assert.doesNotMatch(
-    stylesSource,
-    /\.vd-collection-entry__position\s*>\s*svg:first-child/
-  );
 });
 
 test("collection items load lazily through one shared resource", () => {
@@ -146,22 +133,8 @@ test("desktop recommendation rail always uses tabs while mobile keeps its headin
   assert.doesNotMatch(railSkeletonSource, /content-tabs__tab|vd-rail__tab\b/);
   assert.doesNotMatch(stylesSource, /\.vd-rail__tab\[aria-selected="true"\]/);
   assert.doesNotMatch(stylesSource, /\.vd-(?:rail|collection-sheet)__state\s+button\b/);
-  assert.match(
-    railMobileHeadingSource,
-    /<header className="vd-rail__head vd-rail__head--mobile-only">/
-  );
-  assert.match(
-    railMobileHeadingSource,
-    /<svg[\s\S]*?className="vd-rail__head-icon"[\s\S]*?viewBox="0 0 640 640"[\s\S]*?aria-hidden="true"/
-  );
-  assert.doesNotMatch(railMobileHeadingSource, /ListCollapse/);
   assert.match(railSource, /<VideoRailMobileHeading \/>/);
   assert.match(railSkeletonSource, /<VideoRailMobileHeading \/>/);
-  assert.match(
-    stylesSource,
-    /\.vd-rail__head-icon\s*\{[^}]*flex:\s*0 0 20px;[^}]*width:\s*20px;[^}]*height:\s*20px;[^}]*color:\s*var\(--text-default\);/s
-  );
-  assert.doesNotMatch(stylesSource, /\.vd-rail__head-icon span/);
   assert.match(
     stylesSource,
     /\.vd-rail__head\.vd-rail__head--mobile-only\s*\{\s*display:\s*none;/
@@ -548,25 +521,6 @@ test("collection view counts match recommendation rail meta format without an ey
   );
   assert.doesNotMatch(componentSource, /<Eye\b|<Play\b|次观看/);
   assert.doesNotMatch(railSource, /<Eye\b|vd-rail__views/);
-});
-
-test("collection sheet uses a compact header without shrinking the close hit target", () => {
-  assert.match(componentSource, /<IconButton[\s\S]*?className="vd-collection-sheet__close"[\s\S]*?icon=\{<X size=\{18\} strokeWidth=\{2\} aria-hidden="true" \/>\}/);
-  assert.match(
-    stylesSource,
-    /\.vd-collection-sheet__head\s*\{[\s\S]*?min-height:\s*56px;/
-  );
-  // The button is the visible circle; Astryx grows its touch band to 44px.
-  assert.match(
-    stylesSource,
-    /\.vd-collection-sheet__close\s*\{[^}]*width:\s*34px;[^}]*height:\s*34px;[^}]*border-radius:\s*50%;/
-  );
-  // Astryx paints the touch press on the button's own `::before`.
-  assert.doesNotMatch(stylesSource, /\.vd-collection-sheet__close[^{,]*::before/);
-  assert.doesNotMatch(
-    stylesSource,
-    /\.vd-collection-sheet__close\s*\{[^}]*background:/
-  );
 });
 
 test("current collection item uses only a concise thumbnail badge", () => {

@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import { Icon } from "@astryxdesign/core/Icon";
 import { IconButton } from "@astryxdesign/core/IconButton";
 
 type DialogCloseButtonProps = {
   onClose: () => void;
   label?: string;
+  icon?: ReactNode;
 };
 
 /**
@@ -14,12 +16,13 @@ type DialogCloseButtonProps = {
 export function DialogCloseButton({
   onClose,
   label = "关闭",
+  icon = <Icon icon="close" color="inherit" />,
 }: DialogCloseButtonProps) {
   return (
     <IconButton
       variant="ghost"
       label={label}
-      icon={<Icon icon="close" color="inherit" />}
+      icon={icon}
       onClick={() => onClose()}
     />
   );

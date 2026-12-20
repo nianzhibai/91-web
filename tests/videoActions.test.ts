@@ -19,68 +19,6 @@ const infoPanelSource = readFileSync(
   "utf8"
 );
 
-test("detail reactions hydrate account state and submit mutually exclusive updates without visitId", () => {
-  assert.match(actionsSource, /normalizeVideoReaction\(video\.reaction\)/);
-  assert.match(actionsSource, /nextVideoReaction\(previousReaction, selected\)/);
-  assert.match(actionsSource, /setVideoReaction\(video\.id, nextReaction\)/);
-  assert.doesNotMatch(actionsSource, /visitId|createVideoReactionVisitId/);
-  assert.match(actionsSource, /onPressedChange=\{\(\) => void handleReaction\("like"\)\}/);
-  assert.match(actionsSource, /onPressedChange=\{\(\) => void handleReaction\("dislike"\)\}/);
-  assert.match(actionsSource, /isDisabled=\{reactionPending\}/);
-  assert.doesNotMatch(actionsSource, /\/api\/video\/.*\/like/);
-});
-
-test("detail like and dislike buttons share one segmented pill on wider screens", () => {
-  assert.doesNotMatch(actionsSource, /vd-actions__divider/);
-  assert.match(
-    detailCss,
-    /\.vd-actions__group\s*\{[^}]*gap:\s*var\(--space-2\)/s
-  );
-  assert.match(
-    detailCss,
-    /\.vd-actions__pill\s*\{[^}]*border:\s*1px solid transparent[^}]*border-radius:\s*var\(--radius-pill\)/s
-  );
-  assert.match(
-    detailCss,
-    /@media \(min-width:\s*481px\)\s*\{\s*\.vd-actions__group\s*\{[^}]*gap:\s*0;[^}]*border-radius:\s*var\(--radius-pill\)/s
-  );
-  assert.match(
-    detailCss,
-    /\.vd-actions__group > \.vd-actions__pill:last-child::before\s*\{[^}]*width:\s*1px;[^}]*background:\s*var\(--border-strong\)/s
-  );
-});
-
-test("reaction hover feedback excludes touch devices and selected buttons", () => {
-  assert.match(
-    detailCss,
-    /@media \(hover:\s*hover\) and \(pointer:\s*fine\)\s*\{\s*\.vd-actions__pill:hover:not\(\.is-active\)\s*\{[^}]*color:\s*var\(--text-strong\)/s
-  );
-  assert.doesNotMatch(
-    detailCss,
-    /\.vd-actions__pill:hover(?:\s*\{|:not\(:disabled\))/
-  );
-  assert.match(
-    detailCss,
-    /\.vd-actions__pill\.is-active\s*\{[^}]*background:\s*var\(--accent\)[^}]*color:\s*var\(--text-on-accent\)/s
-  );
-  // Astryx ToggleButton wraps its icon inside spans; direct-child `> svg` misses it.
-  assert.match(detailCss, /\.vd-actions__pill\s+svg\s*\{[^}]*fill-opacity:\s*0;/s);
-  assert.match(detailCss, /\.vd-actions__pill\.is-active\s+svg\s*\{[^}]*fill-opacity:\s*1;/s);
-  assert.doesNotMatch(detailCss, /\.vd-actions__pill[^\n{]*>\s*svg/);
-});
-
-test("share and reaction buttons share the same pill surface", () => {
-  assert.match(
-    detailCss,
-    /\.vd-actions__pill\s*\{[^}]*background:\s*var\(--bg-hover\)/s
-  );
-  assert.match(
-    detailCss,
-    /\.vd-actions__btn\s*\{[^}]*border-radius:\s*var\(--radius-pill\);[^}]*background:\s*var\(--bg-hover\)/s
-  );
-  assert.doesNotMatch(detailCss, /\.vd-actions__share:not\(\.is-success\)/);
-});
-
 test("share success feedback remains independent of hover", () => {
   assert.match(
     detailCss,

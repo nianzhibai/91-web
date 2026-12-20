@@ -13,6 +13,7 @@ import {
   useNavigationType,
   useParams,
 } from "react-router";
+import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -765,7 +766,7 @@ function VideoDetailContent({ id }: { id?: string }) {
             header={
               <DialogHeader
                 title={deletePreview ? "确认删除源文件范围" : "删除视频"}
-                endContent={deleteSaving ? undefined : <DialogCloseButton onClose={handleCloseDelete} />}
+                endContent={deleteSaving ? undefined : <DialogCloseButton icon={<XIcon size={16} />} onClose={handleCloseDelete} />}
                 endContentEdgeCompensation="all"
                 hasDivider={false}
               />

@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Share2, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
+import { ShareNetworkIcon } from "@phosphor-icons/react/dist/csr/ShareNetwork";
+import { ThumbsDownIcon } from "@phosphor-icons/react/dist/csr/ThumbsDown";
+import { ThumbsUpIcon } from "@phosphor-icons/react/dist/csr/ThumbsUp";
+import { TrashIcon } from "@phosphor-icons/react/dist/csr/Trash";
 import { Button } from "@astryxdesign/core/Button";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { useToast } from "./ToastContext";
@@ -240,27 +244,27 @@ export function VideoActions({
         aria-busy={reactionPending}
       >
         <ToggleButton
-          size="sm"
+          size="lg"
           className={`vd-actions__pill vd-actions__like${
             reaction === "like" ? " is-active" : ""
           }`}
           label={reaction === "like" ? "取消点赞" : "点赞"}
           isPressed={reaction === "like"}
           isDisabled={reactionPending}
-          icon={<ThumbsUp size={16} fill="currentColor" aria-hidden="true" />}
+          icon={<ThumbsUpIcon size={18} weight={reaction === "like" ? "fill" : undefined} aria-hidden="true" />}
           onPressedChange={() => void handleReaction("like")}
         >
           <span className="vd-actions__count">{formatCount(likes)}</span>
         </ToggleButton>
         <ToggleButton
-          size="sm"
+          size="lg"
           className={`vd-actions__pill vd-actions__dislike${
             reaction === "dislike" ? " is-active" : ""
           }`}
           label={reaction === "dislike" ? "取消点踩" : "点踩"}
           isPressed={reaction === "dislike"}
           isDisabled={reactionPending}
-          icon={<ThumbsDown size={16} fill="currentColor" aria-hidden="true" />}
+          icon={<ThumbsDownIcon size={18} weight={reaction === "dislike" ? "fill" : undefined} aria-hidden="true" />}
           onPressedChange={() => void handleReaction("dislike")}
         >
           <span className="vd-actions__count">{formatCount(dislikes)}</span>
@@ -269,7 +273,7 @@ export function VideoActions({
 
       <Button
         variant="secondary"
-        size="sm"
+        size="lg"
         className={`vd-actions__btn vd-actions__share${
           shareState === "copied" ? " is-success" : ""
         }`}
@@ -279,9 +283,9 @@ export function VideoActions({
         isDisabled={shareState === "creating"}
         icon={
           shareState === "copied" ? (
-            <Check size={16} aria-hidden="true" />
+            <CheckIcon size={18} aria-hidden="true" />
           ) : (
-            <Share2 size={16} aria-hidden="true" />
+            <ShareNetworkIcon size={18} aria-hidden="true" />
           )
         }
         label={
@@ -319,13 +323,13 @@ export function VideoActions({
       {canDelete && (
         <Button
           variant="destructive"
-          size="sm"
+          size="lg"
           className="vd-actions__btn vd-actions__delete"
           onClick={onDeleteVideo}
           isIconOnly={iconOnlyActions}
           isLoading={Boolean(deleteSaving)}
           isDisabled={Boolean(deleteSaving)}
-          icon={<Trash2 size={16} aria-hidden="true" />}
+          icon={<TrashIcon size={18} aria-hidden="true" />}
           label="删除这个视频"
         >
           {!iconOnlyActions && <span>{deleteSaving ? "删除中" : "删除"}</span>}

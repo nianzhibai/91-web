@@ -8,7 +8,10 @@ import {
   useState,
 } from "react";
 import { useBlocker } from "react-router";
-import { FileVideo, Link2, UploadCloud, X } from "lucide-react";
+import { CloudArrowUpIcon } from "@phosphor-icons/react/dist/csr/CloudArrowUp";
+import { FileVideoIcon } from "@phosphor-icons/react/dist/csr/FileVideo";
+import { LinkIcon } from "@phosphor-icons/react/dist/csr/Link";
+import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -325,7 +328,7 @@ export default function UploadPage() {
                   onChange={handleFileChange}
                 />
                 <span className="upload-drop__icon">
-                  {file ? <FileVideo size={26} /> : <UploadCloud size={26} />}
+                  {file ? <FileVideoIcon size={26} /> : <CloudArrowUpIcon size={26} />}
                 </span>
                 <span className="upload-drop__title">
                   {file ? file.name : "点击选择视频文件"}
@@ -342,7 +345,7 @@ export default function UploadPage() {
                   type="url"
                   inputMode="url"
                   label="视频直链"
-                  startIcon={<Link2 size={18} aria-hidden="true" />}
+                  startIcon={<LinkIcon size={18} aria-hidden="true" />}
                   value={remoteURL}
                   onChange={(nextValue) => {
                     setRemoteURL(nextValue);
@@ -430,7 +433,7 @@ export default function UploadPage() {
                 <Button
                   type="button"
                   variant="secondary"
-                  icon={<X size={15} aria-hidden="true" />}
+                  icon={<XIcon size={15} aria-hidden="true" />}
                   label="取消上传"
                   onClick={cancelLocalUpload}
                 />
@@ -523,7 +526,7 @@ export default function UploadPage() {
                         type="button"
                         variant="secondary"
                         size="sm"
-                        icon={<X size={15} aria-hidden="true" />}
+                        icon={<XIcon size={15} aria-hidden="true" />}
                         isDisabled={canceling}
                         isLoading={canceling}
                         label={canceling ? "取消中" : "取消"}

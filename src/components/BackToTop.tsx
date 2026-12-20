@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUpIcon } from "@phosphor-icons/react/dist/csr/ArrowUp";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import {
   pageScrollEventTarget,
@@ -44,9 +44,9 @@ export function BackToTop({ onVisibilityChange }: Props) {
     <IconButton
       className={`back-to-top ${visible ? "is-visible" : ""}`}
       label="返回顶部"
-      icon={<ArrowUp size={18} aria-hidden="true" />}
+      icon={<ArrowUpIcon size={20} aria-hidden="true" />}
       variant="secondary"
-      size="md"
+      size="lg"
       elevation="med"
       onClick={() =>
         scrollPageTo(scrollRootRef, { top: 0, behavior: "auto" })

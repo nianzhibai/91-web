@@ -1,4 +1,6 @@
 import { memo, useRef, useState } from "react";
+import { EyeIcon } from "@phosphor-icons/react/dist/csr/Eye";
+import { ThumbsUpIcon } from "@phosphor-icons/react/dist/csr/ThumbsUp";
 import { Link, useLocation } from "react-router";
 import type { VideoItem } from "@/types";
 import {
@@ -16,8 +18,6 @@ import { createVideoDetailNavigationState } from "@/lib/videoListingBackground";
 import { PreviewVideo } from "./PreviewVideo";
 import { PreviewLoader } from "./PreviewLoader";
 import { VideoThumbnail } from "./VideoThumbnail";
-import { EyeFilledIcon } from "./icons/EyeFilledIcon";
-import { ThumbsUpFilledIcon } from "./icons/ThumbsUpFilledIcon";
 
 type Props = {
   video: VideoItem;
@@ -176,12 +176,12 @@ export const VideoCard = memo(function VideoCard({
               className="video-meta__views"
               aria-label={`${formatViewCount(video.views)} 次观看`}
             >
-              <EyeFilledIcon size={15} className="video-meta__icon" />
+              <EyeIcon size={15} aria-hidden="true" className="video-meta__icon" />
               {formatViewCount(video.views)}
             </span>
             {(video.likes ?? 0) > 0 && (
               <span className="video-meta__reaction" aria-label={`赞 ${video.likes}`}>
-                <ThumbsUpFilledIcon size={13} className="video-meta__icon" />
+                <ThumbsUpIcon size={15} aria-hidden="true" className="video-meta__icon" />
                 {formatViewCount(video.likes ?? 0)}
               </span>
             )}
