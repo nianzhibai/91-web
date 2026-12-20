@@ -1,5 +1,9 @@
 import { useMemo, useState } from "react";
-import { Pencil, Plus, Search, Tag } from "lucide-react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
+import { PencilSimpleIcon } from "@phosphor-icons/react/dist/csr/PencilSimple";
+import { PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
+import { TagIcon } from "@phosphor-icons/react/dist/csr/Tag";
+import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
@@ -167,7 +171,7 @@ export function VideoInfoPanel({
       <div className="vd-info__tags">
         <div className="vd-info__section-head">
           <span className="vd-info__section-title">
-            <Tag size={14} strokeWidth={2} aria-hidden="true" />
+            <TagIcon size={14} aria-hidden="true" />
             标签
           </span>
           {onTagsChange && (
@@ -176,7 +180,7 @@ export function VideoInfoPanel({
               size="sm"
               className="vd-info__tags-edit"
               onClick={openTagEditor}
-              icon={<Pencil size={14} aria-hidden="true" />}
+              icon={<PencilSimpleIcon size={14} aria-hidden="true" />}
               label="编辑标签"
             >
               <span>编辑</span>
@@ -207,7 +211,7 @@ export function VideoInfoPanel({
           header={
             <DialogHeader
               title="选择适用的标签"
-              endContent={busy ? undefined : <DialogCloseButton onClose={closeTagEditor} />}
+              endContent={busy ? undefined : <DialogCloseButton icon={<XIcon size={16} />} onClose={closeTagEditor} />}
               endContentEdgeCompensation="all"
               hasDivider={false}
             />
@@ -234,7 +238,7 @@ export function VideoInfoPanel({
                         }
                       }}
                       placeholder={onCreateTag ? "搜索或新建标签" : "搜索标签"}
-                      startIcon={<Search size={14} aria-hidden="true" />}
+                      startIcon={<MagnifyingGlassIcon size={14} aria-hidden="true" />}
                       hasClear={!busy}
                       // Read-only while creating keeps focus for consecutive entries.
                       isReadOnly={creatingTag}
@@ -247,7 +251,7 @@ export function VideoInfoPanel({
                       variant="secondary"
                       size="sm"
                       className="vd-tag-editor__create"
-                      icon={<Plus size={14} aria-hidden="true" />}
+                      icon={<PlusIcon size={14} aria-hidden="true" />}
                       label={creatingTag ? "新建中..." : "新建"}
                       isLoading={creatingTag}
                       isDisabled={busy}

@@ -299,9 +299,7 @@
 
 .vd-actions__pill svg {
   flex-shrink: 0;
-  fill-opacity: 0;
-  transition: fill-opacity var(--transition-normal),
-    transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1.2);
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1.2);
 }
 
 /* Preserve hover feedback during submission without masking a selected reaction. */
@@ -324,7 +322,6 @@
 }
 
 .vd-actions__pill.is-active svg {
-  fill-opacity: 1;
   transform: scale(1.08);
 }
 

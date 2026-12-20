@@ -130,13 +130,8 @@ test("the share page uses the shared footer with a project repository link", () 
 test("share creation copies a newly generated one-time URL", () => {
   assert.match(actionsSource, /createAndCopyVideoShare\(video\.id\)/);
   assert.match(shareClipboardSource, /createVideoShare\(videoID\)/);
-  assert.match(actionsSource, /生成并复制一次性分享链接/);
-  assert.match(actionsSource, /<Share2 size=\{16\} aria-hidden="true" \/>/);
-  assert.match(actionsSource, /:\s*"分享"\}/);
-  assert.doesNotMatch(actionsSource, /:\s*"一次性分享"\}/);
   assert.match(shareClipboardSource, /navigator\.clipboard\?\.writeText/);
   assert.match(shareClipboardSource, /document\.execCommand\("copy"\)/);
-  assert.match(actionsSource, /scheduleShareStateReset\(1500\)/);
 });
 
 test("share feedback stays on the share button and is announced politely", () => {

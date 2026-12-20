@@ -10,7 +10,9 @@ import {
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate } from "react-router";
-import { ArrowUpDown, ChevronRight, X } from "lucide-react";
+import { ArrowsDownUpIcon } from "@phosphor-icons/react/dist/csr/ArrowsDownUp";
+import { CaretRightIcon } from "@phosphor-icons/react/dist/csr/CaretRight";
+import { XIcon } from "@phosphor-icons/react/dist/csr/X";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { MOBILE_NAV_QUERY } from "@/lib/responsive";
@@ -539,7 +541,7 @@ export function MobileVideoCollection({ videoId, collection }: Props) {
                   className="vd-collection-sheet__close"
                   onClick={() => closeSheet()}
                   label="关闭合集"
-                  icon={<X size={18} strokeWidth={2} aria-hidden="true" />}
+                  icon={<XIcon size={18} aria-hidden="true" />}
                 />
               </header>
               <div className="vd-collection-sheet__toolbar">
@@ -554,7 +556,7 @@ export function MobileVideoCollection({ videoId, collection }: Props) {
                   size="sm"
                   className="vd-collection-sheet__sort"
                   onClick={() => setAscending((value) => !value)}
-                  icon={<ArrowUpDown size={15} aria-hidden="true" />}
+                  icon={<ArrowsDownUpIcon size={15} aria-hidden="true" />}
                   label={`切换为${ascending ? "倒序" : "正序"}`}
                 >
                   {ascending ? "正序" : "倒序"}
@@ -620,7 +622,7 @@ export function MobileVideoCollection({ videoId, collection }: Props) {
           <span>
             {collection.currentIndex}/{collection.total}
           </span>
-          <ChevronRight size={16} aria-hidden="true" />
+          <CaretRightIcon size={16} aria-hidden="true" />
         </span>
       </button>
       {sheet}

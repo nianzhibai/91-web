@@ -1,8 +1,8 @@
+import { CalendarDotsIcon } from "@phosphor-icons/react/dist/csr/CalendarDots";
+import { EyeIcon } from "@phosphor-icons/react/dist/csr/Eye";
 import { Heading } from "@astryxdesign/core/Heading";
 import type { VideoDetail } from "@/types";
 import { formatCount } from "@/lib/format";
-import { EyeFilledIcon } from "./icons/EyeFilledIcon";
-import { CalendarFilledIcon } from "./icons/CalendarFilledIcon";
 
 type Props = {
   video: VideoDetail;
@@ -28,12 +28,12 @@ export function VideoMetaHeader({ video }: Props) {
             className="vd-meta__chip vd-meta__chip--plain"
             aria-label={`${formatCount(video.views)} 次观看`}
           >
-            <EyeFilledIcon size={15} />
+            <EyeIcon size={15} aria-hidden="true" />
             <strong>{formatCount(video.views)}</strong>
           </li>
           {published && (
             <li className="vd-meta__chip vd-meta__chip--plain">
-              <CalendarFilledIcon size={13} />
+              <CalendarDotsIcon size={15} aria-hidden="true" />
               {published}
             </li>
           )}
