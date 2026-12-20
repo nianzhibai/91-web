@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useState } from "react";
-import { IconContext } from "@phosphor-icons/react/dist/lib/context";
+import { PublicIconProvider } from "./PublicIconProvider";
 import { MainNav } from "./MainNav";
 import { Footer } from "./Footer";
 import { BackToTop } from "./BackToTop";
@@ -17,9 +17,6 @@ type Props = {
   /** Drives the header search progress line while a result set is loading. */
   searchLoading?: boolean;
 };
-
-// Limit the icon defaults to the public shell, including its portaled overlays.
-const PUBLIC_ICON_DEFAULTS = { weight: "bold", "aria-hidden": true } as const;
 
 const SCROLL_DELTA_THRESHOLD = 6;
 const HIDE_AFTER_SCROLL_Y = 56;
@@ -100,7 +97,7 @@ export function AppShell({
   ].filter(Boolean).join(" ");
 
   return (
-    <IconContext value={PUBLIC_ICON_DEFAULTS}>
+    <PublicIconProvider>
       <div className={className}>
         <header className="app-shell__nav-stack">
           <MainNav searchLoading={searchLoading} />
@@ -109,6 +106,6 @@ export function AppShell({
         <Footer />
         <BackToTop onVisibilityChange={setBackToTopVisible} />
       </div>
-    </IconContext>
+    </PublicIconProvider>
   );
 }

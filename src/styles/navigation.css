@@ -454,11 +454,10 @@ dialog.nav-drawer:not([open]) {
     padding-top: env(safe-area-inset-top, 0px);
     padding-inline: max(var(--space-4), env(safe-area-inset-left, 0px))
       max(var(--space-4), env(safe-area-inset-right, 0px));
-    padding-bottom: max(var(--space-5), env(safe-area-inset-bottom, 0px));
   }
 
   .nav-panel--browse .nav-panel__header {
-    min-height: var(--header-height);
+    min-height: var(--space-9);
     margin-bottom: var(--space-2);
   }
 

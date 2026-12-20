@@ -20,7 +20,7 @@ import { Drawer } from "@astryxdesign/core/Drawer";
 import { Popover } from "@astryxdesign/core/Popover";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { readHomeFeed, readListingSort, withHomeFeed, withListingNavigation } from "@/lib/listingSearchParams";
-import { LIKED_VIDEOS_PATH, LIKED_VIDEOS_TITLE } from "@/lib/videoListingBackground";
+import { LIKED_VIDEOS_PATH, LIKED_VIDEOS_TITLE, normalizePathname } from "@/lib/videoListingBackground";
 import type { SortKey } from "@/types";
 import { useAuth } from "@/admin/AuthContext";
 import { BrandMark } from "@/components/BrandMark";
@@ -139,8 +139,11 @@ function NavPanel({
   );
 }
 
+const MODAL_DIALOG_SELECTOR =
+  'dialog[open]:not(.nav-drawer), [role="dialog"][aria-modal="true"]:not(.nav-drawer), [role="alertdialog"][aria-modal="true"]';
+
 function searchNavigationPath(pathname: string): string {
-  return pathname === videoListPath ? videoListPath : homeNavItem.to;
+  return normalizePathname(pathname) === videoListPath ? videoListPath : homeNavItem.to;
 }
 
 export function MainNav({ searchLoading = false }: MainNavProps) {
@@ -150,17 +153,20 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
   const mobile = useMediaQuery(MOBILE_NAV_QUERY);
   const searchRef = useRef<HTMLDivElement>(null);
   const searchToggleRef = useRef<HTMLButtonElement>(null);
+  const selectSearchOnFocusRef = useRef(false);
   const { status, isAdmin, logout } = useAuth();
   const [open, setOpen] = useState<Menu | null>(null);
   const searching = mobile && open === "search";
   const hasKeyword = !!params.get("q")?.trim();
-  const isHome = location.pathname === homeNavItem.to;
-  const onList = location.pathname === videoListPath;
+  const pathname = normalizePathname(location.pathname);
+  const isHome = pathname === homeNavItem.to;
+  const onList = pathname === videoListPath;
   const homeFeed = isHome && !hasKeyword && !params.get("tag")?.trim();
   const current = homeFeed ? readHomeFeed(params)
     : isHome || onList ? readListingSort(params) : null;
 
   function closeSearch() {
+    selectSearchOnFocusRef.current = false;
     setOpen(null);
     requestAnimationFrame(() => searchToggleRef.current?.focus());
   }
@@ -171,7 +177,14 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
   }, "menu");
 
   useLayoutEffect(() => {
-    if (searching) searchRef.current?.querySelector("input")?.focus();
+    if (searching) {
+      const input = searchRef.current?.querySelector("input");
+      input?.focus();
+      if (selectSearchOnFocusRef.current) {
+        selectSearchOnFocusRef.current = false;
+        input?.select();
+      }
+    }
     if (!mobile && open === "search") setOpen(null);
   }, [mobile, open, searching]);
 
@@ -180,6 +193,42 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
       setOpen(null);
       return;
     }
+    let pendingDrawer: Element | null = null;
+    let pendingFrame = 0;
+    const clearPendingFocus = () => {
+      if (pendingDrawer) {
+        pendingDrawer.removeEventListener("close", onDrawerClose);
+        pendingDrawer = null;
+      }
+      if (pendingFrame) {
+        cancelAnimationFrame(pendingFrame);
+        pendingFrame = 0;
+      }
+    };
+    const focusSearch = () => {
+      if (mobile) {
+        selectSearchOnFocusRef.current = true;
+        setOpen("search");
+        if (searching) {
+          selectSearchOnFocusRef.current = false;
+          const input = searchRef.current?.querySelector("input");
+          input?.focus();
+          input?.select();
+        }
+        return;
+      }
+      setOpen(null);
+      const input = searchRef.current?.querySelector("input");
+      input?.focus();
+      input?.select();
+    };
+    const onDrawerClose = () => {
+      pendingDrawer = null;
+      pendingFrame = requestAnimationFrame(() => {
+        pendingFrame = 0;
+        focusSearch();
+      });
+    };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && searching) {
         event.preventDefault();
@@ -192,25 +241,28 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
         (target.isContentEditable || /^(?:INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) {
         return;
       }
+      // Do not steal focus or alter the header while an unrelated modal dialog or sheet is open.
+      if (document.querySelector(MODAL_DIALOG_SELECTOR)) return;
       event.preventDefault();
-      const focusSearch = () => {
-        setOpen(mobile ? "search" : null);
-        const input = searchRef.current?.querySelector("input");
-        input?.focus();
-        input?.select();
-      };
       // The drawer keeps the page inert until its slide-out finishes. Wait
       // for native close so focus return does not override the shortcut.
-      const drawer = target instanceof Element && target.closest("dialog.nav-drawer[open]");
+      const drawer =
+        (target instanceof Element && target.closest("dialog.nav-drawer[open]")) ||
+        document.querySelector("dialog.nav-drawer[open]");
       if (drawer) {
-        drawer.addEventListener("close", () => requestAnimationFrame(focusSearch), { once: true });
+        clearPendingFocus();
+        pendingDrawer = drawer;
+        drawer.addEventListener("close", onDrawerClose, { once: true });
         setOpen(null);
       } else {
         focusSearch();
       }
     };
     document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      clearPendingFocus();
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, [routeActive, mobile, searching]);
 
   // Keep the search and tag when sorting results. Unfiltered home has its
@@ -221,7 +273,7 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
     }
     const filtered = (isHome && !homeFeed) || onList;
     const next = withListingNavigation(filtered ? params : new URLSearchParams(), { sort, page: 1 });
-    const path = filtered ? location.pathname : videoListPath;
+    const path = filtered ? pathname : videoListPath;
     const query = next.toString();
     return query ? `${path}?${query}` : path;
   }
@@ -371,7 +423,7 @@ export function MainNav({ searchLoading = false }: MainNavProps) {
                     key={to}
                     className="nav-panel__shortcut"
                     to={to}
-                    aria-current={location.pathname === to ? "page" : undefined}
+                    aria-current={pathname === to ? "page" : undefined}
                     onClick={closePanel}
                   >
                     <span className="nav-panel__shortcut-icon"><Icon size={22} aria-hidden="true" /></span>

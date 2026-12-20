@@ -4,6 +4,7 @@ import { Heading } from "@astryxdesign/core/Heading";
 import { Spinner } from "@astryxdesign/core/Spinner";
 import { Text } from "@astryxdesign/core/Text";
 import { BrandMark } from "@/components/BrandMark";
+import { PublicIconProvider } from "@/components/PublicIconProvider";
 import linkUsedImage from "@/assets/share-link-used.webp";
 import { Footer } from "@/components/Footer";
 import { VideoInfoPanel } from "@/components/VideoInfoPanel";
@@ -79,7 +80,8 @@ export default function SharedVideoPage() {
   }
 
   return (
-    <div className="share-page">
+    <PublicIconProvider>
+      <div className="share-page">
       <header className="share-page__header">
         <div className="container share-page__header-inner">
           <BrandMark className="share-page__brand" />
@@ -163,6 +165,7 @@ export default function SharedVideoPage() {
       </main>
 
       <Footer />
-    </div>
+      </div>
+    </PublicIconProvider>
   );
 }
