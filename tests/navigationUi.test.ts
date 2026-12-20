@@ -68,7 +68,7 @@ test("Escape closes mobile search and returns focus to its trigger", async (t) =
 for (const mobile of [false, true]) {
   const mode = mobile ? "mobile" : "desktop";
   test(`the search shortcut transfers focus out of the ${mode} menu`, async (t) => {
-    const view = await renderNavigation(t, { mobile });
+    const view = await renderNavigation(t, { mobile, path: "/?q=city" });
     const toggle = view.getByRole("button", { name: "打开菜单" });
     fireEvent.click(toggle);
     const menu = within(view.getByRole("dialog", { name: "浏览视频" }));
@@ -76,6 +76,9 @@ for (const mobile of [false, true]) {
     link.focus();
     fireEvent.keyDown(link, { key: "/" });
     await waitFor(() => assert.ok(document.activeElement === view.getByRole("textbox")));
+    const input = view.getByRole("textbox") as HTMLInputElement;
+    assert.equal(input.selectionStart, 0);
+    assert.equal(input.selectionEnd, "city".length);
     assert.equal(toggle.getAttribute("aria-expanded"), "false");
   });
 
@@ -105,4 +108,55 @@ test("the account drawer dismisses on system back and on navigating to likes", a
   assert.equal(toggle.getAttribute("aria-expanded"), "false");
   fireEvent.click(toggle);
   assert.ok(within(panel).getByRole("link", { name: "我的喜欢", current: "page" }));
+});
+
+test("the search shortcut ignores keystrokes while another modal dialog or sheet is open", async (t) => {
+  const view = await renderNavigation(t, { mobile: true });
+  const searchToggle = view.getByRole("button", { name: "打开搜索" });
+
+  const nativeDialog = document.createElement("dialog");
+  nativeDialog.setAttribute("open", "");
+  const dialogButton = document.createElement("button");
+  dialogButton.textContent = "确认";
+  nativeDialog.append(dialogButton);
+  document.body.append(nativeDialog);
+  t.after(() => nativeDialog.remove());
+
+  dialogButton.focus();
+  const dialogKey = new window.KeyboardEvent("keydown", { key: "/", bubbles: true, cancelable: true });
+  dialogButton.dispatchEvent(dialogKey);
+  assert.equal(dialogKey.defaultPrevented, false);
+  assert.ok(document.activeElement === dialogButton);
+  assert.equal(searchToggle.getAttribute("aria-expanded"), "false");
+  nativeDialog.remove();
+
+  const modalSheet = document.createElement("div");
+  modalSheet.setAttribute("role", "dialog");
+  modalSheet.setAttribute("aria-modal", "true");
+  const sheetButton = document.createElement("button");
+  sheetButton.textContent = "关闭合集";
+  modalSheet.append(sheetButton);
+  document.body.append(modalSheet);
+  t.after(() => modalSheet.remove());
+
+  sheetButton.focus();
+  const sheetKey = new window.KeyboardEvent("keydown", { key: "/", bubbles: true, cancelable: true });
+  sheetButton.dispatchEvent(sheetKey);
+  assert.equal(sheetKey.defaultPrevented, false);
+  assert.ok(document.activeElement === sheetButton);
+  assert.equal(searchToggle.getAttribute("aria-expanded"), "false");
+});
+
+test("navigation normalizes trailing slashes on listing and liked routes", async (t) => {
+  const listView = await renderNavigation(t, { path: "/list/?q=city&sort=recent" });
+  fireEvent.click(listView.getByRole("button", { name: "打开菜单" }));
+  const menu = within(listView.getByRole("dialog", { name: "浏览视频" }));
+  assert.ok(menu.getByRole("link", { name: "最近观看", current: "page" }));
+  assert.equal(menu.getByRole("link", { name: "最新" }).getAttribute("href"), "/list?q=city&sort=latest");
+  listView.unmount();
+
+  const likedView = await renderNavigation(t, { path: "/liked/" });
+  fireEvent.click(likedView.getByRole("button", { name: "个人中心" }));
+  const account = within(likedView.getByRole("dialog", { name: "个人中心" }));
+  assert.ok(account.getByRole("link", { name: "我的喜欢", current: "page" }));
 });

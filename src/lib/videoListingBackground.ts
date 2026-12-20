@@ -27,10 +27,12 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+export function normalizePathname(pathname: string): string {
+  return (pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname).toLowerCase();
+}
+
 export function isVideoListingPath(pathname: string): boolean {
-  const normalized =
-    pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  const path = normalized.toLowerCase();
+  const path = normalizePathname(pathname);
   return path === "/" || path === "/list" || path === LIKED_VIDEOS_PATH;
 }
 

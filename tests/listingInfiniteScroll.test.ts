@@ -135,4 +135,9 @@ test("likes are isolated by account and refresh only after a confirmed reaction"
   await act(async () => { await setVideoReaction("second", "none"); });
   await second.findByText("还没有点赞的视频");
   assert.equal(reads, 3);
+  second.unmount();
+
+  const filteredLikes = openPage("/liked?q=ignored", createElement(ListingPage, { liked: true }));
+  await filteredLikes.findByText("还没有点赞的视频");
+  assert.match(filteredLikes.container.querySelector("img")?.getAttribute("src") ?? "", /empty\.webp$/);
 });

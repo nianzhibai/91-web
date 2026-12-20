@@ -71,8 +71,8 @@ export default function ListingPage({ liked = false }: { liked?: boolean }) {
   const showSkeleton = listing.initialLoading && !hasContent;
   const showEmptyError = listing.failed && !hasContent;
   const showTailError = listing.failed && hasContent;
-  const hasActiveSearch = keyword.trim().length > 0;
-  const hasActiveFilter = hasActiveSearch || tag.trim().length > 0;
+  const hasActiveSearch = !liked && keyword.trim().length > 0;
+  const hasActiveFilter = hasActiveSearch || (!liked && tag.trim().length > 0);
   const eagerCount = isMobile ? 2 : 4;
   const previousQueryKeyRef = useRef(queryKey);
 
