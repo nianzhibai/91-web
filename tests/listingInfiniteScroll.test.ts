@@ -48,8 +48,9 @@ test("a failed next page keeps existing cards and retries the same cursor", asyn
     });
   });
   const view = openPage("/list", createElement(ListingPage));
-  const retry = await view.findByRole("button", { name: "重试" });
-  assert.ok(view.getByText("first"));
+  await view.findByText("first");
+  await view.findByText("重试");
+  const retry = view.getByRole("button", { name: "重试" });
   assert.ok(view.getByText("115网盘"));
   fireEvent.click(retry);
   await view.findByText("last");
