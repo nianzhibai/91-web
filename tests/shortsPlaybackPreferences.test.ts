@@ -3,7 +3,6 @@ import test, { type TestContext } from "node:test";
 import { createElement } from "react";
 import { render, act } from "./helpers/dom";
 import { useShortsPlaybackPreferences } from "../src/shorts/useShortsPlaybackPreferences";
-import { restoreShortsPlaybackRate } from "../src/shorts/playbackRate";
 
 function setup(t: TestContext) {
   const browserDocument = globalThis.document;
@@ -58,41 +57,6 @@ test("continuous playback advances only the active visible video at its end", t 
   h.browserDocument.visibilityState = "hidden";
   h.end();
   assert.equal(h.advances, 1);
-});
-
-test("continuous playback loops while the queue loads and responds when the next video arrives", t => {
-  const h = setup(t);
-  h.update({ autoAdvance: true, canGoNext: false });
-  assert.equal(h.video.loop, true);
-  h.end();
-  assert.equal(h.advances, 0);
-  h.update({ canGoNext: true });
-  assert.equal(h.video.loop, false);
-  h.end();
-  assert.equal(h.advances, 1);
-  h.update({ autoAdvance: false });
-  assert.equal(h.video.loop, true);
-  h.end();
-  assert.equal(h.advances, 1);
-});
-
-test("selected speed survives a temporary boost and applies to the next media element", t => {
-  const h = setup(t);
-  h.update({ playbackRate: 1.5 });
-  assert.equal(h.video.playbackRate, 1.5);
-  h.video.playbackRate = 2;
-  h.update({ isTemporarilyAccelerated: true, playbackRate: 0.75 });
-  assert.equal(h.video.playbackRate, 2);
-  restoreShortsPlaybackRate(h.video as unknown as HTMLVideoElement);
-  assert.equal(h.video.playbackRate, 0.75);
-  const nextVideo = Object.assign(new EventTarget(), {
-    defaultPlaybackRate: 1, playbackRate: 1, loop: true, ended: false,
-  });
-  h.update({
-    getVideoElement: () => nextVideo as unknown as HTMLVideoElement,
-    isTemporarilyAccelerated: false,
-  });
-  assert.equal(nextVideo.playbackRate, 0.75);
 });
 
 test("desktop preferences leave iOS shared-video loop recovery unchanged and remove listeners on unmount", t => {

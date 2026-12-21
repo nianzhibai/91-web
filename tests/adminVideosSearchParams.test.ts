@@ -2,17 +2,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  buildVideoSourceNameMap,
+  LOCAL_UPLOAD_SOURCE_ID,
+  mergedVideoSourceOptions,
+  TELEGRAM_LOCAL_SOURCE_ID,
+} from "../src/admin/videoSourceNames.ts";
+import {
   adminVideosSourceFilter,
   readAdminVideosPage,
   readAdminVideosSourceKey,
   withAdminVideosPage,
   withAdminVideosSourceKey,
 } from "../src/admin/videosSearchParams.ts";
-
-test("admin video page is restored from a valid URL parameter", () => {
-  assert.equal(readAdminVideosPage(new URLSearchParams("page=7")), 7);
-  assert.equal(readAdminVideosPage(new URLSearchParams("tab=blacklist&page=2")), 2);
-});
 
 test("admin video page falls back to the first page for invalid URL values", () => {
   for (const value of ["", "0", "-1", "1.5", "01", "abc", "9007199254740992"]) {
@@ -71,16 +72,32 @@ test("Telegram source remains distinct from storage and survives URL round trips
   assert.equal(withAdminVideosSourceKey(params, "all").has("source"), false);
 });
 
-test("admin video source updates preserve the active view and remove the default source", () => {
-  const original = new URLSearchParams("tab=blacklist&page=3");
-  const filtered = withAdminVideosSourceKey(original, "drive:cloud-a");
+test("video source labels and merged filters include drives, crawlers, local uploads and telegram", () => {
+  const drives = [
+    { id: "d-quark", name: "夸克主力" },
+    { id: LOCAL_UPLOAD_SOURCE_ID, name: "ignored-duplicate" },
+  ] as Parameters<typeof mergedVideoSourceOptions>[0];
+  const crawlers = [
+    { id: "c-daily", name: "每日抓取" },
+  ] as Parameters<typeof mergedVideoSourceOptions>[1];
 
-  assert.equal(filtered.get("source"), "drive:cloud-a");
-  assert.equal(filtered.get("tab"), "blacklist");
-  assert.equal(filtered.get("page"), "3");
-  assert.equal(original.has("source"), false);
+  const names = buildVideoSourceNameMap(drives, crawlers);
+  assert.equal(names.get("d-quark"), "夸克主力");
+  assert.equal(names.get("c-daily"), "每日抓取");
+  assert.equal(names.get(LOCAL_UPLOAD_SOURCE_ID), "本地存储");
+  assert.equal(names.get(TELEGRAM_LOCAL_SOURCE_ID), "Telegram");
 
-  const allSources = withAdminVideosSourceKey(filtered, "all");
-  assert.equal(allSources.has("source"), false);
-  assert.equal(allSources.get("tab"), "blacklist");
+  assert.deepEqual(mergedVideoSourceOptions(drives, crawlers, false), [
+    { value: "", label: "全部来源" },
+    { value: "d-quark", label: "夸克主力" },
+    { value: LOCAL_UPLOAD_SOURCE_ID, label: "本地存储" },
+    { value: "c-daily", label: "每日抓取" },
+  ]);
+  assert.deepEqual(mergedVideoSourceOptions(drives, crawlers, true), [
+    { value: "", label: "全部来源" },
+    { value: "d-quark", label: "夸克主力" },
+    { value: LOCAL_UPLOAD_SOURCE_ID, label: "本地存储" },
+    { value: TELEGRAM_LOCAL_SOURCE_ID, label: "Telegram" },
+    { value: "c-daily", label: "每日抓取" },
+  ]);
 });

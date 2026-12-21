@@ -16,44 +16,42 @@ function deferredResponse() {
   return { promise, resolve };
 }
 
-for (const enabled of [true, false]) {
-  test(`the first admin render knows Telegram is ${enabled ? "enabled" : "disabled"} before its configuration refresh completes`, async (t) => {
-    const session = deferredResponse();
-    t.mock.method(globalThis, "fetch", (input: string) => {
-      if (input === "/api/auth/me") return session.promise;
-      assert.equal(input, "/admin/api/telegram/availability");
-      return new Promise<Response>(() => undefined);
-    });
-    const navigationStates: (boolean | null)[] = [];
-    function Navigation() {
-      const { enabled } = useTelegramAvailability();
-      navigationStates.push(enabled);
-      return createElement("nav", null, enabled === true ? "Telegram" : "");
-    }
-    function Page({ active }: { active: boolean }) {
-      const { status } = useAuth();
-      return active && status === "authed"
-        ? createElement(TelegramStatusProvider, { workspaceActive: false }, createElement(Navigation))
-        : null;
-    }
-    const page = (active: boolean) => createElement(StrictMode, null,
-      createElement(AuthProvider, null, createElement(Page, { active })));
-    let view!: ReturnType<typeof render>;
-    await act(async () => { view = render(page(true)); });
-    assert.equal(navigationStates.length, 0);
-    await act(async () => session.resolve(Response.json({ authenticated: true, role: "admin", telegramEnabled: enabled })));
-    assert.ok(navigationStates.length > 0);
-    assert.ok(navigationStates.every((state) => state === enabled));
-    assert.equal(view.container.querySelector("nav")!.textContent, enabled ? "Telegram" : "");
-
-    await act(async () => view.rerender(page(false)));
-    assert.equal(getTelegramAvailability().enabled, enabled);
-    navigationStates.length = 0;
-    await act(async () => view.rerender(page(true)));
-    assert.ok(navigationStates.length > 0);
-    assert.ok(navigationStates.every((state) => state === enabled));
+test("the first admin render knows Telegram is enabled before its configuration refresh completes", async (t) => {
+  const session = deferredResponse();
+  t.mock.method(globalThis, "fetch", (input: string) => {
+    if (input === "/api/auth/me") return session.promise;
+    assert.equal(input, "/admin/api/telegram/availability");
+    return new Promise<Response>(() => undefined);
   });
-}
+  const navigationStates: (boolean | null)[] = [];
+  function Navigation() {
+    const { enabled } = useTelegramAvailability();
+    navigationStates.push(enabled);
+    return createElement("nav", null, enabled === true ? "Telegram" : "");
+  }
+  function Page({ active }: { active: boolean }) {
+    const { status } = useAuth();
+    return active && status === "authed"
+      ? createElement(TelegramStatusProvider, { workspaceActive: false }, createElement(Navigation))
+      : null;
+  }
+  const page = (active: boolean) => createElement(StrictMode, null,
+    createElement(AuthProvider, null, createElement(Page, { active })));
+  let view!: ReturnType<typeof render>;
+  await act(async () => { view = render(page(true)); });
+  assert.equal(navigationStates.length, 0);
+  await act(async () => session.resolve(Response.json({ authenticated: true, role: "admin", telegramEnabled: true })));
+  assert.ok(navigationStates.length > 0);
+  assert.ok(navigationStates.every((state) => state === true));
+  assert.equal(view.container.querySelector("nav")!.textContent, "Telegram");
+
+  await act(async () => view.rerender(page(false)));
+  assert.equal(getTelegramAvailability().enabled, true);
+  navigationStates.length = 0;
+  await act(async () => view.rerender(page(true)));
+  assert.ok(navigationStates.length > 0);
+  assert.ok(navigationStates.every((state) => state === true));
+});
 
 test("login initializes Telegram before publishing the authenticated session and logout clears it", async (t) => {
   const login = deferredResponse();

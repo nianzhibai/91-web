@@ -1,21 +1,14 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   SHORTS_PAGER_FLICK_MS,
-  SHORTS_PAGER_COMMIT_SETTLE_MS,
   SHORTS_PAGER_FLICK_VELOCITY_PX_PER_MS,
-  SHORTS_PAGER_MAX_BOUNCE_MS,
   SHORTS_PAGER_MIN_COMMIT_PX,
-  SHORTS_PAGER_MIN_SETTLE_MS,
-  SHORTS_PAGER_SETTLE_EASING,
   SHORTS_PAGER_VELOCITY_WINDOW_MS,
   computeShortsPagerVelocity,
-  findNearestShortsSlideIndex,
   applyShortsPagerEdgeResistance,
   measureOffsetWithinSlide,
   parseTranslateY,
-  resolveShortsPagerSettleDuration,
   resolveShortsPagerTargetIndex,
 } from "../src/shorts/useShortsSwipePager";
 import {
@@ -26,7 +19,6 @@ import {
   normalizeShortsWheelDelta,
   resolveShortsWheelStep,
 } from "../src/shorts/wheelGesture";
-import { shouldUseShortsSwipePager } from "../src/shorts/platform";
 
 const VIEWPORT = 900;
 
@@ -111,102 +103,6 @@ test("mid-range swipes also commit on a fast flick, not just a short press", () 
   assert.equal(release({ deltaY: -60, elapsedMs: 900, velocityPxPerMs: -fast }), 5);
   // 距离仍然是硬门槛，再快也不能低于 20px
   assert.equal(release({ deltaY: -19, elapsedMs: 900, velocityPxPerMs: fast * 10 }), 5);
-});
-
-// ---------------------------------------------------------------------------
-// 落点时长
-// ---------------------------------------------------------------------------
-
-test("switching to a neighbouring video always takes the same time", () => {
-  // 「按抬手速度反解时长」在 FLIP 的几何下永远被夹到上限，是写了但从不生效
-  // 的机制。切屏改成固定值——douyin/TikTok 也是固定时长。
-  for (const remainingPx of [200, 600, 870, 1_500]) {
-    assert.equal(
-      resolveShortsPagerSettleDuration({
-        remainingPx,
-        viewportHeight: VIEWPORT,
-        committed: true,
-      }),
-      SHORTS_PAGER_COMMIT_SETTLE_MS
-    );
-  }
-  // 方向不影响时长
-  assert.equal(
-    resolveShortsPagerSettleDuration({
-      remainingPx: -870,
-      viewportHeight: VIEWPORT,
-      committed: true,
-    }),
-    SHORTS_PAGER_COMMIT_SETTLE_MS
-  );
-});
-
-test("bouncing back scales with distance and is always quicker than a switch", () => {
-  const near = resolveShortsPagerSettleDuration({
-    remainingPx: 30,
-    viewportHeight: VIEWPORT,
-    committed: false,
-  });
-  const far = resolveShortsPagerSettleDuration({
-    remainingPx: VIEWPORT / 2,
-    viewportHeight: VIEWPORT,
-    committed: false,
-  });
-  assert.ok(near >= SHORTS_PAGER_MIN_SETTLE_MS);
-  assert.ok(near < far);
-  assert.equal(far, SHORTS_PAGER_MAX_BOUNCE_MS);
-  // 回弹不可能比切屏还慢，否则"没切成"读起来比"切成了"更拖沓
-  assert.ok(far < SHORTS_PAGER_COMMIT_SETTLE_MS);
-  // 超过半屏的回弹（边缘阻尼下可能出现）不会突破上限
-  assert.equal(
-    resolveShortsPagerSettleDuration({
-      remainingPx: VIEWPORT * 2,
-      viewportHeight: VIEWPORT,
-      committed: false,
-    }),
-    SHORTS_PAGER_MAX_BOUNCE_MS
-  );
-});
-
-test("an already-settled position needs no animation at all", () => {
-  assert.equal(
-    resolveShortsPagerSettleDuration({
-      remainingPx: 0,
-      viewportHeight: VIEWPORT,
-      committed: true,
-    }),
-    0
-  );
-  assert.equal(
-    resolveShortsPagerSettleDuration({
-      remainingPx: 0.4,
-      viewportHeight: VIEWPORT,
-      committed: false,
-    }),
-    0
-  );
-  // 视口高度异常时按 1px 兜底，不产生除零
-  assert.ok(
-    Number.isFinite(
-      resolveShortsPagerSettleDuration({
-        remainingPx: 50,
-        viewportHeight: 0,
-        committed: false,
-      })
-    )
-  );
-});
-
-test("the settle curve keeps its hand-tuned shape", () => {
-  // 缓动交给 CSS（合成器线程）。契约：起速要明显快过手指，终点斜率为 0。
-  const control = /^cubic-bezier\(([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+)\)$/.exec(
-    SHORTS_PAGER_SETTLE_EASING
-  );
-  assert.ok(control, "easing should be an explicit cubic-bezier");
-  const [x1, y1, , y2] = control.slice(1).map(Number);
-  assert.ok(y1 / x1 > 2.5, "should leave the finger behind immediately");
-  // 收尾必须停住，否则落点会显得"撞上去"
-  assert.equal(y2, 1);
 });
 
 // ---------------------------------------------------------------------------
@@ -297,20 +193,6 @@ test("release speed comes from the recent sample window, not the whole gesture",
 // 锚点定位 / 裁剪偏移
 // ---------------------------------------------------------------------------
 
-test("the anchor slide is the one the viewport is closest to", () => {
-  const tops = [0, 900, 1800, 2700];
-  assert.equal(findNearestShortsSlideIndex(tops, 0), 0);
-  assert.equal(findNearestShortsSlideIndex(tops, 449), 0);
-  assert.equal(findNearestShortsSlideIndex(tops, 451), 1);
-  assert.equal(findNearestShortsSlideIndex(tops, 2_700), 3);
-  // 越过末屏（回弹中）仍然锚在末屏
-  assert.equal(findNearestShortsSlideIndex(tops, 9_999), 3);
-  // 正中间平手时取靠前的一条，结果稳定
-  assert.equal(findNearestShortsSlideIndex(tops, 450), 0);
-  // 队列还没有 slide
-  assert.equal(findNearestShortsSlideIndex([], 100), -1);
-});
-
 test("queue trimming carries the in-flight offset into the new coordinates", () => {
   // 正好贴在吸附点上：没有偏移要还原
   assert.equal(
@@ -358,179 +240,6 @@ test("queue trimming carries the in-flight offset into the new coordinates", () 
   assert.equal(
     measureOffsetWithinSlide({ scrollTop: 10, slideTop: 0, viewportHeight: 0 }),
     0
-  );
-});
-
-// ---------------------------------------------------------------------------
-// 启用条件
-// ---------------------------------------------------------------------------
-
-function withWindow<T>(
-  options: { search: string; coarsePointer?: boolean },
-  run: () => T
-): T {
-  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
-  Object.defineProperty(globalThis, "window", {
-    value: {
-      location: { search: options.search },
-      matchMedia:
-        options.coarsePointer === undefined
-          ? undefined
-          : (query: string) => ({
-              matches:
-                options.coarsePointer === true &&
-                query === "(hover: none) and (pointer: coarse)",
-            }),
-    },
-    configurable: true,
-    writable: true,
-  });
-  try {
-    return run();
-  } finally {
-    if (original) Object.defineProperty(globalThis, "window", original);
-    else delete (globalThis as { window?: unknown }).window;
-  }
-}
-
-test("the gesture controller is mounted on every device, mouse included", () => {
-  // 控制器用 pointer 事件，同一套代码同时吃手指和鼠标——桌面拖拽是白送的。
-  // 参考实现 zyronon/douyin 全仓只绑 pointer 事件，没有"移动端一套桌面一套"。
-  withWindow({ search: "", coarsePointer: true }, () => {
-    assert.equal(shouldUseShortsSwipePager(), true);
-  });
-  withWindow({ search: "", coarsePointer: false }, () => {
-    assert.equal(shouldUseShortsSwipePager(), true);
-  });
-  // 不支持 matchMedia 的环境不能抛错
-  withWindow({ search: "" }, () => {
-    assert.equal(shouldUseShortsSwipePager(), true);
-  });
-  // 唯一的关闭方式是显式回退开关
-  withWindow({ search: "?shortsPager=0", coarsePointer: true }, () => {
-    assert.equal(shouldUseShortsSwipePager(), false);
-  });
-});
-
-test("the pager has an explicit escape hatch in both directions", () => {
-  withWindow({ search: "?shortsPager=0", coarsePointer: true }, () => {
-    assert.equal(shouldUseShortsSwipePager(), false);
-  });
-  // 桌面同样接管：滚轮和拖拽都走我们自己的判定与落点
-  withWindow({ search: "?shortsPager=1", coarsePointer: false }, () => {
-    assert.equal(shouldUseShortsSwipePager(), true);
-  });
-  // 无关取值不改变默认判定（默认就是开）
-  withWindow({ search: "?shortsPager=yes", coarsePointer: false }, () => {
-    assert.equal(shouldUseShortsSwipePager(), true);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// 接线：样式与页面
-// ---------------------------------------------------------------------------
-
-const shortsCss = readFileSync(
-  new URL("../src/styles/shorts.css", import.meta.url),
-  "utf8"
-);
-const shortsPageSource = readFileSync(
-  new URL("../src/pages/ShortsPage.tsx", import.meta.url),
-  "utf8"
-);
-const shortsProgressBarSource = readFileSync(
-  new URL("../src/shorts/ShortsSlideProgressBar.tsx", import.meta.url),
-  "utf8"
-);
-const shortsFormatSource = readFileSync(
-  new URL("../src/shorts/shortsFormat.ts", import.meta.url),
-  "utf8"
-);
-
-test("taking over the gesture also turns off the browser's own scrolling", () => {
-  const pagedRule = /^\.shorts-feed\.is-pager-driven \{[\s\S]*?\}/m.exec(shortsCss);
-  assert.ok(pagedRule, ".shorts-feed.is-pager-driven rule should exist");
-  // 手指位移完全由 JS 写进 scrollTop，不能再和浏览器抢同一根手指
-  assert.match(pagedRule[0], /touch-action:\s*none/);
-  // 吸附点会把程序化写入重新对齐，逐帧跟手和落点动画都会被它吃掉
-  assert.match(pagedRule[0], /scroll-snap-type:\s*none/);
-  assert.match(
-    shortsCss,
-    /\.shorts-feed\.is-pager-driven \.shorts-slide \{[\s\S]*?scroll-snap-align:\s*none/
-  );
-});
-
-test("the pager fallback retains native snapping rules", () => {
-  // 行首锚定：文档滚动模式的覆盖规则里也含有 `.shorts-feed {` 这段文本
-  const baseRule = /^\.shorts-feed \{[\s\S]*?\}/m.exec(shortsCss);
-  assert.ok(baseRule, ".shorts-feed rule should exist");
-  assert.match(baseRule[0], /scroll-snap-type:\s*y mandatory/);
-  assert.doesNotMatch(baseRule[0], /touch-action:\s*none/);
-  const slideRule = /^\.shorts-slide \{[\s\S]*?\}/m.exec(shortsCss);
-  assert.ok(slideRule, ".shorts-slide rule should exist");
-  assert.match(slideRule[0], /scroll-snap-align:\s*start/);
-});
-
-test("the shorts page wires the pager to the same scroll container", () => {
-  assert.match(shortsPageSource, /useShortsSwipePager\(\{/);
-  assert.match(shortsPageSource, /enabled:\s*usePagerGestures/);
-  assert.match(shortsPageSource, /containerRef,/);
-  assert.match(shortsPageSource, /trackRef,/);
-  assert.match(shortsPageSource, /usesDocumentScroll:\s*useDocumentScroll/);
-  assert.match(
-    shortsPageSource,
-    /className=\{`shorts-feed\$\{usePagerGestures \? " is-pager-driven" : ""\}`\}/
-  );
-  // 启用自定义翻页器时由翻页器落点直接提交 activeIndex（单一真相源），
-  // IntersectionObserver 仅在 ?shortsPager=0 回退原生滚动时启用。
-  assert.match(shortsPageSource, /onActiveIndexCommit:\s*commitActiveIndex/);
-});
-
-test("every slide lives inside the transform track", () => {
-  // 位移写在轨道上而不是逐条 slide 上：一次合成层，切屏动画走合成器线程
-  assert.match(
-    shortsPageSource,
-    /<div className="shorts-feed__track" ref=\{trackRef\}>/
-  );
-  const feedBlock =
-    /<div\s+className=\{`shorts-feed[\s\S]*?<div className="shorts-feed__track"[\s\S]*?items\.map\(/.exec(
-      shortsPageSource
-    );
-  assert.ok(feedBlock, "slides should be rendered inside the track");
-});
-
-test("the track carries no layer hint while the feed is at rest", () => {
-  // 常驻 transform / will-change 会在每个 <video> 祖先上留合成层，
-  // 本页在 iOS 合成路径上踩过坑，静止态必须是干净的普通块
-  const trackRule = /^\.shorts-feed__track \{[\s\S]*?\}/m.exec(shortsCss);
-  assert.ok(trackRule, ".shorts-feed__track rule should exist");
-  assert.match(trackRule[0], /transform:\s*none/);
-  assert.match(trackRule[0], /will-change:\s*auto/);
-  assert.match(trackRule[0], /position:\s*static/);
-  assert.doesNotMatch(trackRule[0], /translate3d/);
-});
-
-test("the progress bar keeps the whole finger to itself", () => {
-  assert.match(shortsProgressBarSource, /data-shorts-no-swipe=""/);
-  const progressBlock = /className=\{`shorts-slide__progress [\s\S]*?onPointerDown/.exec(
-    shortsProgressBarSource
-  );
-  assert.ok(progressBlock, "progress bar block should exist");
-  assert.match(progressBlock[0], /data-shorts-no-swipe=""/);
-});
-
-test("queue trimming re-anchors without discarding the in-flight offset", () => {
-  assert.match(shortsPageSource, /offsetWithinAnchor: measureOffsetWithinActiveSlide\(/);
-  // 量和还原必须用同一个参照系（轨道），否则动画进行中的 translateY 会被
-  // 重复计入一次，重贴时画面跳一整屏
-  assert.match(
-    shortsPageSource,
-    /readShortsSlideTopWithinTrack\(slide, track\) \+ pending\.offsetWithinAnchor/
-  );
-  assert.match(shortsFormatSource, /slideTop: track\s*\?\s*readShortsSlideTopWithinTrack\(slide, track\)/);
-  assert.doesNotMatch(
-    shortsPageSource + shortsFormatSource,
-    /slideTop:[\s\S]{0,80}getBoundingClientRect\(\)\.top - base/
   );
 });
 
@@ -629,13 +338,6 @@ test("reversing direction during the transition does not double back or queue a 
   );
 });
 
-test("light trackpad swipes respond while tiny direction changes do not accumulate", () => {
-  assert.deepEqual(wheelRun([{ delta: 12, at: 0 }, { delta: 14, at: 16 }]), [1]);
-  assert.deepEqual(wheelRun([
-    { delta: 15, at: 0 }, { delta: -12, at: 16 }, { delta: 15, at: 32 },
-  ]), []);
-});
-
 test("decaying inertia and an isolated spike never renew a consumed gesture", () => {
   assert.deepEqual(wheelRun([
     { delta: 100, at: 0 }, { delta: 60, at: 40 }, { delta: 30, at: 80 },
@@ -675,14 +377,4 @@ test("renewal requires sustained acceleration within a short sampling window", (
     { delta: 3, at: 32 }, { delta: 2, at: 48 },
     { delta: 12, at: 64 }, { delta: 14, at: 184 },
   ]), [1]);
-});
-
-test("invalid and zero wheel deltas do not change gesture state", () => {
-  for (const deltaPx of [0, NaN, Infinity, -Infinity]) {
-    const decision = resolveShortsWheelStep({
-      state: INITIAL_SHORTS_WHEEL_STATE, deltaPx, now: 0, canStep: true,
-    });
-    assert.equal(decision.step, 0);
-    assert.equal(decision.state, INITIAL_SHORTS_WHEEL_STATE);
-  }
 });

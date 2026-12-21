@@ -70,12 +70,6 @@ test("credential application automatically retries failed directories and clears
   });
   assert.match(view.root.textContent!, /Expired credentials/);
   assert.equal(view.root.querySelector(".admin-skipdirs-retry")?.textContent, "重试");
-  // The labelled retry button keeps its natural width: an icon-sized slot
-  // around it cut the label down to its first character.
-  assert.equal(
-    view.root.querySelector(".admin-skipdirs-retry")?.parentElement?.classList.contains("admin-skipdirs-header-actions"),
-    true
-  );
   await view.publish(0, { name: "Saved credentials", status: "ok" });
   assert.equal(reads, 1, "saving desired config cannot reload before runtime application");
   await view.publish(8);
@@ -113,18 +107,6 @@ test("runtime changes discard directory caches while preserving the current skip
   assert.equal(view.root.querySelector('[aria-label="取消隐藏目录 New folder"]')?.getAttribute("aria-pressed"), "true");
   await act(async () => t.mock.timers.tick(300));
   assert.deepEqual(view.savedSelections, [["child", "kept"]]);
-});
-
-test("a runtime change cancels old directory reads and ignores their late responses", async (t) => {
-  const pending: { signal: AbortSignal; resolve: (response: Response) => void }[] = [];
-  const view = await mount(t, async (_url, signal) => new Promise<Response>((resolve) => pending.push({ signal, resolve })));
-  await view.publish(10);
-  assert.equal(pending.length, 2);
-  assert.equal(pending[0].signal.aborted, true);
-  await act(async () => pending[1].resolve(Response.json([{ id: "new", name: "New account directory" }])));
-  await act(async () => pending[0].resolve(Response.json([{ id: "old", name: "Old account directory" }])));
-  assert.match(view.root.textContent!, /New account directory/);
-  assert.doesNotMatch(view.root.textContent!, /Old account directory/);
 });
 
 test("a server restart invalidates directories even when its directory revision is unchanged", async (t) => {

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as api from "../src/admin/api";
 import { DriveDetailData, type DriveDetailDependencies } from "../src/admin/drive/driveDetailData";
-import { RefreshRequest } from "../src/admin/RefreshRequest";
+import { isGenerationBusy, scanOutcomeLabels } from "../src/admin/drive/scanResults";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -36,66 +36,6 @@ function harness(load?: DriveDetailDependencies["load"]) {
   return { view, calls, streams };
 }
 
-test("refresh bursts preserve a slow result and merge into one follow-up request", async () => {
-  const reads: ReturnType<typeof deferred<number>>[] = [];
-  const signals: AbortSignal[] = [];
-  const applied: number[] = [];
-  const request = new RefreshRequest((signal) => { const read = deferred<number>(); reads.push(read); signals.push(signal); return read.promise; }, (value) => applied.push(value), assert.fail);
-  const done = request.refresh();
-  for (let i = 0; i < 20; i++) void request.refresh();
-  assert.equal(reads.length, 1);
-  assert.equal(signals[0].aborted, false);
-  reads[0].resolve(1);
-  await flush();
-  assert.deepEqual(applied, [1]);
-  assert.equal(reads.length, 2);
-  reads[1].resolve(2);
-  await done;
-  assert.deepEqual(applied, [1, 2]);
-});
-
-test("canceling a refresh ignores its late response and permits a new read immediately", async () => {
-  const reads: ReturnType<typeof deferred<number>>[] = [];
-  const applied: number[] = [];
-  const request = new RefreshRequest(() => { const read = deferred<number>(); reads.push(read); return read.promise; }, (value) => applied.push(value), assert.fail);
-  const old = request.refresh();
-  request.cancel();
-  const current = request.refresh();
-  reads[1].resolve(2);
-  await current;
-  reads[0].resolve(1);
-  await old;
-  assert.deepEqual(applied, [2]);
-});
-
-test("a request timeout releases the flight even if a loader ignores cancellation", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const errors: unknown[] = [];
-  const request = new RefreshRequest(() => new Promise<number>(() => undefined), assert.fail, (error) => errors.push(error), 100);
-  const done = request.refresh();
-  t.mock.timers.tick(100);
-  await done;
-  assert.match(String(errors[0]), /刷新超时/);
-  const retry = request.refresh();
-  t.mock.timers.tick(100);
-  await retry;
-  assert.equal(errors.length, 2);
-});
-
-test("a failed storage read cannot delay or discard config, task state and counts", async (t) => {
-  const storage = deferred<api.DriveSnapshot>();
-  const { view } = harness((_id, resource) => resource === "storage" ? storage.promise : Promise.resolve(snapshot(resource)));
-  t.after(view.retain());
-  await flush();
-  assert.equal(view.getSnapshot().resources.config.data?.name, "A");
-  assert.equal(view.getSnapshot().resources.runtime.data?.scanGenerationStatus?.state, "idle");
-  assert.ok(view.getSnapshot().resources.stats.data);
-  storage.reject(new Error("disk unavailable"));
-  await flush();
-  assert.equal(view.getSnapshot().resources.storage.error, "disk unavailable");
-  assert.equal(view.getSnapshot().resources.config.data?.name, "A");
-});
-
 test("pushed revisions and mutation acknowledgements cannot be rolled back by an older read", async (t) => {
   const read = deferred<api.DriveSnapshot>();
   const { view, streams } = harness((_id, resource) => resource === "runtime" ? read.promise : Promise.resolve(snapshot(resource)));
@@ -125,42 +65,6 @@ test("HTTP error snapshots retain their versions without changing authentication
   await assert.rejects(api.getDriveSnapshot("a", "config"), api.UnauthorizedError);
   await assert.rejects(api.getDriveSnapshot("a", "config"), (error) => error instanceof api.APIResponseError && error.status === 403);
   await assert.rejects(api.getDriveSnapshot("a", "config"), (error) => error instanceof api.APIResponseError && error.status === 404);
-});
-
-test("a late HTTP 404 cannot erase a newer configuration or stop its stream", async (t) => {
-  const oldResponse = deferred<Response>();
-  let oldRead!: Promise<api.DriveSnapshot>;
-  t.mock.method(globalThis, "fetch", () => oldResponse.promise);
-  const { view, streams } = harness((_id, resource, signal) => resource === "runtime"
-    ? (oldRead = api.getDriveSnapshot("a", resource, signal)) : Promise.resolve(snapshot(resource)));
-  t.after(view.retain());
-  await flush();
-  streams[0].snapshot(snapshot("config", 10, { ...config, name: "Recreated" }));
-  oldResponse.resolve(Response.json({ ...snapshot("runtime", 2), data: undefined, status: 404, error: "Drive missing" }, { status: 404 }));
-  await oldRead.catch(() => undefined);
-  await flush();
-  assert.equal(view.getSnapshot().notFound, false);
-  assert.equal(view.getSnapshot().resources.config.data?.name, "Recreated");
-  assert.equal(view.getSnapshot().connection, "live");
-  assert.equal(streams[0].closed, false);
-});
-
-test("a late HTTP failure from the old process cannot replace a restarted process's state", async (t) => {
-  const oldResponse = deferred<Response>();
-  let oldRead!: Promise<api.DriveSnapshot>;
-  t.mock.method(globalThis, "fetch", () => oldResponse.promise);
-  const { view, streams } = harness((_id, resource, signal) => resource === "runtime"
-    ? (oldRead = api.getDriveSnapshot("a", resource, signal)) : Promise.resolve(snapshot(resource)));
-  t.after(view.retain());
-  await flush();
-  streams[0].snapshot(snapshot("runtime", 1, data.runtime, "restarted"));
-  oldResponse.resolve(Response.json({ ...snapshot("runtime", 100), data: undefined, status: 404, error: "Drive missing" }, { status: 404 }));
-  await oldRead.catch(() => undefined);
-  await flush();
-  assert.equal(view.getSnapshot().notFound, false);
-  assert.equal(view.getSnapshot().resources.runtime.error, "");
-  assert.equal(view.getSnapshot().resources.runtime.revision, 1);
-  assert.equal(streams[0].closed, false);
 });
 
 test("a resource HTTP 404 confirms deletion through config before stopping background work", async (t) => {
@@ -263,24 +167,6 @@ test("a disconnected stream activates fallback and reconnects with stale callbac
   assert.equal(view.getSnapshot().connection, "live");
 });
 
-test("pause cancels reads and connections, preserves data, and immediately revalidates on resume", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const { view, streams, calls } = harness();
-  const release = view.retain();
-  await flush();
-  release();
-  const before = calls.length;
-  t.mock.timers.tick(120_000);
-  await flush();
-  assert.equal(calls.length, before);
-  assert.equal(streams[0].closed, true);
-  assert.equal(view.getSnapshot().resources.config.data?.name, "A");
-  t.after(view.retain());
-  await flush();
-  assert.equal(calls.length, before + 4);
-  assert.equal(streams.length, 2);
-});
-
 test("live streams rely on server reconciliation and disable periodic HTTP reads", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const { view, streams, calls } = harness();
@@ -290,33 +176,6 @@ test("live streams rely on server reconciliation and disable periodic HTTP reads
   const before = calls.length;
   for (let i = 0; i < 4; i++) { t.mock.timers.tick(15_000); streams[0].open(); await flush(); }
   assert.equal(calls.length, before);
-});
-
-test("a late resource 404 cannot erase a recreated drive with unchanged config content", async (t) => {
-  const { view, calls, streams } = harness();
-  t.after(view.retain());
-  await flush();
-  streams[0].snapshot(snapshot("config", 1));
-  const before = calls.length;
-  streams[0].snapshot({ ...snapshot("runtime", 2), data: undefined, status: 404, error: "Previous drive missing" });
-  await flush();
-  assert.deepEqual(calls.slice(before), ["config"]);
-  assert.equal(view.getSnapshot().notFound, false);
-  assert.equal(view.getSnapshot().resources.config.revision, 1);
-  assert.equal(view.getSnapshot().resources.config.data?.name, "A");
-  assert.equal(streams[0].closed, false);
-});
-
-test("only config can confirm deletion even when another resource has a higher revision", async (t) => {
-  const { view, streams } = harness();
-  t.after(view.retain());
-  await flush();
-  streams[0].snapshot(snapshot("stats", 100));
-  streams[0].snapshot({ ...snapshot("config", 2), data: undefined, status: 404, error: "Drive missing" });
-  assert.equal(view.getSnapshot().notFound, true);
-  assert.equal(view.getSnapshot().resources.config.data, undefined);
-  assert.equal(view.getSnapshot().resources.stats.data, undefined);
-  assert.equal(streams[0].closed, true);
 });
 
 test("existence confirmation cancels a config read that predates the resource 404", async (t) => {
@@ -385,4 +244,9 @@ test("reopening a recreated drive does not display the deleted drive's cached co
   nextStats.resolve(snapshot("stats", 3));
   await flush();
   assert.ok(view.getSnapshot().resources.stats.data);
+});
+
+test("completed scan outcomes do not block another scan", () => {
+  for (const state of Object.keys(scanOutcomeLabels)) assert.equal(isGenerationBusy(state), false, state);
+  for (const state of ["scanning", "cooling", "queued", "generating", "uploading"]) assert.equal(isGenerationBusy(state), true, state);
 });

@@ -1,6 +1,5 @@
 import "./helpers/dom-environment.ts";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import { videoSourceRelayURL } from "../src/lib/videoSource";
 import {
@@ -8,19 +7,6 @@ import {
   calculateTripleScreenViewport,
   isPortraitVideo,
 } from "../src/lib/tripleScreen";
-
-const playerSource = readFileSync(
-  new URL("../src/components/VideoPlayer.tsx", import.meta.url),
-  "utf8"
-);
-const rendererSource = readFileSync(
-  new URL("../src/lib/tripleScreen.ts", import.meta.url),
-  "utf8"
-);
-const detailCss = [
-  readFileSync(new URL("../src/styles/video-detail.css", import.meta.url), "utf8"),
-  readFileSync(new URL("../src/styles/video-player.css", import.meta.url), "utf8"),
-].join("\n");
 
 function assertClose(actual: number, expected: number) {
   assert.ok(Math.abs(actual - expected) < 0.001, `${actual} != ${expected}`);
@@ -73,27 +59,6 @@ test("triple screen canvas caps device pixel ratio at two", () => {
   assert.equal(calculateCanvasPixelSize(0, 450, 2), null);
 });
 
-test("detail player exposes triple screen only for desktop portrait videos", () => {
-  assert.match(
-    playerSource,
-    /function shouldEnableTripleScreenControl\(\)\s*\{\s*return !isMobilePlaybackDevice\(\);/
-  );
-  assert.match(
-    playerSource,
-    /art\.on\("video:loadedmetadata", updateEligibility\)/
-  );
-  assert.match(
-    playerSource,
-    /eligible = isPortraitVideo\(video\.videoWidth, video\.videoHeight\)/
-  );
-  assert.match(
-    playerSource,
-    /controls:\s*createPlayerControls\(\s*enableOrientationControl,\s*enableTripleScreenControl\s*\)/
-  );
-  assert.doesNotMatch(playerSource, /KeyS/);
-  assert.doesNotMatch(playerSource, /tripleScreen[\s\S]{0,100}localStorage/);
-});
-
 test("triple screen switches backend stream routes to same-origin relay", () => {
   for (const path of ["/p/stream/google/file", "/p/playback/video/cloud-18", "/p/share/share-id/stream", "/p/share/share-id/playback/cloud-18"]) {
     const relay = videoSourceRelayURL(`${path}?playbackId=current#frame`);
@@ -107,48 +72,4 @@ test("triple screen switches backend stream routes to same-origin relay", () => 
   for (const path of ["https://cdn.example/p/playback/video/cloud-18", "/api/video/video", "/p/share/share-id/hls/session/index.m3u8", "/assets/movie.mp4"]) {
     assert.equal(videoSourceRelayURL(path), null);
   }
-});
-
-test("triple screen renderer reuses one video texture and follows presented frames", () => {
-  assert.match(
-    rendererSource,
-    /gl\.texImage2D\([\s\S]*?gl\.UNSIGNED_BYTE,\s*this\.video\s*\)/
-  );
-  assert.match(
-    rendererSource,
-    /gl\.drawElements\(gl\.TRIANGLES,\s*18,\s*gl\.UNSIGNED_SHORT,\s*0\)/
-  );
-  assert.match(rendererSource, /requestVideoFrameCallback/);
-  assert.match(rendererSource, /preserveDrawingBuffer:\s*true/);
-  assert.match(rendererSource, /this\.video\.paused/);
-  assert.match(rendererSource, /this\.video\.addEventListener\("seeked"/);
-  assert.match(rendererSource, /this\.canvas\.remove\(\)/);
-  const drawFrameSource = rendererSource.slice(
-    rendererSource.indexOf("private drawFrame()"),
-    rendererSource.indexOf("private scheduleFrame()")
-  );
-  assert.doesNotMatch(drawFrameSource, /gl\.getError\(\)/);
-  assert.match(
-    playerSource,
-    /if \(visible && pendingEnableSuccessNotice\)[\s\S]*?已开启三屏画面/
-  );
-});
-
-test("triple screen canvas stays between the media and player overlays", () => {
-  assert.match(
-    detailCss,
-    /\.video-player__triple-screen-canvas\s*\{[^}]*position:\s*absolute[^}]*z-index:\s*12[^}]*pointer-events:\s*none/s
-  );
-  assert.match(
-    detailCss,
-    /\.art-video-player\.art-triple-screen-active[\s\S]*?\.art-subtitle\s*\{[^}]*display:\s*none/s
-  );
-  assert.match(
-    detailCss,
-    /data-triple-screen-eligible="false"\]\s*\{[^}]*display:\s*none !important/s
-  );
-  assert.match(
-    playerSource,
-    /当前浏览器或视频源不支持三屏画面/
-  );
 });

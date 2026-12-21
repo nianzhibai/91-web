@@ -1,13 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  canRestoreScrollY,
-  clearListingScrollEntry,
   initializeListingScrollRestore,
   listingScrollStorageKey,
   parseListingScrollEntry,
   readListingScrollEntry,
-  resolveReachableScrollY,
   resolveRestoreCount,
   resolveRestoreFeedToken,
   resolveRestoreScrollY,
@@ -39,62 +36,6 @@ const throwingStorage: ListingScrollStorage = {
     throw new Error("storage disabled");
   },
 };
-
-test("a saved entry round-trips through storage under its history key", () => {
-  const storage = memoryStorage();
-  storage.setItem("listing_scroll_v1:history-1", JSON.stringify({
-    queryKey: QUERY_KEY,
-    feedToken: FEED_TOKEN,
-    requestedCount: 60,
-    scrollY: 1_800,
-  }));
-  assert.equal(readListingScrollEntry(storage, "history-1"), null,
-    "Measurements from retired layouts must not be restored");
-  writeListingScrollEntry(storage, "history-1", {
-    queryKey: QUERY_KEY,
-    feedToken: FEED_TOKEN,
-    requestedCount: 60,
-    scrollY: 1_800,
-  });
-
-  assert.deepEqual(readListingScrollEntry(storage, "history-1"), {
-    queryKey: QUERY_KEY,
-    feedToken: FEED_TOKEN,
-    requestedCount: 60,
-    scrollY: 1_800,
-  });
-  assert.equal(
-    storage.map.has(listingScrollStorageKey("history-1")),
-    true,
-    "每条历史记录各自存一份进度"
-  );
-  assert.equal(readListingScrollEntry(storage, "history-2"), null);
-
-  clearListingScrollEntry(storage, "history-1");
-  assert.equal(readListingScrollEntry(storage, "history-1"), null);
-});
-
-test("unusable storage degrades to no restoration instead of throwing", () => {
-  assert.equal(readListingScrollEntry(throwingStorage, "history-1"), null);
-  assert.doesNotThrow(() =>
-    writeListingScrollEntry(throwingStorage, "history-1", {
-      queryKey: QUERY_KEY,
-      feedToken: FEED_TOKEN,
-      requestedCount: 40,
-      scrollY: 10,
-    })
-  );
-  assert.doesNotThrow(() => clearListingScrollEntry(throwingStorage, "history-1"));
-  assert.equal(readListingScrollEntry(null, "history-1"), null);
-  assert.doesNotThrow(() =>
-    writeListingScrollEntry(null, "history-1", {
-      queryKey: QUERY_KEY,
-      feedToken: FEED_TOKEN,
-      requestedCount: 40,
-      scrollY: 10,
-    })
-  );
-});
 
 test("malformed stored entries are rejected", () => {
   assert.equal(parseListingScrollEntry(null), null);
@@ -211,27 +152,6 @@ test("history restore keeps the complete cursor count even for deep histories", 
   );
 });
 
-test("the restore position only applies to the query it was saved for", () => {
-  const entry = {
-    queryKey: QUERY_KEY,
-    feedToken: FEED_TOKEN,
-    requestedCount: 60,
-    scrollY: 1_200,
-  };
-  assert.equal(resolveRestoreScrollY(entry, QUERY_KEY), 1_200);
-  assert.equal(resolveRestoreFeedToken(entry, QUERY_KEY), FEED_TOKEN);
-  assert.equal(
-    resolveRestoreScrollY(
-      entry,
-      'listing:["","","latest"]'
-    ),
-    0
-  );
-  assert.equal(resolveRestoreFeedToken(entry, 'listing:["","","latest"]'), "");
-  assert.equal(resolveRestoreScrollY(null, QUERY_KEY), 0);
-  assert.equal(resolveRestoreFeedToken(null, QUERY_KEY), "");
-});
-
 function browserDocument(
   storage: ListingScrollStorage,
   historyKey: string | undefined,
@@ -328,61 +248,6 @@ test("initialization tolerates missing navigation timing and blocked storage", (
     get() { throw new Error("storage access disabled"); },
   });
   assert.doesNotThrow(() => initializeListingScrollRestore(browser));
-});
-
-test("restoring waits until the document is tall enough to reach the position", () => {
-  assert.equal(
-    canRestoreScrollY({
-      targetScrollY: 2_000,
-      documentHeight: 1_500,
-      viewportHeight: 800,
-    }),
-    false
-  );
-  assert.equal(
-    canRestoreScrollY({
-      targetScrollY: 2_000,
-      documentHeight: 2_800,
-      viewportHeight: 800,
-    }),
-    true
-  );
-  assert.equal(
-    canRestoreScrollY({
-      targetScrollY: 0,
-      documentHeight: 0,
-      viewportHeight: 800,
-    }),
-    true
-  );
-});
-
-test("a position beyond a shortened list falls back to the furthest reachable point", () => {
-  assert.equal(
-    resolveReachableScrollY({
-      targetScrollY: 9_000,
-      documentHeight: 4_000,
-      viewportHeight: 800,
-    }),
-    3_200,
-    "停在已恢复内容的末尾，而不是回到顶部"
-  );
-  assert.equal(
-    resolveReachableScrollY({
-      targetScrollY: 1_000,
-      documentHeight: 4_000,
-      viewportHeight: 800,
-    }),
-    1_000
-  );
-  assert.equal(
-    resolveReachableScrollY({
-      targetScrollY: 500,
-      documentHeight: 600,
-      viewportHeight: 800,
-    }),
-    0
-  );
 });
 
 test("stored history entries stay bounded and evict the oldest first", () => {

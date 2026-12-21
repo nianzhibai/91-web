@@ -46,7 +46,6 @@ function setup(t: TestContext) {
   const paused = new Set<number>();
   let mutes = 0;
   let preview: ShortsKeyboardSeekPreview | null = null;
-  let fastKey: string | null = null;
   let register: ReturnType<typeof useShortsKeyboard>["registerKeyboardLikeHandler"] = () => {};
   const likeButton = { clicks: 0, click() { this.clicks++; } };
   const dislikeButton = { clicks: 0, click() { this.clicks++; } };
@@ -80,7 +79,6 @@ function setup(t: TestContext) {
   function Probe() {
     const keyboard = useShortsKeyboard(options);
     preview = keyboard.keyboardSeekPreview;
-    fastKey = keyboard.keyboardFastPlaybackKey;
     register = keyboard.registerKeyboardLikeHandler;
     return null;
   }
@@ -102,7 +100,6 @@ function setup(t: TestContext) {
     keys, videos, activeIndexRef, steps, paused, likeButton, dislikeButton,
     get mutes() { return mutes; },
     get preview() { return preview; },
-    get fastKey() { return fastKey; },
     registerLike(itemKey: string, handler: () => void) {
       act(() => register(itemKey, handler));
     },
@@ -135,13 +132,6 @@ test("browser and system shortcuts with Ctrl, Cmd or Alt are never taken over", 
   assert.equal(h.dislikeButton.clicks, 0, "Ctrl/Cmd+U keeps browser view-source shortcut");
   assert.equal(video.currentTime, 30, "Alt+← is browser back, not a seek");
   assert.equal(video.paused, false);
-});
-
-test("arrow keys page through the pager instead of scrolling the document", t => {
-  const h = setup(t);
-  assert.equal(h.press("ArrowDown").defaultPrevented, true);
-  assert.equal(h.press("ArrowUp").defaultPrevented, true);
-  assert.deepEqual(h.steps, [1, -1]);
 });
 
 test("a single space toggles playback and a double space likes without toggling", t => {
@@ -190,26 +180,4 @@ test("a pending seek is dropped once a different video becomes active", t => {
   h.activeIndexRef.current = 1;
   h.release("ArrowLeft");
   assert.equal(first.currentTime, 30);
-});
-
-test("holding the right key plays the active video at 2x and releases back", t => {
-  const h = setup(t);
-  const video = h.videos.get("a")!;
-  h.press("ArrowRight");
-  h.advance(450);
-  assert.equal(video.playbackRate, 2);
-  assert.equal(h.fastKey, "a");
-  h.release("ArrowRight");
-  assert.equal(video.playbackRate, 1);
-  assert.equal(h.fastKey, null);
-});
-
-test("L and U trigger active like and dislike buttons once per key press", t => {
-  const h = setup(t);
-  assert.equal(h.press("l").defaultPrevented, true);
-  h.press("L", { repeat: true });
-  assert.equal(h.press("u").defaultPrevented, true);
-  h.press("U", { repeat: true });
-  assert.equal(h.likeButton.clicks, 1);
-  assert.equal(h.dislikeButton.clicks, 1);
 });

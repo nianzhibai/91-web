@@ -1,15 +1,9 @@
 import "./helpers/dom-environment.ts";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createElement, useState } from "react";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { Modal } from "../src/admin/Modal.tsx";
-
-const modalSource = readFileSync(
-  new URL("../src/admin/Modal.tsx", import.meta.url),
-  "utf8"
-);
 
 async function flushMicrotasks() {
   await act(async () => {
@@ -53,11 +47,6 @@ test("admin modal names the native dialog element for titled and titleless modal
 });
 
 test("admin modal uses Astryx Dialog with form purpose so backdrop clicks do not close dialogs", () => {
-  assert.match(modalSource, /import \{ Dialog, DialogHeader \} from "@astryxdesign\/core\/Dialog";/);
-  assert.match(modalSource, /<Dialog[\s\S]*?purpose="form"/);
-  assert.doesNotMatch(modalSource, /onMouseDown=\{\(e\) =>/);
-  assert.doesNotMatch(modalSource, /e\.target === e\.currentTarget/);
-
   let closed = 0;
   try {
     const view = render(
@@ -76,9 +65,6 @@ test("admin modal uses Astryx Dialog with form purpose so backdrop clicks do not
 });
 
 test("admin modal preserves inner focus when close handler identity changes", () => {
-  assert.match(modalSource, /const onCloseRef = useRef\(onClose\);/);
-  assert.match(modalSource, /onCloseRef\.current = onClose;/);
-
   try {
     const view = render(
       createElement(

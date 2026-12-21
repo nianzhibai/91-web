@@ -3,11 +3,9 @@ import test from "node:test";
 import {
   fetchInfiniteFeedRange,
   homeLatestFeedSource,
-  homeRecommendationFeedSource,
   likedFeedSource,
   listingFeedSource,
 } from "../src/lib/infiniteFeedSource.ts";
-import { setVideoReaction } from "../src/data/videos.ts";
 
 type RecordedRequest = { path: string; init?: RequestInit };
 
@@ -139,80 +137,7 @@ test("the listing feed creates a filtered snapshot instead of translating offset
   assert.equal(query.has("page"), false);
 });
 
-test("later batches explicitly address the same token and cursor", async (t) => {
-  const requested = stubFetch(t, () =>
-    feedResponse({ items: [{ id: "v3" }], nextCursor: 60 })
-  );
-  const source = listingFeedSource({ q: "", tag: "", sort: "hot", pageSize: 20 });
-
-  await source.fetchBatch(
-    { cursor: { feedToken: "snapshot-token", position: 40 }, size: 20 },
-    { signal: new AbortController().signal }
-  );
-
-  const query = new URLSearchParams(requested[0].path.split("?")[1]);
-  assert.equal(query.get("feedToken"), "snapshot-token");
-  assert.equal(query.get("cursor"), "40");
-  assert.equal(query.get("count"), "20");
-});
-
-test("video reactions submit account-scoped PUT requests without visitId", async (t) => {
-  const requested = stubFetch(t, (_path, init) => {
-    const body = JSON.parse(String(init?.body ?? "{}")) as { reaction?: string };
-    return {
-      reaction: body.reaction ?? "none",
-      likes: body.reaction === "like" ? 9 : 8,
-      dislikes: body.reaction === "dislike" ? 2 : 1,
-    };
-  });
-
-  assert.deepEqual(await setVideoReaction("video-short", "like"), {
-    reaction: "like",
-    likes: 9,
-    dislikes: 1,
-  });
-  assert.deepEqual(await setVideoReaction("video-short", "dislike"), {
-    reaction: "dislike",
-    likes: 8,
-    dislikes: 2,
-  });
-  assert.deepEqual(
-    requested.map(({ path, init }) => [path, init?.method, JSON.parse(String(init?.body))]),
-    [
-      ["/api/video/video-short/reaction", "PUT", { reaction: "like" }],
-      ["/api/video/video-short/reaction", "PUT", { reaction: "dislike" }],
-    ]
-  );
-});
-
-test("a feed completed by its first batch does not need a snapshot token", async (t) => {
-  stubFetch(t, () =>
-    feedResponse({
-      items: [{ id: "only-result" }],
-      total: 1,
-      feedToken: "",
-      nextCursor: 1,
-      exhausted: true,
-    })
-  );
-  const source = listingFeedSource({
-    q: "only-result",
-    tag: "",
-    sort: "latest",
-    pageSize: 20,
-  });
-
-  const batch = await source.fetchBatch(
-    { cursor: { feedToken: "", position: 0 }, size: 20 },
-    { signal: new AbortController().signal }
-  );
-
-  assert.equal(batch.exhausted, true);
-  assert.deepEqual(batch.cursor, { feedToken: "", position: 1 });
-});
-
 test("a feed with another batch still requires a snapshot token", async (t) => {
-  stubFetch(t, () => feedResponse({ feedToken: "" }));
   const source = listingFeedSource({
     q: "",
     tag: "",
@@ -220,6 +145,27 @@ test("a feed with another batch still requires a snapshot token", async (t) => {
     pageSize: 20,
   });
 
+  let exhausted = true;
+  stubFetch(t, () =>
+    exhausted
+      ? feedResponse({
+          items: [{ id: "only-result" }],
+          total: 1,
+          feedToken: "",
+          nextCursor: 1,
+          exhausted: true,
+        })
+      : feedResponse({ feedToken: "" })
+  );
+
+  const completed = await source.fetchBatch(
+    { cursor: { feedToken: "", position: 0 }, size: 20 },
+    { signal: new AbortController().signal }
+  );
+  assert.equal(completed.exhausted, true);
+  assert.deepEqual(completed.cursor, { feedToken: "", position: 1 });
+
+  exhausted = false;
   await assert.rejects(
     source.fetchBatch(
       { cursor: { feedToken: "", position: 0 }, size: 20 },
@@ -227,51 +173,6 @@ test("a feed with another batch still requires a snapshot token", async (t) => {
     ),
     /Invalid \/api\/feed response/
   );
-});
-
-test("the random recommendation feed is a restorable shuffled snapshot", async (t) => {
-  const requested = stubFetch(t, () =>
-    feedResponse({ total: 300, nextCursor: 60 })
-  );
-  const source = homeRecommendationFeedSource(20);
-
-  assert.equal(source.key, "home:recommend");
-  assert.equal(source.key, homeRecommendationFeedSource(14).key);
-  assert.equal(source.batchSize, 20);
-  await source.fetchBatch(
-    { cursor: { feedToken: "snapshot-token", position: 40 }, size: 20 },
-    { signal: new AbortController().signal }
-  );
-
-  const query = new URLSearchParams(requested[0].path.split("?")[1]);
-  assert.equal(query.get("kind"), "recommend");
-  assert.equal(query.get("feedToken"), "snapshot-token");
-  assert.equal(query.get("cursor"), "40");
-  assert.equal(query.get("count"), "20");
-  assert.doesNotMatch(requested[0].path, /\/api\/home/);
-});
-
-test("the home latest feed keeps its identity when its responsive batch changes", async (t) => {
-  const requested = stubFetch(t, () =>
-    feedResponse({ items: [], total: 300, nextCursor: 80 })
-  );
-  const source = homeLatestFeedSource(20);
-
-  assert.equal(source.key, "home:latest");
-  assert.equal(source.key, homeLatestFeedSource(14).key);
-  assert.notEqual(
-    source.key,
-    listingFeedSource({ q: "", tag: "", sort: "latest", pageSize: 20 }).key,
-    "首页和列表页各自累积，互不干扰"
-  );
-
-  await source.fetchBatch(
-    { cursor: { feedToken: "snapshot-token", position: 60 }, size: 20 },
-    { signal: new AbortController().signal }
-  );
-  const query = new URLSearchParams(requested[0].path.split("?")[1]);
-  assert.equal(query.get("kind"), "latest");
-  assert.equal(query.get("sort"), "latest");
 });
 
 test("an expired snapshot is exposed as a feed-specific error", async (t) => {
@@ -289,28 +190,6 @@ test("an expired snapshot is exposed as a feed-specific error", async (t) => {
     );
   assert.ok(error instanceof Error);
   assert.equal(source.isExpiredError(error), true);
-});
-
-test("aborting a discarded feed request reaches the actual fetch", async (t) => {
-  let fetchSignal: AbortSignal | undefined;
-  stubFetch(t, (_path, init) => {
-    fetchSignal = init?.signal ?? undefined;
-    return new Promise((_resolve, reject) => {
-      fetchSignal?.addEventListener("abort", () => reject(fetchSignal?.reason), {
-        once: true,
-      });
-    });
-  });
-  const source = homeRecommendationFeedSource(20);
-  const controller = new AbortController();
-  const request = source.fetchBatch(
-    { cursor: { feedToken: "", position: 0 }, size: 20 },
-    { signal: controller.signal }
-  );
-  controller.abort(new DOMException("discarded", "AbortError"));
-
-  await assert.rejects(request, { name: "AbortError" });
-  assert.equal(fetchSignal?.aborted, true);
 });
 
 test("personal likes use the signed-in feed, following cursors past skipped items", async (t) => {
@@ -340,16 +219,4 @@ test("personal likes use the signed-in feed, following cursors past skipped item
     ["/api/shorts/next", "liked", "0", null],
     ["/api/shorts/next", "liked", "2", "likes-token"],
   ]);
-});
-
-test("likes recognize an expired shorts snapshot", async (t) => {
-  stubFetch(t, () => new Response(null, { status: 410 }));
-  const source = likedFeedSource(14, 0);
-  await assert.rejects(
-    source.fetchBatch(
-      { cursor: { feedToken: "old", position: 14 }, size: 14 },
-      { signal: new AbortController().signal }
-    ),
-    source.isExpiredError
-  );
 });

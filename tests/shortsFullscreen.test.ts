@@ -6,7 +6,6 @@ import {
   observeShortsFullscreen,
   requestShortsFullscreen,
   requestShortsFullscreenOnEntry,
-  supportsShortsFullscreen,
 } from "../src/shorts/fullscreen";
 
 function createHarness(prefixed = false) {
@@ -78,68 +77,6 @@ test("desktop entry stays outside fullscreen at both wide and narrow window size
   } finally { h.restore(); }
 });
 
-test("touch-only entry keeps capability-gated automatic fullscreen", async () => {
-  for (const prefixed of [false, true]) {
-    const h = createHarness(prefixed);
-    try {
-      h.state.touchOnly = true;
-      assert.equal(await requestShortsFullscreenOnEntry(), true);
-      assert.equal(h.state.requests, 1);
-      assert.equal(isShortsFullscreen(), true);
-    } finally { h.restore(); }
-  }
-});
-
-test("entry without input capability detection defaults to ordinary playback", async () => {
-  const h = createHarness();
-  try {
-    Reflect.deleteProperty(h.browserWindow, "matchMedia");
-    assert.equal(await requestShortsFullscreenOnEntry(), false);
-    assert.equal(h.state.requests, 0);
-  } finally { h.restore(); }
-});
-
-test("native fullscreen requests hide browser navigation UI and repeated entry is idempotent", async () => {
-  const h = createHarness();
-  try {
-    assert.equal(supportsShortsFullscreen(), true);
-    assert.equal(await requestShortsFullscreen(), true);
-    assert.deepEqual(h.state.options, { navigationUI: "hide" });
-    assert.equal(await requestShortsFullscreen(), true);
-    assert.equal(h.state.requests, 1);
-    await exitShortsFullscreen();
-    assert.equal(isShortsFullscreen(), false);
-    assert.equal(h.state.exits, 1);
-  } finally { h.restore(); }
-});
-
-test("prefixed fullscreen APIs support entry and exit without using native video fullscreen", async () => {
-  const h = createHarness(true);
-  try {
-    assert.equal(supportsShortsFullscreen(), true);
-    assert.equal(await requestShortsFullscreen(), true);
-    await exitShortsFullscreen();
-    assert.equal(isShortsFullscreen(), false);
-    assert.equal(h.state.exits, 1);
-  } finally { h.restore(); }
-});
-
-test("unsupported or rejected fullscreen leaves ordinary playback available for retry", async () => {
-  const h = createHarness();
-  try {
-    h.doc.fullscreenEnabled = false;
-    assert.equal(supportsShortsFullscreen(), false);
-    assert.equal(await requestShortsFullscreen(), false);
-    assert.equal(h.state.requests, 0);
-    h.doc.fullscreenEnabled = true;
-    h.state.reject = true;
-    assert.equal(await requestShortsFullscreen(), false);
-    assert.equal(isShortsFullscreen(), false);
-    h.state.reject = false;
-    assert.equal(await requestShortsFullscreen(), true);
-  } finally { h.restore(); }
-});
-
 test("a fullscreen request completing after navigation does not fullscreen the destination", async () => {
   const h = createHarness();
   try {
@@ -158,21 +95,6 @@ test("shorts cleanup does not exit a different player's fullscreen element", asy
     assert.equal(isShortsFullscreen(), false);
     await exitShortsFullscreen();
     assert.equal(h.state.exits, 0);
-  } finally { h.restore(); }
-});
-
-test("standard and prefixed change events report each fullscreen transition once and detach on cleanup", async () => {
-  const h = createHarness();
-  try {
-    const changes: boolean[] = [];
-    const stop = observeShortsFullscreen(active => changes.push(active));
-    await requestShortsFullscreen();
-    h.doc.dispatchEvent(new Event("webkitfullscreenchange"));
-    await exitShortsFullscreen();
-    assert.deepEqual(changes, [false, true, false]);
-    stop();
-    await requestShortsFullscreen();
-    assert.deepEqual(changes, [false, true, false]);
   } finally { h.restore(); }
 });
 

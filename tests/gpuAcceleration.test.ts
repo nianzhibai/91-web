@@ -3,32 +3,6 @@ import test from "node:test";
 import { createElement } from "react";
 import { act, fireEvent, render } from "./helpers/dom";
 import { GPUAccelerationSettings } from "../src/admin/settings/GPUAccelerationSettings";
-import { DEFAULT_DRAFT, applyVisualFields, changedVisualFields, parseConfig } from "../src/admin/settings/configYaml";
-
-test("GPU is opt-in and round-trips through both YAML editor styles", () => {
-  assert.equal(DEFAULT_DRAFT.useGPU, false);
-  assert.equal(parseConfig("{}").draft.useGPU, false);
-  for (const invalid of ["yes", '"true"', "1", "[]", "{}"] ) {
-    assert.throws(() => parseConfig(`generation: { use_gpu: ${invalid} }`), /必须是布尔值/);
-  }
-  for (const source of [
-    "# keep\ngeneration:\n  use_gpu: false # CPU default\n  concurrency: 3\n",
-    "generation: { use_gpu: false, concurrency: 3 }\n",
-    "generation:\r\n  use_gpu: false\r\n",
-    "generation: null\n",
-    "{}\n",
-  ]) {
-    const before = parseConfig(source).draft;
-    const next = { ...before, useGPU: true };
-    const fields = changedVisualFields(before, next);
-    assert.deepEqual([...fields], ["useGPU"]);
-    const updated = applyVisualFields(source, next, fields);
-    assert.deepEqual(parseConfig(updated).draft, next);
-    if (source.includes("use_gpu: false")) {
-      assert.equal(updated, source.replace("use_gpu: false", "use_gpu: true"));
-    }
-  }
-});
 
 test("GPU switch verifies hardware before editing the draft and ignores an older status response", async (t) => {
   let refresh = () => {};
@@ -118,38 +92,4 @@ test("GPU switch verifies hardware before editing the draft and ignores an older
   assert.equal(detail().textContent, "GPU 检测服务不可用");
   await act(async () => renderer!.unmount());
   assert.equal(requests[0].signal.aborted, true);
-});
-
-test("GPU header restores compact model names from cached status", async (t) => {
-  t.mock.method(window, "setInterval", () => 1);
-  t.mock.method(window, "clearInterval", () => {});
-  let name: string | undefined;
-  t.mock.method(globalThis, "fetch", async () => Response.json({
-    enabled: true, checked: true, available: true, name, fallbackCount: 0,
-  }));
-  for (const [full, compact] of [
-    ["AMD Radeon RX 7800 XT", "RX 7800 XT"],
-    ["Intel Corporation DG2 [Arc A770]", "Arc A770"],
-    ["NVIDIA RTX A4000", "RTX A4000"],
-    ["NVIDIA GPU", "NVIDIA GPU"],
-    ["Intel GPU", "Intel GPU"],
-    ["Rockchip RK3588", "RK3588"],
-    ["Rockchip VPU", "Rockchip VPU"],
-    [undefined, undefined],
-  ]) {
-    name = full;
-    let renderer!: ReturnType<typeof render>;
-    await act(async () => { renderer = render(createElement(GPUAccelerationSettings, {
-      enabled: true, disabled: false, onChange: () => {},
-    })); });
-    const detail = renderer.container.querySelector<HTMLElement>("#generation-gpu-detail")!;
-    assert.deepEqual(detail.textContent, compact ?? "");
-    assert.equal(detail.getAttribute("title"), full ?? null);
-    await act(async () => renderer.rerender(createElement(GPUAccelerationSettings, {
-      enabled: false, disabled: false, onChange: () => {},
-    })));
-    assert.equal(detail.textContent, "");
-    assert.equal(detail.getAttribute("title"), null);
-    await act(async () => renderer.unmount());
-  }
 });

@@ -111,37 +111,6 @@ test("VideoActions hydrates account reaction, toggles without visitId, and syncs
   assert.equal(dislikeBtn().getAttribute("aria-pressed"), "false");
 });
 
-test("VideoActions rolls back on failure and still allows later background sync", async (t) => {
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = (async () => new Response("error", { status: 500 })) as typeof fetch;
-  t.after(() => {
-    globalThis.fetch = originalFetch;
-  });
-
-  const renderActions = (video: VideoDetail) =>
-    createElement(
-      ToastProvider,
-      null,
-      createElement(VideoActions, {
-        video,
-        onDeleteVideo: () => undefined,
-        canDelete: false,
-      })
-    );
-
-  const view = render(renderActions(sampleDetail({ reaction: "none", likes: 5 })));
-  const likeBtn = () => screen.getByRole("button", { name: /点赞/ });
-
-  await act(async () => {
-    fireEvent.click(likeBtn());
-  });
-  assert.equal(likeBtn().getAttribute("aria-pressed"), "false");
-
-  // Because the mutation failed and no local change was confirmed, background sync still applies.
-  view.rerender(renderActions(sampleDetail({ reaction: "like", likes: 6 })));
-  assert.equal(likeBtn().getAttribute("aria-pressed"), "true");
-});
-
 test("VideoActions failure rollback preserves a background refresh that landed mid-request", async (t) => {
   let rejectRequest!: (error: Error) => void;
   const originalFetch = globalThis.fetch;

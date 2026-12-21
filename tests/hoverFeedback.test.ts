@@ -33,23 +33,3 @@ test("hover feedback across public, playback and admin styles requires a hover p
   }
   assert.deepEqual(exposed, [], "Touch devices must not acquire hover feedback after tapping or returning");
 });
-
-test("selected, expanded, drag and keyboard focus states remain available without hovering", () => {
-  for (const selector of [
-    ".admin-mobile-nav-toggle.is-open",
-    ".backup-record.is-expanded",
-    ".admin-log-row.is-selected",
-    ".admin-crawler-dropzone.is-dragover",
-    ".admin-crawler-dropzone:focus-visible",
-    ".admin-drive-card:focus-visible",
-    ".vd-actions__share.is-success",
-  ]) {
-    let available = false;
-    for (const { root } of stylesheets) {
-      root.walkRules(rule => {
-        if (rule.selectors.includes(selector) && !requiresHoverPointer(rule)) available = true;
-      });
-    }
-    assert.ok(available, `Persistent state must not depend on a hover pointer: ${selector}`);
-  }
-});

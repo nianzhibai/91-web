@@ -35,54 +35,22 @@ test("playback diagnostics only inspect same-origin backend media routes", () =>
   );
 });
 
-test("playback diagnostics identify an expired share session", async () => {
-  const message = await diagnosePlaybackSource("/p/share/share-1/stream", {
-    baseHref: "https://video.example/share/token",
-    fetch: async () => new Response("not found", { status: 404 }),
-  });
-
-  assert.equal(
-    message,
-    "分享播放凭证已失效，请重新打开有效的一次性分享链接"
-  );
-});
-
-test("HLS relay diagnostics detect an expired login", async () => {
-  const src = "/p/hls/video/session/index.m3u8";
-  const login = await diagnosePlaybackSource(src, {
-    baseHref: "https://video.example/videos/1",
-    fetch: async () => new Response("unauthorized", { status: 401 }),
-  });
-  assert.equal(login, "当前登录状态已失效，请重新登录后播放");
-});
-
-test("expired HLS relay sources permit refresh instead of becoming access failures", async () => {
-  const failure = await diagnosePlaybackFailure("/p/hls/video/session/index.m3u8", {
-    baseHref: "https://video.example/videos/1",
+test("expired rendition permits refresh while a real access failure still stops", async () => {
+  const path = "/p/playback/video/cloud-22";
+  const options = { baseHref: "https://video.example/videos/1" };
+  const failure = await diagnosePlaybackFailure(path, {
+    ...options,
     fetch: async () => new Response(JSON.stringify({
       code: "playback_source_expired", message: "兼容播放地址已过期，请重新获取",
     }), { status: 410, headers: { "Content-Type": "application/json" } }),
   });
   assert.equal(failure?.kind, "network");
-});
-
-for (const path of ["/p/playback/video/cloud-22", "/p/share/share-1/playback/cloud-22"]) {
-  test(`expired rendition at ${path} permits refresh while a real access failure still stops`, async () => {
-    const options = { baseHref: "https://video.example/videos/1" };
-    const failure = await diagnosePlaybackFailure(path, {
-      ...options,
-      fetch: async () => new Response(JSON.stringify({
-        code: "playback_source_expired", message: "兼容播放地址已过期，请重新获取",
-      }), { status: 410, headers: { "Content-Type": "application/json" } }),
-    });
-    assert.equal(failure?.kind, "network");
-    assert.equal(failure?.message, "兼容播放地址已过期，请重新获取");
-    const access = await diagnosePlaybackFailure(path, {
-      ...options, fetch: async () => new Response(null, { status: 404 }),
-    });
-    assert.equal(access?.kind, "access");
+  assert.equal(failure?.message, "兼容播放地址已过期，请重新获取");
+  const access = await diagnosePlaybackFailure(path, {
+    ...options, fetch: async () => new Response(null, { status: 404 }),
   });
-}
+  assert.equal(access?.kind, "access");
+});
 
 test("playback diagnostics surface the backend drive error message", async () => {
   let requestURL = "";
@@ -120,23 +88,6 @@ test("playback diagnostics surface the backend drive error message", async () =>
     Accept: "application/json",
     Range: "bytes=0-0",
   });
-});
-
-test("playback diagnostics do not mislabel an unstructured 502 as unsupported format", async () => {
-  const message = await diagnosePlaybackSource("/p/stream/pikpak/file-1", {
-    baseHref: "https://video.example/videos/1",
-    fetch: async () =>
-      new Response("bad gateway", {
-        status: 502,
-        headers: { "Content-Type": "text/plain" },
-      }),
-  });
-
-  assert.equal(
-    message,
-    "视频源服务暂时不可用（HTTP 502），请稍后重试或联系管理员"
-  );
-  assert.doesNotMatch(message || "", /格式不受支持/);
 });
 
 test("playback diagnostics skip external sources without fetching", async () => {

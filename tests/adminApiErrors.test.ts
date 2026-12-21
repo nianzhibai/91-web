@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { APIResponseError, UnauthorizedError, pollDriveLogin } from "../src/admin/api";
+import { APIResponseError, UnauthorizedError, listTags, pollDriveLogin } from "../src/admin/api";
 
 const html = '<!DOCTYPE html><!-- gateway --><html><head><title>502: Bad gateway</title></head><body>Host Error</body></html>';
 
@@ -35,4 +35,19 @@ test("admin API preserves structured errors and plain-text messages", async (t) 
   await assert.rejects(pollDriveLogin("login-1"), /upstream connection refused/);
   fetch.mock.mockImplementation(async () => new Response(html, { status: 401, headers: { "Content-Type": "text/html" } }));
   await assert.rejects(pollDriveLogin("login-1"), UnauthorizedError);
+});
+
+test("admin tags API treats a legacy null collection as empty", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response("null", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    })) as typeof fetch;
+
+  try {
+    assert.deepEqual(await listTags(), []);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

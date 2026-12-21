@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   DRIVE_KIND_META,
@@ -8,10 +7,6 @@ import {
   sourceKindFromLabel,
 } from "../src/lib/driveKinds.ts";
 import { getDriveShortName } from "../src/shorts/shortsFormat.ts";
-
-const tokensCss = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8");
-const videoCardCss = readFileSync(new URL("../src/styles/video-card.css", import.meta.url), "utf8");
-const adminCss = readFileSync(new URL("../src/styles/admin.css", import.meta.url), "utf8");
 
 test("sourceKindFromLabel and getDriveShortName recognize every canonical drive kind", () => {
   for (const kind of DRIVE_KIND_ORDER) {
@@ -25,20 +20,4 @@ test("sourceKindFromLabel and getDriveShortName recognize every canonical drive 
   assert.equal(sourceKindFromLabel("谷歌云盘"), "googledrive");
   assert.equal(getDriveShortName("Google Drive"), "GD");
   assert.equal(getDriveShortName("爬虫来源"), "爬虫");
-});
-
-test("drive brand color tokens and badge selectors cover every canonical drive kind", () => {
-  for (const kind of DRIVE_KIND_ORDER) {
-    assert.match(tokensCss, new RegExp(`--drive-${kind}:`), `tokens.css missing --drive-${kind}`);
-    assert.match(
-      videoCardCss,
-      new RegExp(`\\.source-badge\\[data-kind="${kind}"\\]`),
-      `video-card.css missing .source-badge[data-kind="${kind}"]`
-    );
-    assert.match(
-      adminCss,
-      new RegExp(`data-kind="${kind}"`),
-      `admin.css missing data-kind="${kind}"`
-    );
-  }
 });

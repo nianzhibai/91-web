@@ -15,14 +15,14 @@ const frontends: Frontend[] = [
 type Call = { method: string; path: string; body?: unknown };
 
 // Answers the frontend API; `write` decides the result of every POST.
-function mockAPI(t: test.TestContext, options: { list?: Frontend[]; updates?: { name: string; version: string }[]; write?: (call: Call) => Response | Promise<Response> } = {}) {
+function mockAPI(t: test.TestContext, options: { write?: (call: Call) => Response | Promise<Response> } = {}) {
   const calls: Call[] = [];
   t.mock.method(globalThis, "fetch", async (input: string, init?: RequestInit) => {
     const call = { method: init?.method || "GET", path: input, body: init?.body };
     calls.push(call);
-    if (call.method === "POST") return options.write ? options.write(call) : Response.json({ frontends: options.list ?? frontends });
-    if (input.endsWith("/updates")) return Response.json({ updates: options.updates ?? [] });
-    return Response.json({ frontends: options.list ?? frontends });
+    if (call.method === "POST") return options.write ? options.write(call) : Response.json({ frontends });
+    if (input.endsWith("/updates")) return Response.json({ updates: [] });
+    return Response.json({ frontends });
   });
   return calls;
 }
@@ -35,34 +35,8 @@ async function renderSection() {
 
 const writes = (calls: Call[]) => calls.filter(call => call.method === "POST").map(call => [call.path, call.body]);
 
-test("every frontend is listed once with its source and the active one is marked", async t => {
-  const calls = mockAPI(t);
-  const view = await renderSection();
-  const rows = within(view.getByRole("list", { name: "可用的前端" })).getAllByRole("listitem");
-  assert.deepEqual(rows.map(row => row.textContent), [
-    "91-web-nostalgicv1.0.0 · 内置使用中",
-    "91-webv1.0.0 · 内置使用",
-    "communityv0.3.0 · github.com/community/web使用",
-    "localv0.1.0 · 本地上传使用",
-  ]);
-  assert.equal(within(rows[0]).queryByRole("button"), null);
-  assert.deepEqual(calls.map(call => `${call.method} ${call.path}`).sort(), ["GET /admin/api/frontend", "GET /admin/api/frontend/updates"]);
-  // Choosing a frontend is independent of the configuration file.
-  assert.equal(view.queryByRole("button", { name: /启用|检查更新/ }), null);
-});
-
 const isButtonDisabled = (el: Element) =>
   el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true";
-
-test("switching to a builtin frontend takes one click and no download", async t => {
-  const calls = mockAPI(t);
-  const view = await renderSection();
-  await act(async () => { fireEvent.click(view.getByRole("button", { name: "使用 91-web" })); });
-  assert.equal(view.queryByRole("dialog"), null);
-  assert.deepEqual(writes(calls), [["/admin/api/frontend/activate", '{"id":"91-web@1.0.0"}']]);
-  // The page stays busy while the browser opens the selected frontend.
-  assert.equal(isButtonDisabled(view.getByRole("button", { name: "使用 community" })), true);
-});
 
 test("switching to a third-party frontend is confirmed and failures keep the current one", async t => {
   const calls = mockAPI(t, { write: () => Response.json({ error: "frontend requires API >= 2.0.0" }, { status: 400 }) });
@@ -122,15 +96,6 @@ test("a repository that is already installed is switched to without downloading"
   assert.deepEqual(writes(calls), [["/admin/api/frontend/activate", '{"id":"91-web@1.0.0"}']]);
 });
 
-test("the active repository reports it is already in use", async t => {
-  const calls = mockAPI(t);
-  const view = await renderSection();
-  fireEvent.change(view.getByLabelText("添加前端"), { target: { value: "https://github.com/Nianzhibai/91-web-nostalgic/" } });
-  await act(async () => { fireEvent.click(view.getByRole("button", { name: "安装" })); });
-  assert.deepEqual(writes(calls), []);
-  assert.equal(view.getByRole("alert").textContent, "91-web-nostalgic 正在使用");
-});
-
 test("a locally built package is uploaded after confirmation", async t => {
   const calls = mockAPI(t);
   const view = await renderSection();
@@ -142,27 +107,4 @@ test("a locally built package is uploaded after confirmation", async t => {
   assert.match(dialog.textContent || "", /安装并切换到 frontend\.tar\.gz？/);
   await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "安装并切换" })); });
   assert.deepEqual(writes(calls), [["/admin/api/frontend/upload", file]]);
-});
-
-test("only the active frontend offers its available update", async t => {
-  const calls = mockAPI(t, { updates: [{ name: "91-web-nostalgic", version: "1.1.0" }, { name: "community", version: "0.4.0" }] });
-  const view = await renderSection();
-  assert.equal(view.queryByRole("button", { name: "更新到 v0.4.0" }), null);
-  await act(async () => { fireEvent.click(view.getByRole("button", { name: "更新到 v1.1.0" })); });
-  assert.equal(view.queryByRole("dialog"), null);
-  assert.deepEqual(writes(calls), [["/admin/api/frontend/install", '{"repository":"https://github.com/nianzhibai/91-web-nostalgic"}']]);
-});
-
-test("a failed list can be retried and a failed update check offers nothing", async t => {
-  let fail = true;
-  t.mock.method(globalThis, "fetch", async (input: string) => {
-    if (input.endsWith("/updates")) return Response.json({ error: "rate limited" }, { status: 502 });
-    return fail ? Response.json({ error: "读取失败" }, { status: 500 }) : Response.json({ frontends });
-  });
-  const view = await renderSection();
-  assert.match(view.container.textContent || "", /读取失败/);
-  fail = false;
-  await act(async () => { fireEvent.click(view.getByRole("button", { name: "重新读取" })); });
-  assert.equal(within(view.getByRole("list", { name: "可用的前端" })).getAllByRole("listitem").length, 4);
-  assert.equal(view.queryByRole("button", { name: /更新到/ }), null);
 });

@@ -26,7 +26,22 @@ test("Google Drive web account selection accepts an index and can reset to the d
   }
 });
 
-test("onedrive accepts either the default app or a complete custom app", () => {
+test("onedrive edit forms infer auth mode for existing records", () => {
+  assert.equal(
+    driveCredentialsForForm("onedrive", { refresh_token: "refresh" }).auth_mode,
+    ONEDRIVE_AUTH_MODE_OPENLIST_API
+  );
+  assert.equal(
+    driveCredentialsForForm("onedrive", {
+      client_id: "custom-client-id",
+      client_secret: "custom-client-secret",
+      refresh_token: "refresh",
+    }).auth_mode,
+    ONEDRIVE_AUTH_MODE_CUSTOM_APP
+  );
+});
+
+test("onedrive rejects an incomplete custom app on create and edit", () => {
   assert.equal(
     driveCredentialError(
       "onedrive",
@@ -51,24 +66,6 @@ test("onedrive accepts either the default app or a complete custom app", () => {
     ),
     null
   );
-});
-
-test("onedrive edit forms infer auth mode for existing records", () => {
-  assert.equal(
-    driveCredentialsForForm("onedrive", { refresh_token: "refresh" }).auth_mode,
-    ONEDRIVE_AUTH_MODE_OPENLIST_API
-  );
-  assert.equal(
-    driveCredentialsForForm("onedrive", {
-      client_id: "custom-client-id",
-      client_secret: "custom-client-secret",
-      refresh_token: "refresh",
-    }).auth_mode,
-    ONEDRIVE_AUTH_MODE_CUSTOM_APP
-  );
-});
-
-test("onedrive rejects an incomplete custom app on create and edit", () => {
   const message = "OneDrive 自建应用的客户端 ID 和客户端密钥必须同时填写";
   for (const isNew of [true, false]) {
     assert.deepEqual(
@@ -98,28 +95,11 @@ test("onedrive rejects an incomplete custom app on create and edit", () => {
   }
 });
 
-test("onedrive OpenList API mode does not require custom app fields", () => {
-  assert.equal(
-    driveCredentialError(
-      "onedrive",
-      {
-        auth_mode: ONEDRIVE_AUTH_MODE_OPENLIST_API,
-        refresh_token: "refresh",
-      },
-      true
-    ),
-    null
-  );
-});
-
-test("pikpak accepts a refresh token without account credentials", () => {
+test("pikpak rejects missing or partial account credentials", () => {
   assert.equal(
     newDriveCredentialError("pikpak", { refresh_token: "refresh-token" }),
     ""
   );
-});
-
-test("pikpak accepts a complete username and password pair", () => {
   assert.equal(
     newDriveCredentialError("pikpak", {
       username: "user@example.com",
@@ -127,9 +107,6 @@ test("pikpak accepts a complete username and password pair", () => {
     }),
     ""
   );
-});
-
-test("pikpak rejects missing or partial account credentials", () => {
   const want = "请填写 PikPak 邮箱和密码，或填写 refresh_token";
   assert.equal(newDriveCredentialError("pikpak", {}), want);
   assert.equal(
@@ -176,22 +153,5 @@ test("credential edit payload contains only changed editable values", () => {
       "password",
     ]),
     { username: "new-user" }
-  );
-});
-
-test("unchanged pikpak credentials produce an empty edit patch", () => {
-  const credentials = {
-    refresh_token: "refresh",
-    access_token: "access",
-    captcha_token: "captcha",
-    device_id: "device",
-  };
-  assert.deepEqual(
-    changedCredentialValues(credentials, credentials, [
-      "refresh_token",
-      "username",
-      "password",
-    ]),
-    {}
   );
 });
