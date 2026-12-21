@@ -59,6 +59,22 @@ test("continuous playback advances only the active visible video at its end", t 
   assert.equal(h.advances, 1);
 });
 
+test("continuous playback loops while the queue loads and responds when the next video arrives", t => {
+  const h = setup(t);
+  h.update({ autoAdvance: true, canGoNext: false });
+  assert.equal(h.video.loop, true);
+  h.end();
+  assert.equal(h.advances, 0);
+  h.update({ canGoNext: true });
+  assert.equal(h.video.loop, false);
+  h.end();
+  assert.equal(h.advances, 1);
+  h.update({ autoAdvance: false });
+  assert.equal(h.video.loop, true);
+  h.end();
+  assert.equal(h.advances, 1);
+});
+
 test("desktop preferences leave iOS shared-video loop recovery unchanged and remove listeners on unmount", t => {
   const h = setup(t);
   h.update({ usesSharedVideo: true, playbackRate: 1.5, autoAdvance: true });

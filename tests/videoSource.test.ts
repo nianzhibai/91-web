@@ -163,6 +163,18 @@ test("leaving a processing video stops polling and returning does not resubmit",
   assert.equal(FakeHls.instances.length, 1);
 });
 
+test("switching to original playback cancels conversion polling", async (t) => {
+  const env = processingPlayback(t);
+  await env.flush();
+  selectPlaybackMode(env.video, "original");
+  await env.flush();
+  const before = env.calls.length;
+  await env.advance(60_000);
+  assert.equal(env.calls.length, before);
+  assert.equal(playbackSourceState(env.video)?.activeSource?.kind, "original");
+  assert.equal(playbackSourceState(env.video)?.processing, false);
+});
+
 test("processing wait is bounded and reacquisition rechecks without another submission", async (t) => {
   const env = processingPlayback(t);
   await env.flush();
@@ -663,6 +675,26 @@ test("the controller also supports a direct HLS source without a metadata endpoi
   assert.equal(FakeHls.instances.length, 1);
 });
 
+test("provider rate limits stop original refresh and fallback", async () => {
+  const video = media();
+  let requests = 0;
+  attachVideoSource(video, original.url!, "/api/video/one/playback", {
+    loadHls,
+    fetch: (async (path) => {
+      requests++;
+      return String(path).includes("/p/stream/")
+        ? json({ code: "drive_rate_limited", message: "网盘当前正在限流" }, 502)
+        : manifest(original, cloud);
+    }) as typeof fetch,
+  });
+  await settle();
+  mediaError(video, 2);
+  await settle();
+  assert.equal(playbackSourceState(video)?.error?.reason, "throttled");
+  assert.equal(requests, 2);
+  assert.equal(FakeHls.instances.length, 0);
+});
+
 test("manual compatibility failure offers original only when it is still playable", async () => {
   const { video } = setup({
     mode: "compatible", cloud: { ...cloud, status: "unavailable", message: "兼容播放源暂不可用" },
@@ -806,6 +838,30 @@ test("automatic compatibility falls back between renditions while a concrete sel
   FakeHls.instances.at(-1)!.fail(); await settle(); await settle();
   assert.equal(playbackSourceState(video)?.selectedSourceID, "cloud-high");
   assert.equal(playbackSourceState(video)?.error?.sourceID, "cloud-high");
+});
+
+test("a burst of seeks keeps one source-information request in flight plus one follow-up", async () => {
+  const video = media();
+  const tracked = { ...original, sourceInfoUrl: "/api/video/one/playback?source=original&playbackId=burst" };
+  const pending: ((response: Response) => void)[] = [];
+  attachVideoSource(video, original.url!, "/api/video/one/playback", {
+    fetch: (async (path) => new URL(String(path)).searchParams.has("playbackId")
+      ? new Promise<Response>((resolve) => { pending.push(resolve); })
+      : manifest(tracked)) as typeof fetch,
+  });
+  await settle();
+  video.dispatchEvent(new Event("loadedmetadata"));
+  for (let index = 0; index < 5; index++) video.dispatchEvent(new Event("seeked"));
+  video.dispatchEvent(new Event("playing"));
+  await settle();
+  assert.equal(pending.length, 1);
+  pending[0](manifest({ ...tracked, urlSource: "quark-raw" }));
+  await settle(); await settle();
+  assert.equal(pending.length, 2);
+  pending[1](manifest({ ...tracked, urlSource: "quark-download" }));
+  await settle(); await settle();
+  assert.equal(pending.length, 2);
+  assert.equal(playbackSourceState(video)?.activeSource?.urlSource, "quark-download");
 });
 
 test("source information never sends credentials to a foreign origin", async () => {

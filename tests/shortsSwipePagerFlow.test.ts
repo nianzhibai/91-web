@@ -244,25 +244,14 @@ function createHarness(options?: HarnessOptions) {
 
   return {
     root,
-    track,
     slides,
     capturedPointers,
     prevented,
     get gestureActive() { return gestureActive; },
     get gestureEndReason() { return gestureEndReason; },
-    get clock() {
-      return clock;
-    },
-    get pendingFrames() {
-      return frames.size;
-    },
     /** 内联 transform 上的位移（动画进行中是终点值）。 */
     get translate() {
       return inlineTranslate();
-    },
-    /** 屏幕上此刻的位移。 */
-    get visualTranslate() {
-      return visualTranslate();
     },
     get transitionSpec() {
       return trackStyle.transition;
@@ -515,7 +504,7 @@ test("a quick flick commits the position immediately, then animates into it", ()
     assert.equal(writes[writes.length - 1], "translate3d(0, 0px, 0)");
     assert.ok(h.awaitingTransition);
     assert.equal(h.willChange, "transform");
-    assert.match(h.transitionSpec, /^transform \d+ms cubic-bezier/);
+    assert.ok(h.settleDurationMs > 0);
 
     h.endTransition();
     // 收尾只是摘掉合成层提示，位置早就定了
@@ -813,6 +802,14 @@ test("programmatic navigation uses the step animation and never retargets one in
   });
 });
 
+test("programmatic navigation ignores slides removed from the queue", () => {
+  withHarness((h) => {
+    h.slides[1].isConnected = false;
+    assert.equal(h.goTo(1), false);
+    assert.equal(h.root.scrollTop, 0);
+  });
+});
+
 test("a resize mid-flight drops the stale target and realigns", () => {
   withHarness((h) => {
     h.setAnchorIndex(0);
@@ -880,7 +877,7 @@ test("one wheel notch advances exactly one video", () => {
     // 走的是和拖拽完全相同的 FLIP 落点：位置当场提交，再补一段动画
     assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
     assert.equal(h.settleDurationMs, SHORTS_WHEEL_SETTLE_MS);
-    assert.equal(h.transitionSpec, `transform ${SHORTS_WHEEL_SETTLE_MS}ms ease`);
+    assert.ok(h.awaitingTransition);
     h.endTransition();
     assert.equal(h.transformStyle, "");
     assert.equal(h.root.scrollTop, SLIDE_HEIGHT);

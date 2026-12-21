@@ -11,7 +11,7 @@ import {
 function createHarness(prefixed = false) {
   const events = new EventTarget();
   const state = {
-    path: "/shorts", requests: 0, exits: 0, reject: false, options: null as FullscreenOptions | null,
+    path: "/shorts", requests: 0, exits: 0,
     touchOnly: false, viewportWidth: 1440,
   };
   const root: Record<string, unknown> = {};
@@ -29,10 +29,8 @@ function createHarness(prefixed = false) {
       events.dispatchEvent(new Event("webkitfullscreenchange"));
     },
   });
-  root[prefixed ? "webkitRequestFullscreen" : "requestFullscreen"] = async (options: FullscreenOptions) => {
+  root[prefixed ? "webkitRequestFullscreen" : "requestFullscreen"] = async () => {
     state.requests++;
-    state.options = options;
-    if (state.reject) throw new Error("Fullscreen denied");
     if (prefixed) doc.webkitFullscreenElement = root;
     else doc.fullscreenElement = root;
     events.dispatchEvent(new Event(prefixed ? "webkitfullscreenchange" : "fullscreenchange"));
@@ -52,7 +50,7 @@ function createHarness(prefixed = false) {
   };
   Object.defineProperty(globalThis, "window", { configurable: true, value: browserWindow });
   return {
-    doc, root, state, browserWindow,
+    doc, root, state,
     restore() {
       if (previousDocument) Object.defineProperty(globalThis, "document", previousDocument);
       else delete (globalThis as Record<string, unknown>).document;
@@ -75,6 +73,18 @@ test("desktop entry stays outside fullscreen at both wide and narrow window size
     assert.equal(await requestShortsFullscreen(), true);
     assert.equal(h.state.requests, 1);
   } finally { h.restore(); }
+});
+
+test("touch-only entry keeps capability-gated automatic fullscreen", async () => {
+  for (const prefixed of [false, true]) {
+    const h = createHarness(prefixed);
+    try {
+      h.state.touchOnly = true;
+      assert.equal(await requestShortsFullscreenOnEntry(), true);
+      assert.equal(h.state.requests, 1);
+      assert.equal(isShortsFullscreen(), true);
+    } finally { h.restore(); }
+  }
 });
 
 test("a fullscreen request completing after navigation does not fullscreen the destination", async () => {

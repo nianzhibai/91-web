@@ -241,6 +241,19 @@ test("inactive retained routes cannot close hidden dialogs or intercept native b
   assert.equal(hiddenRequests, 0);
 });
 
+test("a direct-loaded page can close a dialog and then release native app exit", async (t) => {
+  function Dialog() {
+    const [open, setOpen] = useState(true);
+    useNativeBackHandler(open, () => setOpen(false));
+    return null;
+  }
+  const view = await mount(t, { direct: true, children: createElement(Dialog) });
+  assert.equal(view.activeWatchers().length, 1);
+  await view.back();
+  assert.equal(view.location().key, nextVideo.key);
+  assert.equal(view.activeWatchers().length, 0);
+});
+
 test("a dialog can decline a request so the actual top dialog handles it", async (t) => {
   const requests: string[] = [];
   function Dialogs() {

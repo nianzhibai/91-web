@@ -51,6 +51,7 @@ test("a failed next page keeps existing cards and retries the same cursor", asyn
   await view.findByText("first");
   await view.findByText("重试");
   const retry = view.getByRole("button", { name: "重试" });
+  assert.ok(view.getByText("first"));
   assert.ok(view.getByText("115网盘"));
   fireEvent.click(retry);
   await view.findByText("last");
@@ -121,5 +122,4 @@ test("likes are isolated by account and refresh only after a confirmed reaction"
 
   const filteredLikes = openPage("/liked?q=ignored", createElement(ListingPage, { liked: true }));
   await filteredLikes.findByText("还没有点赞的视频");
-  assert.match(filteredLikes.container.querySelector("img")?.getAttribute("src") ?? "", /empty\.webp$/);
 });

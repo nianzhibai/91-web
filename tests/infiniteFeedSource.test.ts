@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   fetchInfiniteFeedRange,
   homeLatestFeedSource,
+  homeRecommendationFeedSource,
   likedFeedSource,
   listingFeedSource,
 } from "../src/lib/infiniteFeedSource.ts";
@@ -175,6 +176,28 @@ test("a feed with another batch still requires a snapshot token", async (t) => {
   );
 });
 
+test("the random recommendation feed is a restorable shuffled snapshot", async (t) => {
+  const requested = stubFetch(t, () =>
+    feedResponse({ total: 300, nextCursor: 60 })
+  );
+  const source = homeRecommendationFeedSource(20);
+
+  assert.equal(source.key, "home:recommend");
+  assert.equal(source.key, homeRecommendationFeedSource(14).key);
+  assert.equal(source.batchSize, 20);
+  await source.fetchBatch(
+    { cursor: { feedToken: "snapshot-token", position: 40 }, size: 20 },
+    { signal: new AbortController().signal }
+  );
+
+  const url = new URL(requested[0].path, "http://localhost");
+  assert.equal(url.pathname, "/api/feed");
+  assert.equal(url.searchParams.get("kind"), "recommend");
+  assert.equal(url.searchParams.get("feedToken"), "snapshot-token");
+  assert.equal(url.searchParams.get("cursor"), "40");
+  assert.equal(url.searchParams.get("count"), "20");
+});
+
 test("an expired snapshot is exposed as a feed-specific error", async (t) => {
   stubFetch(t, () => new Response("expired", { status: 410 }));
   const source = homeLatestFeedSource(20);
@@ -190,6 +213,28 @@ test("an expired snapshot is exposed as a feed-specific error", async (t) => {
     );
   assert.ok(error instanceof Error);
   assert.equal(source.isExpiredError(error), true);
+});
+
+test("aborting a discarded feed request reaches the actual fetch", async (t) => {
+  let fetchSignal: AbortSignal | undefined;
+  stubFetch(t, (_path, init) => {
+    fetchSignal = init?.signal ?? undefined;
+    return new Promise((_resolve, reject) => {
+      fetchSignal?.addEventListener("abort", () => reject(fetchSignal?.reason), {
+        once: true,
+      });
+    });
+  });
+  const source = homeRecommendationFeedSource(20);
+  const controller = new AbortController();
+  const request = source.fetchBatch(
+    { cursor: { feedToken: "", position: 0 }, size: 20 },
+    { signal: controller.signal }
+  );
+  controller.abort(new DOMException("discarded", "AbortError"));
+
+  assert.equal(fetchSignal?.aborted, true);
+  await assert.rejects(request, { name: "AbortError" });
 });
 
 test("personal likes use the signed-in feed, following cursors past skipped items", async (t) => {
@@ -219,4 +264,16 @@ test("personal likes use the signed-in feed, following cursors past skipped item
     ["/api/shorts/next", "liked", "0", null],
     ["/api/shorts/next", "liked", "2", "likes-token"],
   ]);
+});
+
+test("likes recognize an expired shorts snapshot", async (t) => {
+  stubFetch(t, () => new Response(null, { status: 410 }));
+  const source = likedFeedSource(14, 0);
+  await assert.rejects(
+    source.fetchBatch(
+      { cursor: { feedToken: "old", position: 14 }, size: 14 },
+      { signal: new AbortController().signal }
+    ),
+    source.isExpiredError
+  );
 });

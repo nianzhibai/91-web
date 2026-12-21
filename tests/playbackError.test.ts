@@ -90,6 +90,19 @@ test("playback diagnostics surface the backend drive error message", async () =>
   });
 });
 
+test("provider rate limits wrapped in HTTP 424 and 502 classify as throttled", async () => {
+  for (const status of [424, 502]) {
+    const failure = await diagnosePlaybackFailure("/p/stream/115/file-1", {
+      baseHref: "https://video.example/videos/1",
+      fetch: async () => new Response(
+        JSON.stringify({ code: "drive_rate_limited", message: "网盘当前正在限流" }),
+        { status, headers: { "Content-Type": "application/json" } }
+      ),
+    });
+    assert.deepEqual(failure, { kind: "throttled", message: "网盘当前正在限流" });
+  }
+});
+
 test("playback diagnostics skip external sources without fetching", async () => {
   let called = false;
   const message = await diagnosePlaybackSource("https://cdn.example/video.mp4", {
