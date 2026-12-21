@@ -156,7 +156,7 @@ test("SDK onFinalize updates anchor immediately and tap-time reaction seq preven
   assert.equal(readShortsAnchorVideoId(anchorState), undefined);
 });
 
-test("session cleanup cancels pending 500ms shorts bookmark writes and prevents unmount write-back", async (t) => {
+function stubLocalStorage() {
   const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
   const storage = new Map<string, string>();
   Object.defineProperty(globalThis, "localStorage", {
@@ -167,6 +167,17 @@ test("session cleanup cancels pending 500ms shorts bookmark writes and prevents 
       removeItem: (key: string) => storage.delete(key),
     },
   });
+  return () => {
+    if (originalLocalStorage) {
+      Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
+    } else {
+      Reflect.deleteProperty(globalThis, "localStorage");
+    }
+  };
+}
+
+test("session cleanup cancels pending 500ms shorts bookmark writes and prevents unmount write-back", async (t) => {
+  const restoreStorage = stubLocalStorage();
 
   t.mock.method(globalThis, "fetch", async () =>
     Response.json({
@@ -184,11 +195,7 @@ test("session cleanup cancels pending 500ms shorts bookmark writes and prevents 
   let renderer: ReturnType<typeof render> | undefined;
   t.after(async () => {
     await act(async () => renderer?.unmount());
-    if (originalLocalStorage) {
-      Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
-    } else {
-      Reflect.deleteProperty(globalThis, "localStorage");
-    }
+    restoreStorage();
   });
 
   function Probe() {
@@ -214,16 +221,7 @@ test("session cleanup cancels pending 500ms shorts bookmark writes and prevents 
 });
 
 test("useShortsFeed passes after only on new random rounds, skips liked, and defers cycleReset callback until entering reset batch", async (t) => {
-  const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
-  const storage = new Map<string, string>();
-  Object.defineProperty(globalThis, "localStorage", {
-    configurable: true,
-    value: {
-      getItem: (key: string) => storage.get(key) ?? null,
-      setItem: (key: string, value: string) => storage.set(key, value),
-      removeItem: (key: string) => storage.delete(key),
-    },
-  });
+  const restoreStorage = stubLocalStorage();
 
   const requestedUrls: URL[] = [];
   const prepareCalls: Array<{ mode: ShortsFeedMode; isNewRound: boolean }> = [];
@@ -286,11 +284,7 @@ test("useShortsFeed passes after only on new random rounds, skips liked, and def
   let renderer: ReturnType<typeof render> | undefined;
   t.after(async () => {
     await act(async () => renderer?.unmount());
-    if (originalLocalStorage) {
-      Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
-    } else {
-      Reflect.deleteProperty(globalThis, "localStorage");
-    }
+    restoreStorage();
   });
 
   // Seed sibling recommend bookmark so we can verify cycleReset clears it immediately.
@@ -363,17 +357,62 @@ test("useShortsFeed passes after only on new random rounds, skips liked, and def
   }
 });
 
-test("useShortsFeed awaits async prepareAfterVideoId before fetching and aborts cleanly on mode switch", async (t) => {
-  const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
-  const storage = new Map<string, string>();
-  Object.defineProperty(globalThis, "localStorage", {
-    configurable: true,
-    value: {
-      getItem: (key: string) => storage.get(key) ?? null,
-      setItem: (key: string, value: string) => storage.set(key, value),
-      removeItem: (key: string) => storage.delete(key),
-    },
+test("useShortsFeed preserves cycleReset across an intermediate drained retry", async (t) => {
+  const restoreStorage = stubLocalStorage();
+
+  let callIndex = 0;
+  t.mock.method(globalThis, "fetch", async () => {
+    callIndex += 1;
+    if (callIndex === 1) {
+      // First response resets the cycle but drains before delivering items.
+      return Response.json({
+        items: [],
+        total: 2,
+        feedToken: "tok-drained",
+        nextCursor: 2,
+        roundComplete: true,
+        cycleReset: true,
+      });
+    }
+    return Response.json({
+      items: [
+        { id: "rec-1", feedCursor: 1 },
+        { id: "rec-2", feedCursor: 2 },
+      ],
+      total: 2,
+      feedToken: "tok-recovered",
+      nextCursor: 2,
+      roundComplete: true,
+    });
   });
+
+  const resetEvents: ShortsFeedMode[] = [];
+  let renderer: ReturnType<typeof render> | undefined;
+  t.after(async () => {
+    await act(async () => renderer?.unmount());
+    restoreStorage();
+  });
+
+  saveShortsFeedState({ feedToken: "tok-rnd-stale", cursor: 3 }, "random");
+
+  function Probe() {
+    useShortsFeed(0, () => undefined, "recommend", {
+      onCycleReset: (resetMode) => resetEvents.push(resetMode),
+    });
+    return null;
+  }
+
+  await act(async () => {
+    renderer = render(createElement(Probe));
+  });
+
+  assert.equal(callIndex, 2);
+  assert.deepEqual(loadShortsFeedState("random"), { feedToken: "", cursor: 0 });
+  assert.deepEqual(resetEvents, ["recommend"]);
+});
+
+test("useShortsFeed awaits async prepareAfterVideoId before fetching and aborts cleanly on mode switch", async (t) => {
+  const restoreStorage = stubLocalStorage();
 
   const order: string[] = [];
   let releaseFirstFlush!: () => void;
@@ -397,11 +436,7 @@ test("useShortsFeed awaits async prepareAfterVideoId before fetching and aborts 
   let renderer: ReturnType<typeof render> | undefined;
   t.after(async () => {
     await act(async () => renderer?.unmount());
-    if (originalLocalStorage) {
-      Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
-    } else {
-      Reflect.deleteProperty(globalThis, "localStorage");
-    }
+    restoreStorage();
   });
 
   function Probe({ mode }: { mode: ShortsFeedMode }) {

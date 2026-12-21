@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   DEFAULT_DRAFT,
   applyVisualFields,
+  changedVisualFields,
   configDocument,
   parseConfig,
   type SettingsDraft,
@@ -200,4 +201,61 @@ test("visual config applies multiple missing YAML fields without overlapping edi
     ),
     "head: ok\nnightly:\n  disabled: true\n  start_time: 03:30\n  timezone: Asia/Shanghai\ngeneration:\n  concurrency: 3\n"
   );
+});
+
+test("changedVisualFields detects and round-trips every core visual field without disturbing neighbors", () => {
+  const source = [
+    "# top-level comment",
+    "scanner:",
+    '  video_extensions: [".mp4", ".mkv"] # keep scanner',
+    "generation:",
+    "  use_gpu: false # gpu comment",
+    "  concurrency: 1",
+    "preview:",
+    "  enabled: true # preview comment",
+    "search:",
+    "  match_directory: false",
+    "logging:",
+    "  max_total_size_mb: 30",
+    "nightly:",
+    "  # schedule comment",
+    "  disabled: false",
+    "  start_time: 01:00",
+    "  timezone: Asia/Shanghai",
+    "",
+  ].join("\n");
+
+  const saved = parseConfig(source).draft;
+  const unchanged = changedVisualFields(saved, { ...saved });
+  assert.equal(unchanged.size, 0);
+  assert.equal(applyVisualFields(source, saved, unchanged), source);
+
+  const cases: Array<[VisualField, SettingsDraft[VisualField]]> = [
+    ["useGPU", true],
+    ["previewEnabled", false],
+    ["searchMatchDirectory", true],
+    ["logMaxTotalSizeMB", 128],
+    ["nightlyDisabled", true],
+    ["nightlyStartTime", "03:45"],
+    ["nightlyTimezone", "UTC"],
+    ["generationConcurrency", 4],
+  ];
+
+  for (const [field, value] of cases) {
+    const draft = { ...saved, [field]: value };
+    const dirty = changedVisualFields(saved, draft);
+    assert.deepEqual([...dirty], [field], `expected only ${field} to be dirty`);
+
+    const updated = applyVisualFields(source, draft, dirty);
+    assert.deepEqual(parseConfig(updated).draft, draft, `round-trip failed for ${field}`);
+    assert.match(updated, /# top-level comment/);
+    assert.match(updated, /video_extensions: \[".mp4", ".mkv"\] # keep scanner/);
+    assert.match(updated, /# gpu comment/);
+    assert.match(updated, /# preview comment/);
+    assert.match(updated, /# schedule comment/);
+
+    const diff = buildConfigDiff(source, updated);
+    assert.equal(diff.additions, 1, `expected 1 added line for ${field}`);
+    assert.equal(diff.deletions, 1, `expected 1 deleted line for ${field}`);
+  }
 });

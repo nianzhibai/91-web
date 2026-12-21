@@ -178,6 +178,18 @@ test("live streams rely on server reconciliation and disable periodic HTTP reads
   assert.equal(calls.length, before);
 });
 
+test("only config can confirm deletion even when another resource has a higher revision", async (t) => {
+  const { view, streams } = harness();
+  t.after(view.retain());
+  await flush();
+  streams[0].snapshot(snapshot("stats", 100));
+  streams[0].snapshot({ ...snapshot("config", 2), data: undefined, status: 404, error: "Drive missing" });
+  assert.equal(view.getSnapshot().notFound, true);
+  assert.equal(view.getSnapshot().resources.config.data, undefined);
+  assert.equal(view.getSnapshot().resources.stats.data, undefined);
+  assert.equal(streams[0].closed, true);
+});
+
 test("existence confirmation cancels a config read that predates the resource 404", async (t) => {
   const oldConfig = deferred<api.DriveSnapshot>();
   let firstSignal!: AbortSignal;

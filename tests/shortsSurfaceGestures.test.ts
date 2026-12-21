@@ -11,18 +11,18 @@ function createHarness(options?: { viewportTop?: number }) {
   let nextTimer = 0;
   const timers = new Map<number, { at: number; run: () => void }>();
   function eventTarget() {
-    const listeners = new Map<string, Map<(event: any) => void, boolean>>();
+    const listeners = new Map<string, Set<(event: any) => void>>();
     return {
-      addEventListener(type: string, handler: (event: any) => void, options?: boolean | { capture?: boolean }) {
-        if (!listeners.has(type)) listeners.set(type, new Map());
-        listeners.get(type)!.set(handler, typeof options === "boolean" ? options : Boolean(options?.capture));
+      addEventListener(type: string, handler: (event: any) => void) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)!.add(handler);
       },
       removeEventListener(type: string, handler: (event: any) => void) {
         listeners.get(type)?.delete(handler);
       },
-      emit(type: string, event: object = {}, stopsBubbling = false) {
-        for (const [handler, capture] of listeners.get(type) ?? []) {
-          if (!stopsBubbling || capture) handler(event);
+      emit(type: string, event: object = {}) {
+        for (const handler of listeners.get(type) ?? []) {
+          handler(event);
         }
       },
       get listenerCount() {
@@ -97,8 +97,7 @@ function createHarness(options?: { viewportTop?: number }) {
       clientX: x, clientY: y, target: surfaceTarget, cancelable: true,
       preventDefault() {}, ...extra,
     };
-    // window 的监听器在捕获阶段运行，控件停止冒泡也不会漏掉抬手。
-    browser.emit(type, event, Boolean(extra.stopsBubbling));
+    browser.emit(type, event);
     if (type === "pointerdown") surface.emit(type, event);
   }
   function advance(ms: number) {
@@ -114,7 +113,7 @@ function createHarness(options?: { viewportTop?: number }) {
     now = end;
   }
   return {
-    state, video, surface, browser, buttonTarget, outsideTarget, pointer, advance, destroy,
+    state, video, browser, buttonTarget, outsideTarget, pointer, advance, destroy,
     tap(x = 100, y = 200, extra: Record<string, unknown> = {}) {
       pointer("pointerdown", x, y, extra);
       advance(40);
