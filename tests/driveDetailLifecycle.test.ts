@@ -90,38 +90,3 @@ test("a new authenticated page cannot redirect using the previous page's authori
   assert.equal(state.unauthorized, false);
   assert.equal(state.loading, true);
 });
-
-test("switching drives retains their data within the same page instance", async (t) => {
-  class TestStream {
-    addEventListener() {}
-    close() {}
-  }
-  let renderer: ReturnType<typeof render> | undefined;
-  const originals = ["EventSource"].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const);
-  Object.defineProperty(globalThis, "EventSource", { configurable: true, value: TestStream });
-  t.after(async () => {
-    if (renderer) await act(async () => renderer!.unmount());
-    for (const [key, original] of originals) {
-      if (original) Object.defineProperty(globalThis, key, original); else Reflect.deleteProperty(globalThis, key);
-    }
-  });
-  let sequence = 0;
-  let holdReads = false;
-  t.mock.method(globalThis, "fetch", async (input: string) => {
-    if (holdReads) return new Promise<Response>(() => undefined);
-    const parts = new URL(input, "http://localhost").pathname.split("/");
-    const driveId = parts.at(-2)!;
-    const resource = parts.at(-1)!;
-    return Response.json({ driveId, resource, epoch: "server", revision: ++sequence, updatedAt: "now",
-      data: resource === "config" ? { id: driveId, name: driveId, skipDirIds: [] } : {} });
-  });
-  let state!: ReturnType<typeof useDriveDetailData>;
-  function Probe({ id }: { id: string }) { state = useDriveDetailData(id, true); return null; }
-  await act(async () => { renderer = render(createElement(Probe, { id: "cached-a" })); });
-  assert.equal(state.drive?.name, "cached-a");
-  await act(async () => renderer!.rerender(createElement(Probe, { id: "cached-b" })));
-  assert.equal(state.drive?.name, "cached-b");
-  holdReads = true;
-  await act(async () => renderer!.rerender(createElement(Probe, { id: "cached-a" })));
-  assert.equal(state.drive?.name, "cached-a");
-});

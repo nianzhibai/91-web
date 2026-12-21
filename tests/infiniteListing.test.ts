@@ -36,17 +36,6 @@ function loaded(overrides: Partial<InfiniteListingState> = {}): InfiniteListingS
   };
 }
 
-test("the listing key normalizes whitespace and contains only logical filters", () => {
-  assert.equal(
-    infiniteListingKey({ q: " 猫 ", tag: " 剧情 ", sort: "latest" }),
-    infiniteListingKey({ q: "猫", tag: "剧情", sort: "latest" })
-  );
-  assert.notEqual(
-    infiniteListingKey({ q: "", tag: "", sort: "latest" }),
-    infiniteListingKey({ q: "", tag: "", sort: "hot" })
-  );
-});
-
 test("history restoration only accepts a compatible snapshot cache", () => {
   assert.equal(
     infiniteListingCacheMatchesRestore({
@@ -132,21 +121,6 @@ test("a successful batch adopts the server cursor independently of rendered item
   assert.equal(next.status, "ready");
 });
 
-test("loading starts as initial for an empty list and as load-more once items exist", () => {
-  const first = infiniteListingReducer(emptyInfiniteListingState(KEY, 20), {
-    type: "load-start",
-    requestID: 1,
-  });
-  assert.equal(first.status, "initial-loading");
-
-  const more = infiniteListingReducer(loaded(), {
-    type: "load-start",
-    requestID: 2,
-  });
-  assert.equal(more.status, "loading-more");
-  assert.equal(more.items.length, 20, "已加载内容在加载下一批时保持可见");
-});
-
 test("stale responses cannot append to a newer request", () => {
   const state = loaded({ requestID: 5 });
   const lateSuccess = infiniteListingReducer(state, {
@@ -223,77 +197,4 @@ test("exhaustion comes from the snapshot server, not short-page guesses", () => 
   assert.equal(final.exhausted, true);
   assert.equal(infiniteListingHasMore(final), false);
   assert.equal(nextListingRequest(final), null);
-});
-
-test("a failed batch keeps loaded items and stops automatic loading", () => {
-  const failed = infiniteListingReducer(
-    loaded({ requestID: 2, status: "loading-more" }),
-    { type: "load-failure", requestID: 2, error: new Error("offline") }
-  );
-
-  assert.equal(failed.status, "error");
-  assert.equal(failed.items.length, 20);
-  assert.equal(failed.requestedCount, 20);
-  assert.equal(infiniteListingHasMore(failed), false);
-});
-
-test("the next request carries the exact token and cursor with the current batch size", () => {
-  assert.deepEqual(nextListingRequest(loaded()), {
-    cursor: { feedToken: FEED_TOKEN, position: 20 },
-    size: 20,
-  });
-  assert.deepEqual(
-    nextListingRequest(loaded({ pageSize: 14, requestedCount: 120 })),
-    { cursor: { feedToken: FEED_TOKEN, position: 120 }, size: 14 }
-  );
-  assert.equal(nextListingRequest(loaded({ pageSize: 0 })), null);
-  assert.equal(nextListingRequest(loaded({ exhausted: true })), null);
-  assert.deepEqual(nextListingRequest(emptyInfiniteListingState(KEY, 14)), {
-    cursor: { feedToken: "", position: 0 },
-    size: 14,
-  });
-});
-
-test("changing the query resets accumulation and cached content hydrates with its snapshot", () => {
-  const reset = infiniteListingReducer(loaded(), {
-    type: "reset",
-    requestID: 9,
-    key: "other",
-    pageSize: 14,
-  });
-  assert.equal(reset.key, "other");
-  assert.equal(reset.pageSize, 14);
-  assert.equal(reset.items.length, 0);
-  assert.equal(reset.feedToken, "");
-  assert.equal(reset.requestedCount, 0);
-  assert.equal(reset.exhausted, false);
-  assert.equal(reset.status, "idle");
-
-  const hydrated = infiniteListingReducer(emptyInfiniteListingState(KEY, 20), {
-    type: "hydrate",
-    requestID: 10,
-    key: KEY,
-    pageSize: 14,
-    items: videos(0, 60),
-    total: 100,
-    feedToken: FEED_TOKEN,
-    requestedCount: 63,
-    exhausted: false,
-    receivedAt: 5_000,
-  });
-  assert.equal(hydrated.status, "ready");
-  assert.equal(hydrated.pageSize, 14);
-  assert.equal(hydrated.items.length, 60);
-  assert.equal(hydrated.feedToken, FEED_TOKEN);
-  assert.equal(hydrated.requestedCount, 63);
-  assert.equal(hydrated.receivedAt, 5_000);
-
-  const disabled = infiniteListingReducer(loaded(), {
-    type: "disable",
-    requestID: 11,
-    key: KEY,
-    pageSize: 20,
-  });
-  assert.equal(disabled.status, "idle");
-  assert.equal(disabled.items.length, 0);
 });

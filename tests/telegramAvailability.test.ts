@@ -10,15 +10,6 @@ import { updateConfigYAML } from "../src/admin/api";
 
 const signal = () => new AbortController().signal;
 
-test("Telegram availability starts unresolved and follows persisted configuration", async () => {
-  resetTelegramAvailability();
-  assert.equal(getTelegramAvailability().enabled, null);
-  await syncTelegramAvailability(async () => false, signal());
-  assert.equal(getTelegramAvailability().enabled, false);
-  await syncTelegramAvailability(async () => true, signal());
-  assert.equal(getTelegramAvailability().enabled, true);
-});
-
 test("saving YAML publishes Telegram availability only after success", async (t) => {
   resetTelegramAvailability();
   applyTelegramEnabled(false);

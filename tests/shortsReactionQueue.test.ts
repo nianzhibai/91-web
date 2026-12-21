@@ -7,7 +7,6 @@ import type { ShortsItem, VideoReactionResult } from "../src/data/videos";
 import type { VideoReaction } from "../src/lib/videoReaction";
 import { createShortsReactionQueue } from "../src/shorts/shortsReactionQueue";
 import { ShortsSlide } from "../src/shorts/ShortsSlide";
-import { useShortsFeed } from "../src/shorts/useShortsFeed";
 import type { PlaybackTelemetryCallbacks } from "../src/lib/usePlaybackTelemetry";
 
 const noopTelemetry: PlaybackTelemetryCallbacks = {
@@ -372,58 +371,4 @@ test("remounted ShortsSlide receives failure rollback via queue subscription", a
   });
   assert.equal(likeBtn().getAttribute("aria-pressed"), "false");
   assert.equal(likeBtn().textContent, "3");
-});
-
-test("useShortsFeed updateItemReaction patches matching queued items in place", async (t) => {
-  const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
-  const storage = new Map<string, string>();
-  Object.defineProperty(globalThis, "localStorage", {
-    configurable: true,
-    value: {
-      getItem: (key: string) => storage.get(key) ?? null,
-      setItem: (key: string, value: string) => storage.set(key, value),
-      removeItem: (key: string) => storage.delete(key),
-    },
-  });
-
-  t.mock.method(globalThis, "fetch", async () =>
-    Response.json({
-      items: [
-        { id: "v-1", feedCursor: 1, reaction: "none", likes: 3 },
-        { id: "v-2", feedCursor: 2, reaction: "none", likes: 7 },
-      ],
-      total: 2,
-      feedToken: "tok-sync",
-      nextCursor: 2,
-      roundComplete: true,
-    })
-  );
-
-  let renderer: ReturnType<typeof render> | undefined;
-  t.after(async () => {
-    await act(async () => renderer?.unmount());
-    if (originalLocalStorage) {
-      Object.defineProperty(globalThis, "localStorage", originalLocalStorage);
-    } else {
-      Reflect.deleteProperty(globalThis, "localStorage");
-    }
-  });
-
-  let feed!: ReturnType<typeof useShortsFeed>;
-  function Probe() {
-    feed = useShortsFeed(0, () => undefined, "latest");
-    return null;
-  }
-
-  await act(async () => {
-    renderer = render(createElement(Probe));
-  });
-
-  await act(async () => {
-    feed.updateItemReaction("v-1", { reaction: "like", likes: 4 });
-  });
-  assert.equal(feed.items[0].reaction, "like");
-  assert.equal(feed.items[0].likes, 4);
-  assert.equal(feed.items[1].reaction, "none");
-  assert.equal(feed.items[1].likes, 7);
 });

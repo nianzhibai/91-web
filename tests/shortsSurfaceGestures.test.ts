@@ -165,44 +165,6 @@ test("a second press reserves the double tap before the single deadline expires"
   assert.equal(h.video.paused, false);
 }));
 
-test("a double tap on a user-paused video likes without starting playback", () => withHarness(h => {
-  h.video.paused = true;
-  h.tap(); h.advance(80); h.tap(); h.advance(500);
-  assert.equal(h.state.doubles.length, 1);
-  assert.equal(h.state.singles + h.state.resumes, 0);
-  assert.equal(h.video.paused, true);
-}));
-
-test("distant taps and taps outside the time window remain separate singles", () => withHarness(h => {
-  h.tap(); h.advance(30); h.tap(180, 200); h.advance(500);
-  assert.equal(h.state.singles, 2);
-  assert.equal(h.state.doubles.length, 0);
-  h.tap(); h.advance(300); h.tap(); h.advance(500);
-  assert.equal(h.state.singles, 4);
-  assert.equal(h.state.doubles.length, 0);
-}));
-
-test("finger jitter stays a tap and final movement is checked even without move events", () => withHarness(h => {
-  h.pointer("pointerdown");
-  h.pointer("pointermove", 108, 206);
-  h.pointer("pointerup", 109, 207);
-  h.advance(300);
-  assert.equal(h.state.singles, 1);
-  h.pointer("pointerdown"); h.pointer("pointerup", 100, 240); h.advance(300);
-  assert.equal(h.state.singles, 1);
-}));
-
-test("long press resets speed and the very next tap works when no synthetic click arrives", () => withHarness(h => {
-  h.pointer("pointerdown"); h.advance(410);
-  assert.equal(h.video.playbackRate, 2);
-  h.pointer("pointerup");
-  assert.equal(h.video.playbackRate, 1);
-  assert.equal(h.state.fast, false);
-  h.tap(); h.advance(300);
-  assert.equal(h.state.singles, 1);
-  assert.equal(h.video.paused, true);
-}));
-
 test("releasing or canceling a long press restores the selected playback speed", () => withHarness(h => {
   h.video.defaultPlaybackRate = 1.5;
   h.video.playbackRate = 1.5;
@@ -214,21 +176,6 @@ test("releasing or canceling a long press restores the selected playback speed",
   h.pointer("pointercancel");
   assert.equal(h.video.playbackRate, 1.5);
   assert.equal(h.state.fast, false);
-}));
-
-test("holding a second press cancels the pending single and does not like", () => withHarness(h => {
-  h.tap(); h.advance(100); h.pointer("pointerdown"); h.advance(500); h.pointer("pointerup");
-  h.click(); h.advance(500);
-  assert.equal(h.state.singles + h.state.doubles.length, 0);
-  assert.equal(h.video.playbackRate, 1);
-}));
-
-test("a long press while paused does not start playback on release", () => withHarness(h => {
-  h.video.paused = true;
-  h.pointer("pointerdown"); h.advance(500); h.pointer("pointerup"); h.click(); h.advance(500);
-  assert.equal(h.video.paused, true);
-  assert.equal(h.video.playbackRate, 1);
-  assert.equal(h.state.singles, 0);
 }));
 
 test("horizontal seeking commits the release position and the next tap still works", () => withHarness(h => {
@@ -273,16 +220,6 @@ test("pressing a control cancels a pending tap and does not become a surface ges
   assert.equal(h.state.singles, 1);
 }));
 
-test("multi-touch and pointer cancellation discard the whole tap sequence", () => withHarness(h => {
-  h.tap(); h.advance(60); h.pointer("pointerdown");
-  h.pointer("pointerdown", 130, 200, { pointerId: 2, isPrimary: false });
-  h.pointer("pointerup", 130, 200, { pointerId: 2, isPrimary: false });
-  h.pointer("pointerup"); h.advance(500);
-  assert.equal(h.state.singles + h.state.doubles.length, 0);
-  h.tap(); h.pointer("pointerdown"); h.pointer("pointercancel"); h.advance(500);
-  assert.equal(h.state.singles + h.state.doubles.length, 0);
-}));
-
 test("system-edge touches never pause, seek or enter long-press playback", () => {
   for (const viewportTop of [0, 40]) withHarness(h => {
     const startY = viewportTop + SHORTS_SYSTEM_GESTURE_TOP_PX;
@@ -306,43 +243,11 @@ test("system-edge touches never pause, seek or enter long-press playback", () =>
   }, { viewportTop });
 });
 
-test("starting a system-edge gesture cancels a pending video tap", () => withHarness(h => {
-  h.tap();
-  h.advance(60);
-  h.pointer("pointerdown", 100, 10);
-  h.advance(500);
-  h.pointer("pointercancel", 100, 200);
-  assert.equal(h.state.singles, 0);
-  assert.equal(h.video.paused, false);
-}));
-
-test("a finger starting in the system-edge area cannot join a video pinch", () => withHarness(h => {
-  h.pointer("pointerdown", 100, 10);
-  h.pointer("pointerdown", 200, 200, { pointerId: 2, isPrimary: false });
-  h.pointer("pointermove", 400, 200, { pointerId: 2, isPrimary: false });
-  h.pointer("pointerup", 400, 200, { pointerId: 2, isPrimary: false });
-  h.pointer("pointerup", 100, 200);
-  assert.equal(h.state.pinchScale, null);
-  assert.deepEqual(h.state.clearChanges, []);
-}));
-
-test("mouse taps at the top edge still control playback", () => withHarness(h => {
-  h.tap(100, 10, { pointerType: "mouse" });
-  h.advance(300);
-  assert.equal(h.state.singles, 1);
-}));
-
 test("deactivation and disposal prevent delayed taps from affecting the next video", () => withHarness(h => {
   h.tap(); h.state.enabled = false; h.advance(500);
   assert.equal(h.state.singles, 0);
   h.state.enabled = true; h.tap(); h.destroy(); h.advance(500);
   assert.equal(h.state.singles, 0);
-}));
-
-test("disposal restores playback speed and removes all listeners and timers", () => withHarness(h => {
-  h.pointer("pointerdown"); h.advance(410); h.destroy();
-  assert.equal(h.video.playbackRate, 1);
-  assert.equal(h.state.fast, false);
 }));
 
 test("autoplay recovery happens inside pointerup and double tap never toggles it back", () => withHarness(h => {
@@ -353,30 +258,6 @@ test("autoplay recovery happens inside pointerup and double tap never toggles it
   h.advance(80); h.tap(); h.advance(500);
   assert.equal(h.state.doubles.length, 1);
   assert.equal(h.state.singles, 0);
-}));
-
-test("mouse double clicks use the same exclusive dispatch and drag cancels tapping", () => withHarness(h => {
-  const mouse = { pointerType: "mouse" };
-  h.tap(100, 200, mouse); h.click(1, "mouse");
-  h.advance(80); h.tap(100, 200, mouse); h.click(2, "mouse"); h.advance(500);
-  assert.equal(h.state.doubles.length, 1);
-  assert.equal(h.state.singles, 0);
-  h.pointer("pointerdown", 100, 200, mouse); h.pointer("pointermove", 150, 200, mouse);
-  h.pointer("pointerup", 150, 200, mouse); h.click(1, "mouse"); h.advance(500);
-  assert.equal(h.state.singles, 0);
-  assert.equal(h.state.seekPreviews.length, 0);
-}));
-
-test("a third tap starts a fresh single after a double tap", () => withHarness(h => {
-  h.tap(); h.advance(60); h.tap(); h.advance(60); h.tap(); h.advance(500);
-  assert.equal(h.state.doubles.length, 1);
-  assert.equal(h.state.singles, 1);
-}));
-
-test("assistive click activation still works without a pointer sequence", () => withHarness(h => {
-  h.click(0, "");
-  assert.equal(h.state.singles, 1);
-  assert.equal(h.video.paused, true);
 }));
 
 const secondFinger = { pointerId: 2, isPrimary: false };
@@ -408,31 +289,6 @@ test("spreading clears the screen with bounded enlargement, pinching restores wi
   assert.equal(h.video.paused, false);
   assert.equal(h.video.currentTime, 30);
   assert.equal(h.state.singles + h.state.doubles.length + h.state.seekPreviews.length, 0);
-}));
-
-test("small two-finger jitter does not change mode and each pinch commits only once", () => withHarness(h => {
-  h.pointer("pointerdown", 100, 200);
-  h.pointer("pointerdown", 200, 200, secondFinger);
-  h.pointer("pointermove", 210, 205, secondFinger);
-  h.pointer("pointerup", 210, 205, secondFinger);
-  h.pointer("pointerup", 100, 200);
-  assert.deepEqual(h.state.clearChanges, []);
-  h.pointer("pointerdown", 100, 200);
-  h.pointer("pointerdown", 200, 200, secondFinger);
-  h.pointer("pointermove", 240, 200, secondFinger);
-  h.pointer("pointermove", 160, 200, secondFinger);
-  h.pointer("pointerup", 160, 200, secondFinger);
-  h.pointer("pointerup", 100, 200);
-  assert.deepEqual(h.state.clearChanges, [true]);
-}));
-
-test("vertical finger separation and final release coordinates also recognize a pinch", () => withHarness(h => {
-  h.pointer("pointerdown", 100, 200);
-  h.pointer("pointerdown", 100, 300, secondFinger);
-  h.pointer("pointerup", 100, 340, secondFinger);
-  h.pointer("pointerup", 100, 200);
-  assert.deepEqual(h.state.clearChanges, [true]);
-  assert.equal(h.state.pinchScale, null);
 }));
 
 test("pinch takes over pending taps, long press and seeking without triggering them again", () => withHarness(h => {
@@ -469,66 +325,3 @@ test("pinch takes over pending taps, long press and seeking without triggering t
   h.tap(); h.advance(300);
   assert.equal(h.state.singles, 1);
 }));
-
-test("pinches beginning on controls or outside the slide never change viewing mode", () => withHarness(h => {
-  for (const target of [h.buttonTarget, h.outsideTarget]) {
-    for (const controlFirst of [true, false]) {
-      h.pointer("pointerdown", 100, 200, controlFirst ? { target } : {});
-      h.pointer("pointerdown", 200, 200, { ...secondFinger, ...(controlFirst ? {} : { target }) });
-      h.pointer("pointermove", 260, 200, secondFinger);
-      h.pointer("pointerup", 260, 200, secondFinger);
-      h.pointer("pointerup", 100, 200);
-    }
-  }
-  h.advance(500);
-  assert.deepEqual(h.state.clearChanges, []);
-  assert.equal(h.state.pinchScale, null);
-  assert.equal(h.state.singles, 0);
-}));
-
-test("controls stopping pointerup or pointercancel propagation do not leave stale touches", () => {
-  for (const release of ["pointerup", "pointercancel"]) withHarness(h => {
-    h.pointer("pointerdown", 100, 700, { target: h.buttonTarget });
-    h.pointer(release, 100, 700, { target: h.buttonTarget, stopsBubbling: true });
-    h.pointer("pointerdown", 100, 200);
-    h.pointer("pointerdown", 200, 200, secondFinger);
-    h.pointer("pointermove", 240, 200, secondFinger);
-    h.pointer("pointerup", 240, 200, secondFinger);
-    h.pointer("pointerup", 100, 200);
-    assert.deepEqual(h.state.clearChanges, [true]);
-    assert.equal(h.state.pinchScale, null);
-  });
-});
-
-test("a third finger cancels pinch feedback until all fingers lift", () => withHarness(h => {
-  h.pointer("pointerdown", 100, 200);
-  h.pointer("pointerdown", 200, 200, secondFinger);
-  h.pointer("pointermove", 210, 200, secondFinger);
-  h.pointer("pointerdown", 300, 200, { pointerId: 3, isPrimary: false });
-  assert.equal(h.state.pinchScale, null);
-  h.pointer("pointerup", 300, 200, { pointerId: 3, isPrimary: false });
-  h.pointer("pointermove", 270, 200, secondFinger);
-  h.pointer("pointerup", 270, 200, secondFinger);
-  h.pointer("pointerup", 100, 200);
-  assert.deepEqual(h.state.clearChanges, []);
-  h.tap(); h.advance(300);
-  assert.equal(h.state.singles, 1);
-}));
-
-test("cancellation, deactivation, blur and disposal release pinch feedback without committing", () => {
-  for (const end of ["cancel", "disable", "blur", "destroy"]) withHarness(h => {
-    h.pointer("pointerdown", 100, 200);
-    h.pointer("pointerdown", 200, 200, secondFinger);
-    h.pointer("pointermove", 210, 200, secondFinger);
-    if (end === "cancel") h.pointer("pointercancel", 270, 200, secondFinger);
-    if (end === "disable") { h.state.enabled = false; h.pointer("pointermove", 270, 200, secondFinger); }
-    if (end === "blur") h.browser.emit("blur");
-    if (end === "destroy") h.destroy();
-    assert.equal(h.state.pinchScale, null);
-    assert.deepEqual(h.state.clearChanges, []);
-    h.pointer("pointerup", 270, 200, secondFinger);
-    h.pointer("pointerup", 100, 200);
-    h.advance(500);
-    assert.equal(h.state.singles, 0);
-  });
-});

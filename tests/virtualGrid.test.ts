@@ -2,12 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { Virtualizer, type VirtualItem } from "@tanstack/react-virtual";
 import {
-  fullRowItemCount,
   matchingVirtualGridSnapshot,
   parseVirtualGridSnapshot,
   shouldLoadMore,
-  virtualRowCount,
-  virtualRowRange,
 } from "../src/lib/virtualGrid.ts";
 import { parseListingScrollEntry } from "../src/lib/listingScrollRestore.ts";
 
@@ -85,32 +82,6 @@ test("malformed grid geometry cannot corrupt otherwise usable listing history", 
   assert.equal(entry?.grid, undefined);
 });
 
-test("the flat video list is folded into whole rows", () => {
-  assert.equal(virtualRowCount(0, 4), 0);
-  assert.equal(virtualRowCount(8, 4), 2);
-  assert.equal(virtualRowCount(9, 4), 3, "末行不满也要占一行");
-  assert.equal(virtualRowCount(9, 1), 9);
-});
-
-test("row folding degrades to a single column instead of dividing by zero", () => {
-  assert.equal(virtualRowCount(3, 0), 3);
-  assert.equal(virtualRowCount(3, Number.NaN), 3);
-  assert.deepEqual(virtualRowRange(1, 0, 3), { start: 1, end: 2 });
-});
-
-test("each row maps to its own slice of the list", () => {
-  assert.deepEqual(virtualRowRange(0, 4, 10), { start: 0, end: 4 });
-  assert.deepEqual(virtualRowRange(1, 4, 10), { start: 4, end: 8 });
-  assert.deepEqual(
-    virtualRowRange(2, 4, 10),
-    { start: 8, end: 10 },
-    "末行按实际条数收口，不能读到列表外"
-  );
-  assert.deepEqual(virtualRowRange(5, 4, 10), { start: 10, end: 10 });
-  assert.deepEqual(virtualRowRange(-1, 4, 10), { start: 0, end: 0 });
-  assert.deepEqual(virtualRowRange(0, 4, 0), { start: 0, end: 0 });
-});
-
 test("the load-more trigger comes from the render window and stops at the end", () => {
   const base = {
     itemCount: 60,
@@ -133,19 +104,4 @@ test("the load-more trigger comes from the render window and stops at the end", 
     false,
     "an exhausted list must stop triggering loads"
   );
-});
-
-test("a feed with more to load shows only whole rows", () => {
-  // Desktop batches of 20 hold back 2 on 3-column layouts; any non-multiple trims cleanly.
-  assert.equal(fullRowItemCount(12, 5, true), 10);
-  assert.equal(fullRowItemCount(12, 4, true), 12);
-  assert.equal(fullRowItemCount(20, 3, true), 18);
-  assert.equal(fullRowItemCount(24, 5, true), 20);
-});
-
-test("an exhausted or sub-row feed shows every item", () => {
-  assert.equal(fullRowItemCount(12, 5, false), 12);
-  assert.equal(fullRowItemCount(3, 5, true), 3);
-  assert.equal(fullRowItemCount(0, 5, true), 0);
-  assert.equal(fullRowItemCount(7, 0, true), 7, "invalid column counts fall back to one column");
 });

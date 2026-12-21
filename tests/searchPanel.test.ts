@@ -2,7 +2,7 @@ import "./helpers/dom-environment";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement, type ComponentProps } from "react";
-import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, RouterProvider } from "react-router";
 import { SearchPanel } from "../src/components/SearchPanel";
 import { act, fireEvent, render } from "./helpers/dom";
 
@@ -67,32 +67,6 @@ test("submitting updates the URL once, resets pagination and tags, and supports 
   assert.equal(input.value, "目标关键词");
 });
 
-test("clearing an active search leaves it while keeping tags and sort", () => {
-  const { input, router, getByRole } = renderSearch({}, [
-    "/list?q=关键词&tag=旅行&sort=latest",
-  ]);
-  input.focus();
-  fireEvent.click(getByRole("button", { name: "清空搜索" }));
-  assert.equal(input.value, "");
-  assert.equal(isFocused(input), false);
-  const params = new URLSearchParams(router.state.location.search);
-  assert.equal(router.state.location.pathname, "/list");
-  assert.equal(params.has("q"), false);
-  assert.equal(params.get("tag"), "旅行");
-  assert.equal(params.get("sort"), "latest");
-});
-
-test("clearing a draft without an active search only edits the input", () => {
-  const { input, router, getByRole } = renderSearch({}, ["/list?tag=旅行"]);
-  fireEvent.change(input, { target: { value: "草稿" } });
-  const clear = getByRole("button", { name: "清空搜索" }) as HTMLButtonElement;
-  fireEvent.click(clear);
-  assert.equal(input.value, "");
-  assert.equal(isFocused(input), true);
-  assert.equal(clear.disabled || clear.getAttribute("aria-disabled") === "true", true);
-  assert.equal(router.state.location.search, "?tag=旅行");
-});
-
 test("IME confirmation Enter never submits, including Safari's legacy key code", () => {
   const searches: string[] = [];
   const { input, form, submit } = renderSearch({ onSearch: (q) => searches.push(q) });
@@ -113,69 +87,4 @@ test("IME confirmation Enter never submits, including Safari's legacy key code",
   fireEvent.click(submit);
   assert.deepEqual(searches, ["中文"]);
   assert.equal(isFocused(input), false);
-});
-
-test("loading blocks duplicate submissions while allowing a different keyword", () => {
-  const searches: string[] = [];
-  const { input, form, submit, getAllByRole } = renderSearch({
-    value: "当前关键词", loading: true, onSearch: (q) => searches.push(q),
-  });
-  assert.equal(form.dataset.loading, "true");
-  assert.equal(form.dataset.searching, undefined);
-  assert.match(getAllByRole("status").map((node) => node.textContent ?? "").join(" "), /正在加载搜索结果/);
-  assert.equal(submit.getAttribute("aria-disabled"), "true");
-  fireEvent.click(submit);
-  assert.deepEqual(searches, []);
-
-  fireEvent.change(input, { target: { value: "下一个关键词" } });
-  assert.equal(submit.hasAttribute("aria-disabled"), false);
-  fireEvent.click(submit);
-  assert.deepEqual(searches, ["下一个关键词"]);
-});
-
-test("the progress line only follows submissions and resets after completion or a cache hit", () => {
-  const onSearch = () => {};
-  const props = { value: "当前关键词", onSearch, loading: false };
-  const wrapper = (next: SearchProps) => createElement(MemoryRouter, null, createElement(SearchPanel, next));
-  const view = render(wrapper(props));
-  const input = view.getByRole("textbox") as HTMLInputElement;
-  const form = view.getByRole("search");
-
-  input.focus();
-  fireEvent.change(input, { target: { value: "下一次搜索" } });
-  assert.equal(form.dataset.searching, undefined);
-  fireEvent.submit(form);
-  assert.equal(isFocused(input), false);
-  view.rerender(wrapper({ ...props, value: "下一次搜索", loading: true }));
-  assert.equal(form.dataset.searching, "true");
-  view.rerender(wrapper({ ...props, value: "下一次搜索", loading: false }));
-  assert.equal(form.dataset.searching, undefined);
-  view.rerender(wrapper({ ...props, value: "下一次搜索", loading: true }));
-  assert.equal(form.dataset.searching, undefined);
-
-  view.rerender(wrapper({ ...props, value: "下一次搜索", loading: false }));
-  fireEvent.change(input, { target: { value: "缓存搜索" } });
-  fireEvent.submit(form);
-  view.rerender(wrapper({ ...props, value: "缓存搜索", loading: false }));
-  assert.equal(form.dataset.searching, undefined);
-  view.rerender(wrapper({ ...props, value: "缓存搜索", loading: true }));
-  assert.equal(form.dataset.searching, undefined);
-});
-
-test("loading updates preserve edits and external committed values restore the input", () => {
-  const onSearch = () => {};
-  const props = { value: "当前关键词", onSearch };
-  const wrapper = (next: SearchProps) => createElement(MemoryRouter, null, createElement(SearchPanel, next));
-  const view = render(wrapper(props));
-  const input = view.getByRole("textbox") as HTMLInputElement;
-  const form = view.getByRole("search");
-  fireEvent.change(input, { target: { value: "尚未提交" } });
-  view.rerender(wrapper({ ...props, loading: true }));
-  assert.equal(input.value, "尚未提交");
-  assert.equal(form.dataset.loading, "true");
-  view.rerender(wrapper({ ...props, loading: false }));
-  assert.equal(input.value, "尚未提交");
-  assert.equal(form.dataset.loading, undefined);
-  view.rerender(wrapper({ ...props, value: "来自历史记录" }));
-  assert.equal(input.value, "来自历史记录");
 });

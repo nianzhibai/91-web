@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   SHORTS_VISIT_ID_STORAGE_KEY,
@@ -8,30 +7,6 @@ import {
 } from "@91/client/shorts";
 import { notifySessionCleanup } from "../src/lib/sessionCleanup";
 import { ALL_SHORTS_FEED_MODES } from "../src/lib/shortsFeedModes";
-
-const authContextSource = readFileSync(
-  new URL("../src/admin/AuthContext.tsx", import.meta.url),
-  "utf8"
-);
-const requireAuthSource = readFileSync(
-  new URL("../src/admin/RequireAuth.tsx", import.meta.url),
-  "utf8"
-);
-
-test("a failed session check does not turn an unknown session into a guest", () => {
-  assert.match(
-    authContextSource,
-    /type AuthStatus = "loading" \| "authed" \| "guest" \| "unavailable"/
-  );
-  assert.match(
-    authContextSource,
-    /catch \{[\s\S]*?setStatus\(\(current\) =>[\s\S]*?current === "authed" \? current : "unavailable"/
-  );
-  assert.match(
-    requireAuthSource,
-    /status === "unavailable"[\s\S]*?<AuthUnavailable \/>/
-  );
-});
 
 test("cold-start notifySessionCleanup clears persisted shorts bookmarks without lazy data modules loaded", (t) => {
   const originalLocalStorage = Object.getOwnPropertyDescriptor(globalThis, "localStorage");

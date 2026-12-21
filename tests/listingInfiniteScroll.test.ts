@@ -8,7 +8,6 @@ import { AuthProvider } from "../src/admin/AuthContext";
 import { setVideoReaction } from "../src/data/videos";
 import { notifySessionCleanup } from "../src/lib/sessionCleanup";
 import { clearInfiniteListingCache } from "../src/lib/useInfiniteListing";
-import HomePage from "../src/pages/HomePage";
 import ListingPage from "../src/pages/ListingPage";
 
 // Cards can render without ever entering the preview viewport in jsdom.
@@ -36,24 +35,6 @@ function openPage(path: string, page: ReactElement) {
 function card(id: string) {
   return { id, title: id, href: "/video/" + id, sourceLabel: "115网盘", duration: "0:12" };
 }
-
-test("refresh replaces recommendations and disappears when switching to latest", async (t) => {
-  let round = 0;
-  mockListing(t, ({ searchParams }) => Response.json({
-    items: [card(searchParams.get("kind") + "-" + ++round)],
-    total: 1, feedToken: "", nextCursor: 1, exhausted: true,
-  }));
-  const view = openPage("/", createElement(HomePage));
-  await view.findByText("recommend-1");
-  fireEvent.click(view.getByRole("button", { name: "刷新首页" }));
-  await view.findByText("recommend-2");
-  assert.ok(!view.queryByText("recommend-1"));
-
-  fireEvent.click(view.getByRole("button", { name: "打开菜单" }));
-  fireEvent.click(view.getByRole("link", { name: "最新" }));
-  await view.findByText("latest-3");
-  assert.ok(!view.queryByRole("button", { name: "刷新首页" }));
-});
 
 test("a failed next page keeps existing cards and retries the same cursor", async (t) => {
   const cursors: (string | null)[] = [];

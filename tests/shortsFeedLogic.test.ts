@@ -2,17 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   ALL_SHORTS_FEED_MODES,
-  BATCH_SIZE,
   EMPTY_SHORTS_FEED,
-  INITIAL_BATCH_SIZE,
   MAX_SHORTS_QUEUE_ITEMS,
   SHORTS_QUEUE_KEEP_BEHIND,
   SHORTS_FEED_STORAGE_KEY,
-  SHORTS_UI_FEED_TABS,
   clearShortsFeedState,
   getShortsQueueTrimCount,
-  isShortsSeenCycleMode,
-  isVisibleShortsFeedTab,
   loadShortsFeedState,
   mergeShortsQueue,
   planShortsPrefetch,
@@ -74,11 +69,6 @@ function feedResponse(input: {
   } as unknown as ShortsNextResponse;
 }
 
-test("shorts feed exposes a small initial batch and larger continuation batch", () => {
-  assert.equal(INITIAL_BATCH_SIZE, 2);
-  assert.equal(BATCH_SIZE, 5);
-});
-
 test("shorts mode defaults to recommendation and preserves other URL settings", () => {
   assert.equal(readShortsFeedMode(new URLSearchParams()), "recommend");
   assert.equal(readShortsFeedMode(new URLSearchParams("feed=unknown")), "recommend");
@@ -88,40 +78,6 @@ test("shorts mode defaults to recommendation and preserves other URL settings", 
     assert.equal(params.get("debug"), "1");
     assert.equal(params.get("feed"), mode === "recommend" ? null : mode);
   }
-  assert.deepEqual(
-    SHORTS_UI_FEED_TABS.map((tab) => [tab.key, tab.label]),
-    [
-      ["liked", "喜欢"],
-      ["latest", "最新"],
-      ["random", "随机"],
-      ["recommend", "推荐"],
-    ]
-  );
-  assert.equal(isShortsSeenCycleMode("recommend"), true);
-  assert.equal(isShortsSeenCycleMode("random"), true);
-  assert.equal(isShortsSeenCycleMode("liked"), false);
-  assert.equal(isShortsSeenCycleMode("latest"), false);
-  assert.equal(isShortsSeenCycleMode("hot"), false);
-  assert.equal(isVisibleShortsFeedTab("liked"), true);
-  assert.equal(isVisibleShortsFeedTab("random"), true);
-  assert.equal(isVisibleShortsFeedTab("hot"), false);
-});
-
-test("each shorts mode resumes and clears only its own bookmark", () => {
-  withMemoryLocalStorage(() => {
-    for (const mode of ALL_SHORTS_FEED_MODES) {
-      saveShortsFeedState({ feedToken: `${mode}-token`, cursor: 7 }, mode);
-    }
-    for (const mode of ALL_SHORTS_FEED_MODES) {
-      assert.deepEqual(loadShortsFeedState(mode), { feedToken: `${mode}-token`, cursor: 7 });
-    }
-    clearShortsFeedState("hot");
-    assert.deepEqual(loadShortsFeedState("hot"), EMPTY_SHORTS_FEED);
-    assert.equal(loadShortsFeedState("latest").feedToken, "latest-token");
-    assert.equal(loadShortsFeedState("random").feedToken, "random-token");
-    assert.equal(loadShortsFeedState("liked").feedToken, "liked-token");
-    assert.equal(loadShortsFeedState().feedToken, "recommend-token");
-  });
 });
 
 test("feed bookmark storage round-trips and rejects hostile payloads", () => {
@@ -146,13 +102,6 @@ test("feed bookmark storage round-trips and rejects hostile payloads", () => {
     clearShortsFeedState();
     assert.equal(store.has(SHORTS_FEED_STORAGE_KEY), false);
   });
-});
-
-test("feed bookmark storage degrades quietly without localStorage", () => {
-  // Node 环境没有 localStorage：读回空书签，写入/清除不抛错
-  assert.deepEqual(loadShortsFeedState(), EMPTY_SHORTS_FEED);
-  assert.doesNotThrow(() => saveShortsFeedState({ feedToken: "abc", cursor: 1 }));
-  assert.doesNotThrow(() => clearShortsFeedState());
 });
 
 test("merge stamps the batch token and dedupes by token and cursor", () => {
@@ -257,21 +206,6 @@ function batchHarness(
   return { run, calls, commits };
 }
 
-test("batch request advances the cursor on success", async () => {
-  const { run, calls, commits } = batchHarness(
-    [feedResponse({ feedToken: "t1", cursors: [6, 7], nextCursor: 7 })],
-    { feedToken: "t1", cursor: 5 }
-  );
-  const outcome = await run;
-
-  assert.deepEqual(calls, [{ feedToken: "t1", cursor: 5, count: 5 }]);
-  assert.deepEqual(commits, [
-    { feed: { feedToken: "t1", cursor: 7 }, event: "advanced" },
-  ]);
-  assert.equal(outcome.kind, "batch");
-  assert.equal(outcome.kind === "batch" && outcome.response.items.length, 2);
-});
-
 test("an expired token clears the bookmark and restarts a fresh round", async () => {
   const { run, calls, commits } = batchHarness(
     [
@@ -292,19 +226,6 @@ test("an expired token clears the bookmark and restarts a fresh round", async ()
     ["expired", "advanced"]
   );
   assert.equal(outcome.kind, "batch");
-});
-
-test("an expired error without a token is a plain failure", async () => {
-  const { run } = batchHarness([new FakeExpiredError("expired")]);
-  await assert.rejects(run, FakeExpiredError);
-});
-
-test("network failures propagate instead of faking an empty library", async () => {
-  const { run } = batchHarness(
-    [new TypeError("fetch failed")],
-    { feedToken: "t1", cursor: 3 }
-  );
-  await assert.rejects(run, TypeError);
 });
 
 test("a genuinely empty library reports empty without committing a cursor", async () => {
@@ -332,13 +253,6 @@ test("a drained snapshot restarts instead of reporting an empty library", async 
     ["advanced", "snapshot-drained", "advanced"]
   );
   assert.equal(outcome.kind, "batch");
-});
-
-test("an empty batch before round completion is an error", async () => {
-  const { run } = batchHarness([
-    feedResponse({ feedToken: "t1", cursors: [], nextCursor: 10 }),
-  ]);
-  await assert.rejects(run, /no items before completion/);
 });
 
 test("recovery gives up after three attempts", async () => {

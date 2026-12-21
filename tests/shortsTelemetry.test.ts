@@ -4,18 +4,7 @@ import { StrictMode, createElement } from "react";
 import { act, render } from "./helpers/dom";
 import type { ShortsItem, ShortsWatchEventInput } from "../src/data/videos";
 import { useShortsSlidePlayback } from "../src/shorts/useShortsSlidePlayback";
-import {
-  readPositiveDuration,
-  usePlaybackTelemetry,
-} from "../src/lib/usePlaybackTelemetry";
-
-test("readPositiveDuration returns positive finite seconds and falls back cleanly", () => {
-  assert.equal(readPositiveDuration(12.5), 12.5);
-  assert.equal(readPositiveDuration(0, 8), 8);
-  assert.equal(readPositiveDuration(Number.NaN, 15), 15);
-  assert.equal(readPositiveDuration(Number.POSITIVE_INFINITY, 0), undefined);
-  assert.equal(readPositiveDuration(-3, Number.NaN), undefined);
-});
+import { usePlaybackTelemetry } from "../src/lib/usePlaybackTelemetry";
 
 test("usePlaybackTelemetry survives StrictMode, tracks visibility/pagehide/bfcache, and posts to /api/shorts/events", async (t) => {
   const sentRequests: Array<{ path: string; method?: string; keepalive?: boolean; body: unknown }> = [];

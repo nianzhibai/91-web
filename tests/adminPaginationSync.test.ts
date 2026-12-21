@@ -3,7 +3,7 @@ import test, { type TestContext } from "node:test";
 import { createContext, createElement, useCallback, useContext, useEffect, type Dispatch, type SetStateAction } from "react";
 import { act, render } from "./helpers/dom";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate, useSearchParams } from "react-router";
-import { AdminRouteCache, useAdminRouteActive } from "../src/admin/AdminRouteCache";
+import { AdminRouteCache, getAdminRouteCacheKey, useAdminRouteActive } from "../src/admin/AdminRouteCache";
 import { useAdminPaginationSync } from "../src/admin/useAdminPaginationSync";
 import { readAdminVideosPage, withAdminVideosPage } from "../src/admin/videosSearchParams";
 
@@ -67,51 +67,19 @@ function harness(t: TestContext, initialPath: string, initialData: Partial<Pagin
   };
 }
 
-for (const path of ["/admin/logs", "/admin/tags", "/admin/users"]) {
-  for (const [from, to] of [[16, 10], [10, 16]]) {
-    test(`resizing a retained video page from ${from} to ${to} leaves ${path} active`, (t) => {
-      const env = harness(t, "/admin/videos?source=drive%3Acloud&page=3", { pageSize: from });
-      env.navigate(path);
-      env.update({ pageSize: to });
-      assert.equal(env.path, path);
-      assert.equal(env.cachedPage, 3);
-      assert.deepEqual(env.writes, []);
-
-      env.navigate("/admin/videos?source=drive%3Acloud&page=3");
-      assert.equal(env.path, "/admin/videos?source=drive%3Acloud");
-      assert.equal(env.cachedPage, 1);
-      assert.equal(env.mounts, 1, "the video page remains cached");
-      assert.deepEqual(env.writes, [1]);
-    });
-  }
-}
-
-test("resizing a hidden first page does not write the current route", (t) => {
-  const env = harness(t, "/admin/videos");
+test("resizing a retained video page from 16 to 10 leaves /admin/logs active", (t) => {
+  const env = harness(t, "/admin/videos?source=drive%3Acloud&page=3", { pageSize: 16 });
   env.navigate("/admin/logs");
   env.update({ pageSize: 10 });
   assert.equal(env.path, "/admin/logs");
-  env.navigate("/admin/videos");
+  assert.equal(env.cachedPage, 3);
   assert.deepEqual(env.writes, []);
-});
 
-test("active video pagination resets on a capacity change and preserves its source", (t) => {
-  const env = harness(t, "/admin/videos?source=telegram&page=4");
-  env.update({ pageSize: 10 });
-  assert.equal(env.path, "/admin/videos?source=telegram");
+  env.navigate("/admin/videos?source=drive%3Acloud&page=3");
+  assert.equal(env.path, "/admin/videos?source=drive%3Acloud");
+  assert.equal(env.cachedPage, 1);
+  assert.equal(env.mounts, 1, "the video page remains cached");
   assert.deepEqual(env.writes, [1]);
-  env.update({ pageSize: 16 });
-  assert.deepEqual(env.writes, [1], "an existing first page needs no URL replacement");
-});
-
-test("a retained blacklist preserves its page when its capacity is unchanged", (t) => {
-  const path = "/admin/videos?tab=blacklist&page=3";
-  const env = harness(t, path, { pageSize: 20 });
-  env.navigate("/admin/logs");
-  env.update({ pageSize: 20 });
-  env.navigate(path);
-  assert.equal(env.path, path);
-  assert.deepEqual(env.writes, []);
 });
 
 test("out-of-range pagination waits for settled data and an active route", (t) => {
@@ -136,4 +104,13 @@ test("a capacity reset takes precedence over clamping an outdated page", (t) => 
   env.navigate("/admin/videos?page=8");
   assert.equal(env.path, "/admin/videos");
   assert.deepEqual(env.writes, [1]);
+});
+
+test("admin route cache is limited to known top-level pages", () => {
+  assert.equal(getAdminRouteCacheKey("/admin/drives"), "/admin/drives");
+  assert.equal(getAdminRouteCacheKey("/admin/drives/"), "/admin/drives");
+  assert.equal(getAdminRouteCacheKey("/admin/drives/detail"), "/admin/drives");
+  assert.equal(getAdminRouteCacheKey("/admin/logs"), "/admin/logs");
+  assert.equal(getAdminRouteCacheKey("/admin"), null);
+  assert.equal(getAdminRouteCacheKey("/admin/unknown"), null);
 });

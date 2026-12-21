@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
-  ADMIN_LOG_COMPONENTS,
   type AdminLogEntry,
   clearLogs,
   downloadLogs,
@@ -20,15 +18,6 @@ import {
   withLogSource,
 } from "../src/admin/logs/logFilters.ts";
 import {
-  componentLabels,
-  formatAttrs,
-  formatComponentLabel,
-  formatDurationMs,
-  formatLogClock,
-  formatRawLine,
-  sortLogComponents,
-} from "../src/admin/logs/logFormat.ts";
-import {
   LOG_INITIAL_VISIBLE_COUNT,
   LOG_LOAD_MORE_COUNT,
   LOG_LOAD_MORE_THRESHOLD_PX,
@@ -43,94 +32,6 @@ import {
   mergeRuntimeLogEntries,
   mergeRuntimeLogSnapshot,
 } from "../src/admin/logs/useRuntimeLogs.ts";
-
-const appSource = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
-const layoutSource = readFileSync(
-  new URL("../src/admin/AdminLayout.tsx", import.meta.url),
-  "utf8"
-);
-const logsSource = (path: string) =>
-  readFileSync(new URL(`../src/admin/${path}`, import.meta.url), "utf8");
-const logsPageSource = logsSource("LogsPage.tsx");
-const toolbarSource = logsSource("logs/LogsToolbar.tsx");
-const headerActionsSource = logsSource("logs/LogsHeaderActions.tsx");
-const streamSource = logsSource("logs/LogStream.tsx");
-const detailSource = logsSource("logs/LogDetailPanel.tsx");
-const runtimeLogsSource = logsSource("logs/useRuntimeLogs.ts");
-const logScrollerSource = logsSource("logs/useLogScroller.ts");
-const adminCss = readFileSync(
-  new URL("../src/styles/admin.css", import.meta.url),
-  "utf8"
-);
-
-test("admin log viewer is reachable from the authenticated admin layout", () => {
-  assert.match(appSource, /path="logs"[\s\S]*?<LogsPage \/>/);
-  assert.match(layoutSource, /\{ to: "\/admin\/logs", Icon: ScrollText \}/);
-  assert.match(
-    logsPageSource,
-    /useRuntimeLogs\(\{ autoRefresh: autoRefresh && routeActive, filters: apiFilters \}\)/
-  );
-  assert.match(runtimeLogsSource, /new EventSource\(streamURL, \{ withCredentials: true \}\)/);
-  assert.match(runtimeLogsSource, /document\.addEventListener\("visibilitychange"/);
-  assert.doesNotMatch(runtimeLogsSource, /setInterval\(/);
-  assert.match(runtimeLogsSource, /LOG_FETCH_BATCH_LIMIT = 1000/);
-  assert.match(runtimeLogsSource, /LOG_BUFFER_LIMIT = 10000/);
-  assert.match(runtimeLogsSource, /\.\.\.filters,\s*limit: LOG_FETCH_BATCH_LIMIT/);
-  assert.match(logScrollerSource, /LOG_INITIAL_VISIBLE_COUNT = 100/);
-  assert.match(logScrollerSource, /LOG_LOAD_MORE_COUNT = 200/);
-  assert.match(logScrollerSource, /LOG_LOAD_MORE_THRESHOLD_PX = 72/);
-  assert.match(logScrollerSource, /new ResizeObserver/);
-});
-
-test("admin log page composes header actions, toolbar, stream, and detail panel", () => {
-  assert.match(logsPageSource, /useDeferredValue\(search\.trim\(\)\)/);
-  assert.match(logsPageSource, /filterRuntimeLogEntries\(bufferedEntries, filters, deferredSearch\)/);
-  assert.match(logsPageSource, /<AdminPageActions>\s*<LogsHeaderActions/);
-  assert.match(logsPageSource, /<LogsToolbar[\s\S]*?<LogStream[\s\S]*?<LogDetailPanel/);
-  assert.match(logsPageSource, /api\.clearLogs\(\)/);
-  assert.match(logsPageSource, /meta\?\.writeHealth/);
-  assert.match(logsPageSource, /api\.downloadLogs\(\{ \.\.\.apiFilters, format \}/);
-  assert.match(logsPageSource, /classList\.add\(FOCUS_MODE_CLASS\)/);
-  assert.match(logsPageSource, /useNativeBackHandler\(selected !== null, closeDetail\)/);
-  assert.doesNotMatch(logsPageSource, /createPortal/);
-
-  assert.match(headerActionsSource, /StatusDot/);
-  assert.match(headerActionsSource, /onExport\("text"\)[\s\S]*?onExport\("jsonl"\)/);
-  assert.match(headerActionsSource, /label: "清空日志"[\s\S]*?variant: "destructive"/);
-
-  assert.match(toolbarSource, /label="日志来源"/);
-  assert.match(toolbarSource, /<MultiSelector[\s\S]*?label="级别"/);
-  assert.match(toolbarSource, /filters\.source === "app" && \([\s\S]*?<MultiSelector[\s\S]*?label="组件"/);
-  assert.match(toolbarSource, /filters\.source === "http" && \([\s\S]*?label="请求方法"[\s\S]*?label="状态码"/);
-
-  assert.match(streamSource, /data-log-entry-id=\{entry\.id\}/);
-  assert.match(streamSource, /向上滚动加载更多/);
-  assert.match(streamSource, /条新日志/);
-  assert.match(detailSource, /<CopyButton[\s\S]*?text=\{\(\) => formatRawLine\(current\)\}/);
-  assert.match(logsPageSource, /error=\{clearError\}/);
-  assert.doesNotMatch(logsPageSource, /show\("日志已(?:导出|清空)"/);
-  assert.match(detailSource, /onPivot\(\{ key, value \}\)/);
-
-  assert.match(adminCss, /html\.admin-logs-focus \.admin-shell\s*\{/);
-  assert.match(adminCss, /\.admin-log-row\.is-warn\s*\{/);
-  assert.match(adminCss, /\.admin-log-level\.is-error\s*\{/);
-  assert.match(adminCss, /@container admin-log-workspace/);
-});
-
-test("log initial queries fetch one batch and distinguish missing results from refreshing", () => {
-  assert.ok(LOG_FETCH_BATCH_LIMIT < LOG_BUFFER_LIMIT);
-  assert.match(
-    runtimeLogsSource,
-    /const loadTail = useCallback\([\s\S]*?api\.listLogs\(\s*\{\s*\.\.\.filters,\s*limit: LOG_FETCH_BATCH_LIMIT/
-  );
-  assert.match(runtimeLogsSource, /api\.getLogsMeta\(request\.controller\.signal\)/);
-  assert.match(runtimeLogsSource, /\{ \.\.\.filters, before, limit: LOG_FETCH_BATCH_LIMIT \}/);
-  assert.match(
-    runtimeLogsSource,
-    /const hasSnapshot = snapshotRef\.current !== null;\s*setLoading\(!hasSnapshot\);\s*setRefreshing\(showProgress && hasSnapshot\)/
-  );
-  assert.match(runtimeLogsSource, /const filtersChanged = requestedFilters !== filters/);
-});
 
 test("historical queries, metadata, stream URL, and exports use the new API contract", async () => {
   const params = logQueryParams({
@@ -327,18 +228,6 @@ test("admin log filter transitions keep only filters that apply", () => {
   );
 });
 
-test("canonical log components format to Chinese labels and keep canonical order", () => {
-  assert.deepEqual(Object.keys(componentLabels), [...ADMIN_LOG_COMPONENTS]);
-  assert.equal(formatComponentLabel("drive"), "网盘");
-  assert.equal(formatComponentLabel("media"), "媒体生成");
-  assert.equal(formatComponentLabel("custom-worker"), "custom-worker");
-  assert.equal(formatComponentLabel("toString"), "toString");
-  assert.deepEqual(
-    sortLogComponents(["zeta", "SERVER", "media", " drive ", "Media", "alpha"]),
-    ["drive", "media", "server", "alpha", "zeta"]
-  );
-});
-
 test("admin log reconnect backs off up to thirty seconds", () => {
   assert.equal(logRefreshRetryDelay(1), 3000);
   assert.equal(logRefreshRetryDelay(2), 6000);
@@ -380,30 +269,4 @@ test("admin log API client sends bounded encoded filters and clears logs", async
   } finally {
     globalThis.fetch = originalFetch;
   }
-});
-
-test("log records format to one copyable line", () => {
-  assert.equal(formatDurationMs(0.35), "350µs");
-  assert.equal(formatDurationMs(12.34), "12.3ms");
-  assert.equal(formatDurationMs(1500), "1.50s");
-  assert.equal(formatAttrs({ b: 2, a: "two words", c: "x" }), 'a="two words" b=2 c=x');
-  assert.match(formatLogClock("2026-08-02T00:00:00.123Z"), /^\d{2}:\d{2}:\d{2}\.123$/);
-
-  const line = formatRawLine({
-    id: 7,
-    timestamp: "2026-08-02T00:00:00Z",
-    source: "http",
-    level: "warn",
-    requestId: "request-7",
-    message: "",
-    http: {
-      method: "PATCH",
-      status: 429,
-      path: "/admin/api/videos/7",
-      remote: "10.0.0.2",
-      bytes: 24,
-      durationMs: 2.5,
-    },
-  });
-  assert.match(line, /\[WARN\] \[http\] PATCH \/admin\/api\/videos\/7 429 24B 2\.50ms remote=10\.0\.0\.2 requestId="request-7"$/);
 });

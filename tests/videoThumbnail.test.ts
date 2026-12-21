@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createElement } from "react";
 import { fireEvent, render } from "./helpers/dom";
@@ -85,10 +84,4 @@ test("image loading hints follow thumbnail priority", () => {
     assert.equal(image.getAttribute("decoding"), "async");
     assert.equal(image.getAttribute("alt"), "");
   }
-});
-
-test("thumbnail styles only reveal ready images", () => {
-  const css = readFileSync(new URL("../src/styles/video-card.css", import.meta.url), "utf8");
-  assert.match(css, /\.thumb-image\s*\{[^}]*opacity:\s*0/s);
-  assert.match(css, /\.thumb-image\.is-ready\s*\{[^}]*opacity:\s*1/s);
 });

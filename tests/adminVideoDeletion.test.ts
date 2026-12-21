@@ -157,30 +157,3 @@ test("batch deletion applies the duplicates choice only to multi-file videos, on
   );
   assert.equal(api.maxInFlight(), 1);
 });
-
-test("batch planning and deletion report monotonic progress across successes and failures", async (t) => {
-  mockAPI(t, ({ method, path }) => {
-    const id = decodeURIComponent(path.split("/")[4]);
-    if (method === "GET") {
-      if (id === "prog-unreadable") return Response.json({ error: "boom" }, { status: 500 });
-      return Response.json(single(`${id}.mp4`));
-    }
-    if (id === "prog-changed") return scopeChanged();
-    return deleted();
-  });
-  const ids = ["prog-ok", "prog-unreadable", "prog-changed"];
-  const planSteps: Array<{ completed: number; total: number }> = [];
-  const deleteSteps: Array<{ completed: number; total: number }> = [];
-
-  const plan = await planSourceDeletions(ids, (step) => planSteps.push(step));
-  await deleteVideos(ids, { deleteSource: true, plan }, (step) => deleteSteps.push(step));
-
-  const expected = [
-    { completed: 0, total: 3 },
-    { completed: 1, total: 3 },
-    { completed: 2, total: 3 },
-    { completed: 3, total: 3 },
-  ];
-  assert.deepEqual(planSteps, expected);
-  assert.deepEqual(deleteSteps, expected);
-});

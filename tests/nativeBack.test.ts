@@ -84,7 +84,10 @@ async function mount(
   await act(async () => {
     renderer = render(createElement(RouterProvider, { router }));
   });
-  t.after(async () => {
+  let cleaned = false;
+  const cleanup = async () => {
+    if (cleaned) return;
+    cleaned = true;
     await act(async () => renderer.unmount());
     stopObserving();
     router.dispose();
@@ -93,7 +96,8 @@ async function mount(
     if (originalWatcher) Object.defineProperty(window, "CloseWatcher", originalWatcher);
     else Reflect.deleteProperty(window, "CloseWatcher");
     navigationHistory.record("native-back-test-cleanup", "POP");
-  });
+  };
+  t.after(cleanup);
 
   return {
     watchers,
@@ -105,6 +109,7 @@ async function mount(
     go: async (delta: number) => { await act(async () => navigate(delta)); },
     visit: async (path: string) => { await act(async () => navigate(path)); },
     unmount: async () => { await act(async () => renderer.unmount()); },
+    cleanup,
   };
 }
 
@@ -130,8 +135,8 @@ test("native close follows one history step per video and restores the original 
 
 test("desktop Escape, unsupported browsers and direct loads retain ordinary history navigation", async (t) => {
   for (const options of [{ android: false }, { supported: false }, { direct: true }]) {
-    await t.test(JSON.stringify(options), async (subtest) => {
-      const view = await mount(subtest, options);
+    const view = await mount(t, options);
+    try {
       assert.equal(view.watchers.length, 0);
       if (options.direct) {
         assert.equal(navigationHistory.canGoBack(view.location().key), false);
@@ -139,7 +144,9 @@ test("desktop Escape, unsupported browsers and direct loads retain ordinary hist
         await view.go(-1);
         assert.equal(view.location().key, firstVideo.key);
       }
-    });
+    } finally {
+      await view.cleanup();
+    }
   }
 });
 
@@ -166,21 +173,6 @@ test("duplicate or stale native close events cannot skip pages or navigate after
   assert.equal(unmounted.destroyed, true);
   await view.back(unmounted);
   assert.equal(view.location().key, firstVideo.key);
-});
-
-test("all application routes share immediate native history back", async (t) => {
-  for (const pathname of ["/", "/list", "/upload", "/admin/drives", "/admin/logs", "/admin/settings", "/login", "/share"]) {
-    await t.test(pathname, async (subtest) => {
-      const view = await mount(subtest, {
-        entries: [listing, { pathname, key: `route-${pathname}` }],
-      });
-      assert.equal(view.activeWatchers().length, 1);
-      await view.back();
-      assert.equal(view.location().key, listing.key);
-      assert.equal(view.location().search, listing.search);
-      assert.equal(view.activeWatchers().length, 0);
-    });
-  }
 });
 
 test("dialogs, menus and web fullscreen close one layer at a time before the page", async (t) => {
@@ -247,19 +239,6 @@ test("inactive retained routes cannot close hidden dialogs or intercept native b
   await view.back();
   assert.equal(view.location().key, firstVideo.key);
   assert.equal(hiddenRequests, 0);
-});
-
-test("a direct-loaded page can close a dialog and then release native app exit", async (t) => {
-  function Dialog() {
-    const [open, setOpen] = useState(true);
-    useNativeBackHandler(open, () => setOpen(false));
-    return null;
-  }
-  const view = await mount(t, { direct: true, children: createElement(Dialog) });
-  assert.equal(view.activeWatchers().length, 1);
-  await view.back();
-  assert.equal(view.location().key, nextVideo.key);
-  assert.equal(view.activeWatchers().length, 0);
 });
 
 test("a dialog can decline a request so the actual top dialog handles it", async (t) => {

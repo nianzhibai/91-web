@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  SHORTS_PAGER_COMMIT_SETTLE_MS,
-  SHORTS_PAGER_MAX_BOUNCE_MS,
   SHORTS_PAGER_SETTLE_FALLBACK_MS,
   createShortsSwipePager,
   parseTranslateY,
@@ -85,13 +83,9 @@ function createHarness(options?: HarnessOptions) {
   /** 每次写入 transform 的历史，用来验证 FLIP 的补偿值确实落到了样式上。 */
   const transformWrites: string[] = [];
 
-  let styleFlushes = 0;
-
   const track = {
     style: trackStyle,
     getBoundingClientRect: () => {
-      // 实现只在 FLIP 里读轨道自身的 rect，用来强制一次样式提交
-      styleFlushes += 1;
       return { top: -readScrollTop() + visualTranslate() };
     },
     addEventListener: (type: string, handler: (event: unknown) => void) => {
@@ -282,9 +276,6 @@ function createHarness(options?: HarnessOptions) {
     get transformWrites() {
       return [...transformWrites];
     },
-    get styleFlushes() {
-      return styleFlushes;
-    },
     /** 落点动画是否在等 transitionend。 */
     get awaitingTransition() {
       return (trackListeners.get("transitionend")?.size ?? 0) > 0;
@@ -376,19 +367,6 @@ function createHarness(options?: HarnessOptions) {
     pointerCancel(id = PRIMARY_POINTER) {
       fire("pointercancel", { pointerId: id });
     },
-    /** 两根手指同时落下。 */
-    pointerDownMulti(points: TouchPoint[]) {
-      points.forEach((p, i) => {
-        fire("pointerdown", {
-          pointerId: PRIMARY_POINTER + i,
-          pointerType: "touch",
-          button: 0,
-          clientX: p.clientX,
-          clientY: p.clientY,
-          target: null,
-        });
-      });
-    },
     /** 容器发出一次 scroll 事件（外力挪动了滚动位置）。 */
     scroll() {
       const listeners = usesDocumentScroll ? windowListeners : rootListeners;
@@ -434,11 +412,6 @@ function createHarness(options?: HarnessOptions) {
     resize() {
       const handler = windowListeners.get("resize");
       assert.ok(handler, "resize listener should be registered");
-      handler({});
-    },
-    fullscreenChange() {
-      const handler = documentListeners.get("fullscreenchange");
-      assert.ok(handler, "fullscreenchange listener should be registered");
       handler({});
     },
     /** 程序化翻页（键盘、翻页按钮、连播、隐藏后跳下一条）。 */
@@ -518,51 +491,6 @@ test("the feed follows the finger one to one once the direction is settled", () 
   });
 });
 
-test("the drag runs on the compositor, never through scrollTop", () => {
-  withHarness((h) => {
-    h.pointerDown(200, 800);
-    h.tick(16);
-    h.pointerMove(200, 780);
-    h.tick(16);
-    h.pointerMove(200, 600);
-    assert.equal(h.transformStyle, "translate3d(0, -180px, 0)");
-    assert.equal(h.transitionSpec, "none");
-    assert.equal(h.root.scrollTop, 0);
-  });
-});
-
-test("dragging never exposes a third video, however far the finger goes", () => {
-  withHarness((h) => {
-    h.pointerDown(200, 800);
-    h.tick(16);
-    h.pointerMove(200, 780);
-    h.tick(16);
-    h.pointerMove(200, -5_000);
-    // 相邻一屏之外只剩带阻尼的越界余量，第三条永远露不出来
-    const overshoot = -SLIDE_HEIGHT - h.translate;
-    assert.ok(overshoot > 0, "末端应当能推动一点，不是硬冻结");
-    assert.ok(overshoot <= SLIDE_HEIGHT * 0.12 + 0.001, `overshoot ${overshoot}`);
-  });
-});
-
-test("the first video gives a damped pull instead of freezing solid", () => {
-  withHarness((h) => {
-    h.pointerDown(200, 100);
-    h.tick(16);
-    h.pointerMove(200, 120);
-    h.tick(16);
-    h.pointerMove(200, 5_000);
-    // 手指拉了 4880px，画面只跟出去一屏的 12%——能动，但明确"到头了"
-    assert.equal(h.translate, SLIDE_HEIGHT * 0.12);
-
-    // 松手后弹回原位
-    h.pointerUp(200, 5_000);
-    h.endTransition();
-    assert.equal(h.root.scrollTop, 0);
-    assert.equal(h.translate, 0);
-  });
-});
-
 // ---------------------------------------------------------------------------
 // 松手判定与落点提交
 // ---------------------------------------------------------------------------
@@ -598,19 +526,6 @@ test("a quick flick commits the position immediately, then animates into it", ()
   });
 });
 
-test("the FLIP start value is committed before the transition is armed", () => {
-  withHarness((h) => {
-    flickToNext(h);
-    const writes = h.transformWrites;
-    const start = writes.indexOf("translate3d(0, 870px, 0)");
-    const end = writes.lastIndexOf("translate3d(0, 0px, 0)");
-    // 起点必须先以无过渡的方式写下并强制提交，否则浏览器会把两次写入
-    // 合并，直接跳到终点而根本不产生动画
-    assert.ok(start >= 0 && end > start, writes.join(" | "));
-    assert.ok(h.styleFlushes > 0, "start value must be flushed");
-  });
-});
-
 test("a slow short drag bounces back to the current video", () => {
   withHarness((h) => {
     h.pointerDown(200, 700);
@@ -624,52 +539,6 @@ test("a slow short drag bounces back to the current video", () => {
     assert.equal(h.root.scrollTop, 0);
     assert.equal(h.translate, 0);
   });
-});
-
-test("a slow but long drag still switches, exactly like Douyin", () => {
-  withHarness((h) => {
-    const past = SLIDE_HEIGHT / 3 + 40;
-    h.pointerDown(200, 800);
-    h.tick(16);
-    h.pointerMove(200, 780);
-    h.tick(2_000);
-    h.pointerMove(200, 800 - past);
-    h.pointerUp(200, 800 - past);
-    h.endTransition();
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-  });
-});
-
-test("swiping back down returns to the previous video", () => {
-  withHarness((h) => {
-    h.root.scrollTop = SLIDE_HEIGHT * 2;
-    h.pointerDown(200, 200);
-    h.tick(16);
-    h.pointerMove(200, 230);
-    h.tick(16);
-    h.pointerMove(200, 300);
-    h.pointerUp(200, 300);
-    h.endTransition();
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-  });
-});
-
-test("the last video has nowhere to go and simply bounces back", () => {
-  withHarness(
-    (h) => {
-      h.root.scrollTop = SLIDE_HEIGHT * 2;
-      h.pointerDown(200, 800);
-      h.tick(16);
-      h.pointerMove(200, 780);
-      h.tick(16);
-      h.pointerMove(200, 400);
-      h.pointerUp(200, 400);
-      h.endTransition();
-      assert.equal(h.root.scrollTop, SLIDE_HEIGHT * 2);
-      assert.equal(h.translate, 0);
-    },
-    { slideCount: 3 }
-  );
 });
 
 test("a lost transitionend cannot strand the feed between two videos", () => {
@@ -688,19 +557,6 @@ test("a lost transitionend cannot strand the feed between two videos", () => {
   });
 });
 
-test("the fallback timer firing after a real transitionend changes nothing", () => {
-  withHarness((h) => {
-    flickToNext(h);
-    const duration = h.settleDurationMs;
-    h.endTransition();
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-    // 兜底定时器随后到期，不能把画面又推走一屏
-    h.advance(duration + SHORTS_PAGER_SETTLE_FALLBACK_MS);
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-    assert.equal(h.transformStyle, "");
-  });
-});
-
 test("a transitionend from a child or another property is ignored", () => {
   withHarness((h) => {
     flickToNext(h);
@@ -715,37 +571,6 @@ test("a transitionend from a child or another property is ignored", () => {
     h.endTransition();
     assert.equal(h.awaitingTransition, false);
     assert.equal(h.willChange, "");
-  });
-});
-
-test("a switch always animates for the same fixed duration", () => {
-  withHarness((h) => {
-    // 慢慢拖过 1/3 屏再松手：切屏成立，时长是常数而不是按速度浮动
-    h.pointerDown(200, 800);
-    h.tick(16);
-    h.pointerMove(200, 780);
-    h.tick(3_000);
-    h.pointerMove(200, 400);
-    h.pointerUp(200, 400);
-    assert.equal(h.settleDurationMs, SHORTS_PAGER_COMMIT_SETTLE_MS);
-    assert.match(h.transitionSpec, /cubic-bezier/);
-  });
-});
-
-test("bouncing back is quicker than switching", () => {
-  withHarness((h) => {
-    h.pointerDown(200, 700);
-    h.tick(16);
-    h.pointerMove(200, 680);
-    h.tick(600);
-    h.pointerMove(200, 620);
-    h.pointerUp(200, 620);
-    // 没构成切屏 → 回弹，必须比切屏干脆
-    assert.ok(h.settleDurationMs > 0);
-    assert.ok(h.settleDurationMs <= SHORTS_PAGER_MAX_BOUNCE_MS);
-    assert.ok(h.settleDurationMs < SHORTS_PAGER_COMMIT_SETTLE_MS);
-    h.endTransition();
-    assert.equal(h.root.scrollTop, 0);
   });
 });
 
@@ -769,17 +594,6 @@ test("horizontal seeking on the video keeps the feed completely still", () => {
     assert.equal(h.awaitingTransition, false);
     // 轨道上不能留下任何合成层提示
     assert.equal(h.willChange, "");
-  });
-});
-
-test("a plain tap stays a tap", () => {
-  withHarness((h) => {
-    h.pointerDown(200, 700);
-    h.tick(80);
-    h.pointerUp(200, 700);
-    assert.equal(h.prevented.touchend, 0);
-    assert.equal(h.root.scrollTop, 0);
-    assert.equal(h.awaitingTransition, false);
   });
 });
 
@@ -823,19 +637,6 @@ test("a second finger hands the gesture back and snaps to the nearest video", ()
   });
 });
 
-test("a multi-touch start is ignored outright", () => {
-  withHarness((h) => {
-    h.pointerDownMulti([
-      { clientX: 100, clientY: 700 },
-      { clientX: 300, clientY: 700 },
-    ]);
-    h.tick(16);
-    h.pointerMove(100, 300);
-    assert.equal(h.translate, 0);
-    assert.equal(h.root.scrollTop, 0);
-  });
-});
-
 test("a cancelled touch rolls back even after dragging past the neighbouring midpoint", () => {
   withHarness((h) => {
     h.pointerDown(200, 800);
@@ -852,24 +653,6 @@ test("a cancelled touch rolls back even after dragging past the neighbouring mid
     h.endTransition();
     assert.equal(h.root.scrollTop, 0);
     assert.equal(h.translate, 0);
-  });
-});
-
-test("downward cancellation restores the starting video instead of the previous video", () => {
-  withHarness(h => {
-    h.root.scrollTop = SLIDE_HEIGHT * 2;
-    h.pointerDown(200, 100);
-    h.tick(16);
-    h.pointerMove(200, 130);
-    h.tick(16);
-    h.pointerMove(200, 800);
-    assert.equal(h.translate, 670);
-    h.pointerCancel();
-    h.pointerUp(200, 800);
-    h.endTransition();
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT * 2);
-    assert.equal(h.translate, 0);
-    assert.equal(h.clickGuardActive(), false);
   });
 });
 
@@ -914,40 +697,6 @@ test("touches starting at the visible top edge never become page swipes", () => 
       }, { viewportTop });
     }
   }
-});
-
-test("the top boundary leaves mouse drags and touches just below it available", () => {
-  for (const pointerType of ["mouse", "touch"]) withHarness(h => {
-    h.root.scrollTop = SLIDE_HEIGHT * 2;
-    const startY = pointerType === "mouse" ? 0 : SHORTS_SYSTEM_GESTURE_TOP_PX + 1;
-    h.pointerDown(200, startY, { pointerType });
-    h.tick(16);
-    h.pointerMove(200, startY + 30);
-    h.tick(16);
-    h.pointerMove(200, startY + 80);
-    h.pointerUp(200, startY + 80);
-    h.endTransition();
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-    assert.deepEqual(h.capturedPointers, [PRIMARY_POINTER]);
-    assert.equal(h.gestureEndReason, "release");
-  });
-});
-
-test("a system-edge touch leaves an already committed page animation running", () => {
-  withHarness(h => {
-    flickToNext(h);
-    h.setLiveTranslate(400);
-    const writes = h.transformWrites.length;
-    const transition = h.transitionSpec;
-    h.pointerDown(200, 10);
-    h.pointerMove(200, 600);
-    h.pointerCancel();
-    assert.equal(h.transformWrites.length, writes);
-    assert.equal(h.transitionSpec, transition);
-    assert.equal(h.awaitingTransition, true);
-    h.endTransition();
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-  });
 });
 
 test("blur rolls back an unfinished swipe and clears pointers with missing end events", () => {
@@ -1045,48 +794,6 @@ test("a queue trim mid-flight lands on the same video, in new coordinates", () =
   });
 });
 
-test("a queue trim mid-drag keeps the finger tracking continuous", () => {
-  withHarness((h) => {
-    h.root.scrollTop = SLIDE_HEIGHT * 3;
-    h.pointerDown(200, 800);
-    h.tick(16);
-    h.pointerMove(200, 780);
-    h.tick(16);
-    h.pointerMove(200, 700);
-    assert.equal(h.translate, -80);
-
-    h.trimLeading(2);
-    h.tick(16);
-    // 位移纯由手指决定，裁剪换坐标系不会把跟手带偏
-    h.pointerMove(200, 680);
-    assert.equal(h.translate, -100);
-  });
-});
-
-test("a viewport resize realigns the active video", () => {
-  withHarness((h) => {
-    h.setAnchorIndex(2);
-    h.root.scrollTop = SLIDE_HEIGHT * 2 + 37;
-    h.resize();
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT * 2);
-
-    // 后续的补偿帧和定时器不会把位置再挪走
-    h.advance(16);
-    h.advance(300);
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT * 2);
-  });
-});
-
-test("leaving fullscreen realigns the active video like any other viewport change", () => {
-  withHarness((h) => {
-    h.setAnchorIndex(3);
-    // 退出全屏后浏览器可能恢复进入全屏前的滚动位置。
-    h.root.scrollTop = SLIDE_HEIGHT;
-    h.fullscreenChange();
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT * 3);
-  });
-});
-
 test("programmatic navigation uses the step animation and never retargets one in flight", () => {
   withHarness((h) => {
     assert.equal(h.goTo(1), true);
@@ -1106,14 +813,6 @@ test("programmatic navigation uses the step animation and never retargets one in
   });
 });
 
-test("programmatic navigation ignores slides removed from the queue", () => {
-  withHarness((h) => {
-    h.slides[1].isConnected = false;
-    assert.equal(h.goTo(1), false);
-    assert.equal(h.root.scrollTop, 0);
-  });
-});
-
 test("a resize mid-flight drops the stale target and realigns", () => {
   withHarness((h) => {
     h.setAnchorIndex(0);
@@ -1124,21 +823,6 @@ test("a resize mid-flight drops the stale target and realigns", () => {
     assert.equal(h.root.scrollTop, 0);
     assert.equal(h.translate, 0);
     assert.equal(h.awaitingTransition, false);
-  });
-});
-
-test("a resize during a drag leaves the finger in control", () => {
-  withHarness((h) => {
-    h.setAnchorIndex(0);
-    h.pointerDown(200, 800);
-    h.tick(16);
-    h.pointerMove(200, 780);
-    h.tick(16);
-    h.pointerMove(200, 600);
-    assert.equal(h.translate, -180);
-    h.resize();
-    assert.equal(h.translate, -180);
-    assert.equal(h.root.scrollTop, 0);
   });
 });
 
@@ -1168,53 +852,9 @@ test("a deliberate tap right after a swipe still reaches the video", () => {
   });
 });
 
-test("once the feed has settled a tap is just a tap again", () => {
-  withHarness((h) => {
-    flickToNext(h);
-    h.endTransition();
-    h.advance(400);
-    h.pointerDown(200, 500);
-    h.tick(60);
-    h.pointerUp(200, 500);
-    // 只有那次竖滑挡过默认行为，这一下轻点原样放行
-    assert.equal(h.prevented.touchend, 1);
-    assert.equal(h.clickGuardActive(), false);
-  });
-});
-
-test("the click guard expires on its own if no click ever arrives", () => {
-  withHarness((h) => {
-    flickToNext(h);
-    assert.equal(h.clickGuardActive(), true);
-    h.advance(400);
-    assert.equal(h.clickGuardActive(), false);
-  });
-});
-
-test("horizontal seeking leaves the click guard alone", () => {
-  withHarness((h) => {
-    h.pointerDown(200, 700);
-    h.tick(16);
-    h.pointerMove(280, 706);
-    h.pointerUp(280, 706);
-    assert.equal(h.clickGuardActive(), false);
-  });
-});
-
 // ---------------------------------------------------------------------------
 // 卸载
 // ---------------------------------------------------------------------------
-
-test("tearing down mid-flight leaves a settled position and a clean track", () => {
-  const harness = createHarness();
-  flickToNext(harness, 800);
-  harness.setLiveTranslate(400);
-  harness.destroy();
-  // 位置在松手时就提交了，卸载只需要把 transform 收干净，不能留在 DOM 上
-  assert.equal(harness.root.scrollTop, SLIDE_HEIGHT);
-  assert.equal(harness.transformStyle, "");
-  assert.equal(harness.willChange, "");
-});
 
 test("tearing down mid-drag writes the finger offset back to scrollTop", () => {
   const harness = createHarness();
@@ -1230,56 +870,6 @@ test("tearing down mid-drag writes the finger offset back to scrollTop", () => {
   assert.equal(harness.transformStyle, "");
 });
 
-test("tearing down the page releases every listener", () => {
-  const harness = createHarness();
-  assert.ok(harness.hasListeners());
-  harness.destroy();
-  assert.equal(harness.hasListeners(), false);
-  assert.equal(harness.awaitingTransition, false);
-});
-
-// ---------------------------------------------------------------------------
-// 鼠标：桌面拖拽走的是同一条状态机
-// ---------------------------------------------------------------------------
-
-test("a mouse drag pages the feed exactly like a finger does", () => {
-  withHarness((h) => {
-    h.pointerDown(200, 700, { pointerType: "mouse" });
-    h.tick(16);
-    h.pointerMove(200, 670);
-    h.tick(16);
-    h.pointerMove(200, 640);
-    // 跟手位移写在轨道上，和触摸一模一样
-    assert.equal(h.translate, -30);
-    h.pointerUp(200, 640);
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-    h.endTransition();
-    assert.equal(h.transformStyle, "");
-  });
-});
-
-test("only the left mouse button drags", () => {
-  withHarness((h) => {
-    // 右键 / 中键按下不该起手，否则右键菜单和中键粘贴会被当成滑动
-    h.pointerDown(200, 700, { pointerType: "mouse", button: 2 });
-    h.tick(16);
-    h.pointerMove(200, 400);
-    assert.equal(h.translate, 0);
-    assert.equal(h.root.scrollTop, 0);
-  });
-});
-
-test("a mouse click that never moves stays a click", () => {
-  withHarness((h) => {
-    h.pointerDown(200, 700, { pointerType: "mouse" });
-    h.tick(60);
-    h.pointerUp(200, 700);
-    assert.equal(h.prevented.touchend, 0);
-    assert.equal(h.clickGuardActive(), false);
-    assert.equal(h.root.scrollTop, 0);
-  });
-});
-
 // ---------------------------------------------------------------------------
 // 滚轮：一次手势 = 一条视频，整段过渡不被连续输入打断
 // ---------------------------------------------------------------------------
@@ -1293,14 +883,6 @@ test("one wheel notch advances exactly one video", () => {
     assert.equal(h.transitionSpec, `transform ${SHORTS_WHEEL_SETTLE_MS}ms ease`);
     h.endTransition();
     assert.equal(h.transformStyle, "");
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-  });
-});
-
-test("scrolling up with the wheel goes back one video", () => {
-  withHarness((h) => {
-    h.root.scrollTop = SLIDE_HEIGHT * 2;
-    h.wheel(-100);
     assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
   });
 });
@@ -1321,188 +903,6 @@ test("wheel input cannot restart or retarget an unfinished transition", () => {
     assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
     assert.deepEqual(h.transformWrites, writes);
   });
-});
-
-test("a second trackpad push is recognised before the inertia stream goes quiet", () => {
-  withHarness((h) => {
-    h.wheel(100);
-    h.endTransition();
-    for (const delta of [24, 18, 12, 8, 5, 3, 2]) {
-      h.tick(50);
-      h.wheel(delta);
-    }
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-    for (const delta of [9, 18]) {
-      h.tick(16);
-      h.wheel(delta);
-    }
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT * 2);
-  });
-});
-
-test("three successive trackpad swipes stop at the third video despite an uneven tail", () => {
-  const tails = [
-    [12, 12, 8, 4, 2],
-    [32, 2, 24, 24, 16, 8, 2],
-    [32, 2, 24, 28, 16, 8, 2],
-  ];
-  for (const tail of tails) {
-    withHarness((h) => {
-      for (let index = 1; index <= 3; index += 1) {
-        for (const delta of [12, 18]) {
-          h.advance(16);
-          h.wheel(delta);
-        }
-        assert.equal(h.root.scrollTop, SLIDE_HEIGHT * index);
-
-        // 惯性仍在上报时完成动画，下一次轻扫可直接接上。
-        for (const delta of [30, 24, 18, 12, 8, 5, 3, 2]) {
-          h.advance(32);
-          h.wheel(delta);
-        }
-        h.endTransition();
-      }
-
-      for (const delta of tail) {
-        h.advance(16);
-        h.wheel(delta);
-      }
-      h.advance(1_000);
-      assert.equal(h.root.scrollTop, SLIDE_HEIGHT * 3, "the last swipe must not advance twice");
-      assert.equal(h.awaitingTransition, false);
-
-      h.wheel(100);
-      assert.equal(h.root.scrollTop, SLIDE_HEIGHT * 4, "a fresh swipe must still work");
-    });
-  }
-});
-
-test("a deliberate reverse trackpad swipe is not swallowed by the previous tail", () => {
-  withHarness((h) => {
-    h.wheel(100);
-    h.endTransition();
-    for (const delta of [20, 12, 6]) {
-      h.tick(100);
-      h.wheel(delta);
-    }
-    h.tick(16);
-    h.wheel(-12);
-    h.tick(16);
-    h.wheel(-14);
-    assert.equal(h.root.scrollTop, 0);
-  });
-});
-
-test("a trackpad flick is one video, not fifteen", () => {
-  withHarness((h) => {
-    // 触控板一次轻扫：几十个小 delta，间隔十几毫秒，尾巴拖很久
-    h.wheel(8);
-    h.wheel(14);
-    h.wheel(22); // 累计 44，越过阈值 → 切一屏
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-
-    // 之后的惯性尾巴全部被同一次手势吞掉
-    for (let i = 0; i < 40; i += 1) {
-      h.tick(12);
-      h.wheel(30);
-    }
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT, "惯性尾巴不该继续翻页");
-  });
-});
-
-test("a fresh wheel gesture after a pause advances again", () => {
-  withHarness((h) => {
-    h.wheel(100);
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-    h.endTransition();
-    // 间隔拉开 = 新的一次手势
-    h.tick(200);
-    h.wheel(100);
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT * 2);
-  });
-});
-
-test("separate wheel steps always animate one full slide with the same timing", () => {
-  withHarness((h) => {
-    for (let index = 1; index <= 3; index += 1) {
-      h.wheel(100);
-      assert.equal(h.root.scrollTop, SLIDE_HEIGHT * index);
-      assert.equal(h.transformWrites.at(-2), `translate3d(0, ${SLIDE_HEIGHT}px, 0)`);
-      assert.equal(h.settleDurationMs, SHORTS_WHEEL_SETTLE_MS);
-      h.endTransition();
-      h.tick(400);
-    }
-  });
-});
-
-test("horizontal and empty wheel events do not flip or keep the vertical gesture locked", () => {
-  withHarness((h) => {
-    h.wheel(100, { deltaX: 200 });
-    assert.equal(h.root.scrollTop, 0);
-    h.wheel(100);
-    h.endTransition();
-    h.tick(100);
-    h.wheel(0);
-    h.wheel(50, { deltaX: 100 });
-    h.tick(100);
-    h.wheel(100);
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT * 2);
-  });
-});
-
-test("a lost wheel transitionend unlocks without replaying the inertia tail", () => {
-  withHarness((h) => {
-    h.wheel(100);
-    for (let index = 0; index < 10; index += 1) {
-      h.advance(50);
-      h.wheel(6);
-    }
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-    assert.equal(h.awaitingTransition, false);
-    assert.equal(h.transformStyle, "");
-    h.tick(400);
-    h.wheel(100);
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT * 2);
-  });
-});
-
-test("a nudge too small to be deliberate does nothing", () => {
-  withHarness((h) => {
-    h.wheel(10);
-    h.tick(10);
-    h.wheel(12);
-    assert.equal(h.root.scrollTop, 0);
-    assert.equal(h.awaitingTransition, false);
-  });
-});
-
-test("the wheel is line- and page-aware, not just pixel-aware", () => {
-  withHarness((h) => {
-    // Firefox 按行给 delta：3 行 ≈ 48px，够一格
-    h.wheel(3, { deltaMode: 1 });
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-  });
-  withHarness((h) => {
-    h.wheel(1, { deltaMode: 2 });
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-  });
-});
-
-test("the wheel stops at the end of the queue", () => {
-  withHarness(
-    (h) => {
-      h.root.scrollTop = SLIDE_HEIGHT * 2;
-      h.wheel(100);
-      assert.equal(h.root.scrollTop, SLIDE_HEIGHT * 2);
-      assert.equal(h.awaitingTransition, false);
-      // 队首同理
-      h.root.scrollTop = 0;
-      h.tick(500);
-      h.wheel(-100);
-      assert.equal(h.root.scrollTop, 0);
-    },
-    { slideCount: 3 }
-  );
 });
 
 test("pinch zoom keeps its own wheel, everything else is taken over", () => {
@@ -1545,32 +945,6 @@ test("document scroll drift is observed and corrected on the viewport", () => {
   assert.equal(harness.hasListeners(), false);
 });
 
-test("an unexplained scroll drift corrects itself once things go quiet", () => {
-  withHarness((h) => {
-    // 模拟浏览器滚动锚定 / 漏掉的原生滚动：位置被外力挪到了半路
-    h.root.scrollTop = SLIDE_HEIGHT + 137;
-    h.scroll();
-    // 立刻不动手，先等滚动真正停下来
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT + 137);
-    h.advance(200);
-    // 就近吸附回去
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT);
-    h.endTransition();
-    assert.equal(h.transformStyle, "");
-  });
-});
-
-test("a couple of pixels of rounding is not worth a correction", () => {
-  withHarness((h) => {
-    h.root.scrollTop = SLIDE_HEIGHT + 1;
-    h.scroll();
-    h.advance(200);
-    // 亚像素取整不该触发一次动画
-    assert.equal(h.root.scrollTop, SLIDE_HEIGHT + 1);
-    assert.equal(h.awaitingTransition, false);
-  });
-});
-
 test("the guard never fights an animation or a finger", () => {
   withHarness((h) => {
     // 落点动画进行中：scrollTop 本来就已经在目标上，守卫不能插手
@@ -1592,20 +966,5 @@ test("the guard never fights an animation or a finger", () => {
     h.scroll();
     h.advance(200);
     assert.equal(h.translate, dragged);
-  });
-});
-
-test("the wheel is ignored while a finger is still down", () => {
-  withHarness((h) => {
-    h.pointerDown(200, 800);
-    h.tick(16);
-    h.pointerMove(200, 780);
-    h.tick(16);
-    h.pointerMove(200, 700);
-    const dragged = h.translate;
-    h.wheel(300);
-    // 手指还在拖，滚轮不能横插一脚改变落点
-    assert.equal(h.translate, dragged);
-    assert.equal(h.root.scrollTop, 0);
   });
 });

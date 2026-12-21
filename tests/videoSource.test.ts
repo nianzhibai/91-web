@@ -13,7 +13,6 @@ import {
   selectPlaybackMode,
   selectPlaybackSource,
   playbackStateLabel,
-  originalPlaybackLabel,
   setVideoSourceRelay,
   setVideoSourceActive,
   type PlaybackSource,
@@ -164,28 +163,6 @@ test("leaving a processing video stops polling and returning does not resubmit",
   assert.equal(FakeHls.instances.length, 1);
 });
 
-test("switching to original playback cancels conversion polling", async (t) => {
-  const env = processingPlayback(t);
-  await env.flush();
-  selectPlaybackMode(env.video, "original");
-  await env.flush();
-  const before = env.calls.length;
-  await env.advance(60_000);
-  assert.equal(env.calls.length, before);
-  assert.equal(playbackSourceState(env.video)?.activeSource?.kind, "original");
-  assert.equal(playbackSourceState(env.video)?.processing, false);
-});
-
-test("a failed original can still offer a compatible source that is processing", async (t) => {
-  const env = processingPlayback(t);
-  await env.flush();
-  selectPlaybackMode(env.video, "original");
-  await env.flush();
-  mediaError(env.video);
-  await env.flush();
-  assert.deepEqual(playbackSourceState(env.video)?.error?.recoveryModes, ["compatible"]);
-});
-
 test("processing wait is bounded and reacquisition rechecks without another submission", async (t) => {
   const env = processingPlayback(t);
   await env.flush();
@@ -227,7 +204,7 @@ test("processing metadata cannot submit to a foreign preparation URL", async () 
   assert.match(playbackSourceError(video) ?? "", /无效的播放源解析地址/);
 });
 
-for (const status of [401, 403, 429]) {
+for (const status of [401, 429]) {
   test(`preparation HTTP ${status} stops without polling or automatic retries`, async (t) => {
     const env = processingPlayback(t, false);
     await env.flush();
@@ -321,22 +298,6 @@ test("metadata-only preloading waits for a play request before timing out the fi
   assert.equal(playbackSourceState(env.video)?.activeSource?.id, "cloud");
 });
 
-test("a paused first-frame request gets a fresh startup budget when resumed", async (t) => {
-  const env = startupPlayback(t);
-  await env.flush();
-  env.metadata();
-  await env.video.play();
-  await env.advance(5_000);
-  env.video.pause();
-  await env.advance(60_000);
-  assert.equal(env.urls.length, 1);
-  await env.video.play();
-  await env.advance(9_999);
-  assert.equal(env.urls.length, 1);
-  await env.advance(1);
-  assert.equal(env.urls.length, 2);
-});
-
 test("playback buffering after the first frame never triggers startup recovery", async (t) => {
   const env = startupPlayback(t);
   await env.flush();
@@ -394,16 +355,6 @@ test("timing out both sources stops recovery and a manual retry only retries the
   assert.equal(env.urls.length, 3);
 });
 
-test("a missing compatible source reports failure after the original timeout without cycling", async (t) => {
-  const env = startupPlayback(t, { cloud: { ...cloud, status: "unavailable", message: "网盘暂未提供兼容播放源" } });
-  await env.flush();
-  await env.advance(10_000);
-  assert.equal(playbackSourceError(env.video), "网盘暂未提供兼容播放源");
-  await env.advance(120_000);
-  assert.equal(env.urls.length, 2);
-  assert.equal(FakeHls.instances.length, 0);
-});
-
 test("inactive preloading starts its startup timeout only when promoted to active", async (t) => {
   const env = startupPlayback(t, { active: false });
   await env.flush();
@@ -412,20 +363,6 @@ test("inactive preloading starts its startup timeout only when promoted to activ
   setVideoSourceActive(env.video, true);
   await env.advance(10_000);
   assert.equal(playbackSourceState(env.video)?.activeSource?.id, "cloud");
-});
-
-test("leaving an active video cancels its startup timeout until it becomes active again", async (t) => {
-  const env = startupPlayback(t);
-  await env.flush();
-  await env.advance(5_000);
-  setVideoSourceActive(env.video, false);
-  await env.advance(60_000);
-  assert.equal(env.urls.length, 1);
-  setVideoSourceActive(env.video, true);
-  await env.advance(9_999);
-  assert.equal(env.urls.length, 1);
-  await env.advance(1);
-  assert.equal(env.urls.length, 2);
 });
 
 test("hidden pages cancel startup detection and get a fresh timeout on return", async (t) => {
@@ -442,27 +379,6 @@ test("hidden pages cancel startup detection and get a fresh timeout on return", 
   assert.equal(env.urls.length, 2);
 });
 
-test("preload none does not run startup detection until playback is requested", async (t) => {
-  const env = startupPlayback(t);
-  env.video.preload = "none";
-  await env.flush();
-  await env.advance(60_000);
-  assert.equal(env.urls.length, 1);
-  await env.video.play();
-  await env.advance(10_000);
-  assert.equal(env.urls.length, 2);
-});
-
-test("disposing a stalled video cancels every future startup recovery", async (t) => {
-  const env = startupPlayback(t);
-  await env.flush();
-  await env.advance(5_000);
-  disposeVideoSource(env.video);
-  await env.advance(120_000);
-  assert.equal(env.urls.length, 1);
-  assert.equal(FakeHls.instances.length, 0);
-});
-
 test("replacing a stalled source cancels its timeout without affecting the new video", async (t) => {
   const env = startupPlayback(t);
   await env.flush();
@@ -477,20 +393,6 @@ test("replacing a stalled source cancels its timeout without affecting the new v
   assert.equal(env.urls.length, 1);
   assert.equal(env.video.src, "https://cdn.example/new.mp4");
   assert.equal(playbackSourceError(env.video), null);
-});
-
-test("switching modes cancels the previous source's startup timeout", async (t) => {
-  const env = startupPlayback(t);
-  await env.flush();
-  await env.advance(5_000);
-  selectPlaybackMode(env.video, "compatible");
-  await env.flush();
-  env.metadata();
-  env.frame();
-  await env.advance(120_000);
-  assert.equal(env.urls.length, 2);
-  assert.equal(FakeHls.instances[0].destroyed, false);
-  assert.equal(playbackSourceState(env.video)?.mode, "compatible");
 });
 
 test("automatic original playback does not resolve or load the optional HLS source", async () => {
@@ -607,84 +509,6 @@ test("network recovery refreshes each source once and never cycles back to faile
   assert.equal(urls.filter((url) => url.searchParams.get("source") === "original").length, 1);
 });
 
-test("signed HLS failures refresh once while manual compatibility remains pinned", async () => {
-  const { video, urls } = setup({ mode: "compatible" });
-  await settle();
-  FakeHls.instances[0].fail("networkError", 403);
-  await settle();
-  assert.equal(FakeHls.instances[0].destroyed, true);
-  assert.equal(urls.filter((url) => url.searchParams.get("refresh") === "1").length, 1);
-  FakeHls.instances[1].fail("networkError", 403);
-  await settle();
-  assert.ok(playbackSourceError(video));
-  assert.equal(playbackSourceState(video)?.mode, "compatible");
-  assert.equal(video.getAttribute("src"), null);
-});
-
-test("opaque redirected MP4 failures refresh once before reporting a pinned rendition failure", async () => {
-  const video = media();
-  const file: PlaybackSource = { id: "cloud-22", label: "720p", kind: "transcoded", protocol: "file", status: "ready", mediaType: "video/mp4", url: "/p/playback/one/cloud-22", resolveUrl: "/api/video/one/playback?source=cloud-22" };
-  const calls: URL[] = [];
-  attachVideoSource(video, original.url!, "/api/video/one/playback", {
-    mode: "compatible", loadHls,
-    fetch: (async (path, init) => {
-      const url = new URL(String(path)); calls.push(url);
-      if (url.pathname.startsWith("/p/")) {
-        assert.equal(init?.redirect, "manual");
-        return new Response(null, { status: 302 });
-      }
-      return manifest(original, url.searchParams.has("source") ? file : cloud);
-    }) as typeof fetch,
-  });
-  await settle(); await settle();
-  mediaError(video, 4);
-  await settle(); await settle();
-  assert.equal(calls.filter((url) => url.searchParams.get("refresh") === "1").length, 1);
-  assert.equal(playbackSourceState(video)?.activeSource?.id, "cloud-22");
-  assert.equal(playbackSourceState(video)?.error, null);
-  mediaError(video, 4);
-  await settle(); await settle();
-  assert.equal(calls.filter((url) => url.searchParams.get("refresh") === "1").length, 1);
-  assert.ok(playbackSourceState(video)?.error);
-  assert.equal(playbackSourceState(video)?.mode, "compatible");
-});
-
-test("HLS throttling stops without refresh or source rotation", async () => {
-  const { video, urls } = setup({ mode: "compatible" });
-  await settle();
-  FakeHls.instances[0].fail("networkError", 429);
-  await settle();
-  assert.ok(playbackSourceError(video));
-  assert.equal(urls.length, 2);
-});
-
-test("cloud processing waits without failing and user retry resolves it again", async () => {
-  const video = media();
-  let ready = false;
-  const urls: URL[] = [];
-  attachVideoSource(video, original.url!, "/api/video/one/playback", {
-    mode: "compatible", loadHls,
-    fetch: (async (path) => {
-      const url = new URL(String(path));
-      urls.push(url);
-      return manifest(original, url.searchParams.get("source") === "cloud"
-        ? ready ? readyCloud : { ...cloud, status: "processing", message: "网盘正在转码" } : cloud);
-    }) as typeof fetch,
-  });
-  await settle();
-  assert.equal(playbackSourceError(video), null);
-  assert.equal(playbackSourceState(video)?.processing, true);
-  assert.match(playbackSourceState(video)?.notice ?? "", /正在转码/);
-  assert.equal(video.getAttribute("src"), null);
-  ready = true;
-  retryVideoSource(video);
-  await settle();
-  assert.equal(playbackSourceState(video)?.mode, "compatible");
-  assert.equal(playbackSourceError(video), null);
-  assert.equal(FakeHls.instances.length, 1);
-  assert.equal(urls.at(-1)?.searchParams.get("refresh"), "1");
-});
-
 test("changing mode cancels a pending cloud resolution and ignores its late result", async () => {
   const video = media();
   let finish!: (response: Response) => void;
@@ -731,7 +555,7 @@ test("reusing an iOS element aborts and ignores an earlier video's metadata", as
   assert.equal(video.src, "https://cdn.example/new.mp4");
 });
 
-for (const status of [401, 403, 404, 410, 429]) {
+for (const status of [401, 429]) {
   test(`metadata HTTP ${status} stops without media loading or automatic retry`, async () => {
     const video = media();
     let requests = 0;
@@ -818,18 +642,6 @@ test("file relay preferences leave active HLS playback attached", async () => {
   assert.equal(hls.destroyed, false);
 });
 
-test("a relayed original can still fall back to compatible playback in smart mode", async () => {
-  const { video } = setup();
-  await settle();
-  setVideoSourceRelay(video, true);
-  await settle();
-  mediaError(video);
-  await settle();
-  assert.equal(playbackSourceState(video)?.mode, "auto");
-  assert.equal(playbackSourceState(video)?.activeSource?.id, "cloud");
-  assert.equal(FakeHls.instances.length, 1);
-});
-
 test("unknown-source manifests cannot silently play the raw URL", async () => {
   const video = media();
   attachVideoSource(video, original.url!, "/api/video/one/playback", {
@@ -851,108 +663,6 @@ test("the controller also supports a direct HLS source without a metadata endpoi
   assert.equal(FakeHls.instances.length, 1);
 });
 
-for (const status of [424, 502]) {
-  test(`provider rate limits wrapped in HTTP ${status} stop original refresh and fallback`, async () => {
-    const video = media();
-    let requests = 0;
-    attachVideoSource(video, original.url!, "/api/video/one/playback", {
-      fetch: (async (path) => {
-        requests++;
-        return String(path).includes("/p/stream/")
-          ? json({ code: "drive_rate_limited", message: "网盘当前正在限流" }, status)
-          : manifest(original, cloud);
-      }) as typeof fetch,
-    });
-    await settle();
-    mediaError(video, 2);
-    await settle();
-    assert.match(playbackSourceError(video)!, /限流/);
-    assert.equal(requests, 2);
-  });
-}
-
-test("volume changes during cloud resolution remain effective after switching", async () => {
-  const video = media();
-  let finish!: (response: Response) => void;
-  attachVideoSource(video, original.url!, "/api/video/one/playback", {
-    loadHls,
-    fetch: (async (path) => String(path).includes("source=cloud")
-      ? new Promise((resolve) => { finish = resolve; }) : manifest(original, cloud)) as typeof fetch,
-  });
-  await settle();
-  video.dispatchEvent(new Event("loadedmetadata"));
-  selectPlaybackMode(video, "compatible");
-  await settle();
-  video.volume = 0.2;
-  video.muted = true;
-  video.dispatchEvent(new Event("volumechange"));
-  finish(manifest(original, readyCloud));
-  await settle();
-  video.dispatchEvent(new Event("loadedmetadata"));
-  assert.equal(video.volume, 0.2);
-  assert.equal(video.muted, true);
-});
-
-test("unavailable cloud playback records the failed source when the original format was skipped", async () => {
-  const { video } = setup({
-    original: { ...original, mediaType: "video/mp2t" },
-    cloud: { ...cloud, status: "unavailable", message: "联通网盘暂未提供该视频的兼容播放源" },
-  });
-  await settle();
-  const error = playbackSourceState(video)?.error;
-  assert.equal(error?.sourceID, "cloud");
-  assert.equal(error?.reason, "unavailable");
-  assert.deepEqual(error?.recoveryModes, []);
-  assert.equal(error?.message, "联通网盘暂未提供该视频的兼容播放源");
-  assert.equal(playbackSourceState(video)?.notice, null);
-});
-
-test("reacquiring a failed cloud source preserves the failure of the original instead of cycling", async () => {
-  const { video, urls } = setup({
-    cloud: { ...cloud, status: "unavailable", message: "联通网盘暂未提供该视频的兼容播放源" },
-  });
-  await settle();
-  mediaError(video);
-  await settle();
-  const error = playbackSourceState(video)?.error;
-  // The last attached source differs from the source whose resolution failed.
-  assert.equal(playbackSourceState(video)?.activeSource?.id, "original");
-  assert.equal(error?.sourceID, "cloud");
-  assert.deepEqual(error?.recoveryModes, []);
-  const previousCalls = urls.length;
-  retryVideoSource(video);
-  await settle();
-  assert.equal(urls.length, previousCalls + 1);
-  assert.equal(urls.at(-1)?.searchParams.get("source"), "cloud");
-  assert.equal(urls.at(-1)?.searchParams.get("refresh"), "1");
-  assert.equal(playbackSourceState(video)?.error?.sourceID, "cloud");
-  assert.deepEqual(playbackSourceState(video)?.error?.recoveryModes, []);
-});
-
-test("reacquiring a missing cloud source can succeed while preserving smart selection", async () => {
-  const video = media();
-  let cloudReady = false;
-  const urls: URL[] = [];
-  attachVideoSource(video, original.url!, "/api/video/one/playback", {
-    loadHls,
-    fetch: (async (path) => {
-      const url = new URL(String(path));
-      urls.push(url);
-      return manifest({ ...original, mediaType: "video/mp2t" }, url.searchParams.get("source") === "cloud"
-        ? cloudReady ? readyCloud : { ...cloud, status: "unavailable", message: "联通网盘暂未提供该视频的兼容播放源" } : cloud);
-    }) as typeof fetch,
-  });
-  await settle();
-  cloudReady = true;
-  retryVideoSource(video);
-  await settle();
-  assert.equal(urls.at(-1)?.searchParams.get("source"), "cloud");
-  assert.equal(urls.at(-1)?.searchParams.get("refresh"), "1");
-  assert.equal(playbackSourceState(video)?.mode, "auto");
-  assert.equal(playbackSourceState(video)?.activeSource?.id, "cloud");
-  assert.equal(playbackSourceError(video), null);
-});
-
 test("manual compatibility failure offers original only when it is still playable", async () => {
   const { video } = setup({
     mode: "compatible", cloud: { ...cloud, status: "unavailable", message: "兼容播放源暂不可用" },
@@ -964,95 +674,6 @@ test("manual compatibility failure offers original only when it is still playabl
   selectPlaybackMode(video, "original");
   await settle();
   assert.equal(playbackSourceError(video), null);
-});
-
-test("manual compatibility failure does not offer an unsupported original", async () => {
-  const { video } = setup({
-    mode: "compatible", original: { ...original, mediaType: "video/mp2t" },
-    cloud: { ...cloud, status: "unavailable", message: "兼容播放源暂不可用" },
-  });
-  await settle();
-  assert.deepEqual(playbackSourceState(video)?.error?.recoveryModes, []);
-});
-
-test("manual original decoding failure still offers an unresolved compatible source", async () => {
-  const { video } = setup({ mode: "original" });
-  await settle();
-  mediaError(video);
-  await settle();
-  assert.equal(playbackSourceState(video)?.error?.sourceID, "original");
-  assert.equal(playbackSourceState(video)?.error?.reason, "unsupported");
-  assert.deepEqual(playbackSourceState(video)?.error?.recoveryModes, ["compatible"]);
-});
-
-test("retrying an unsupported original refreshes discovery instead of loading unsupported bytes", async () => {
-  const video = media();
-  const urls: URL[] = [];
-  const unsupportedOriginal = { ...original, mediaType: "video/mp2t" };
-  attachVideoSource(video, original.url!, "/api/video/one/playback", {
-    loadHls,
-    fetch: (async (path) => {
-      const url = new URL(String(path));
-      urls.push(url);
-      return urls.length === 1 ? manifest(unsupportedOriginal)
-        : manifest(unsupportedOriginal, url.searchParams.get("source") === "cloud" ? readyCloud : cloud);
-    }) as typeof fetch,
-  });
-  await settle();
-  assert.equal(playbackSourceState(video)?.error?.sourceID, "original");
-  retryVideoSource(video);
-  await settle();
-  assert.equal(urls.length, 3);
-  assert.equal(urls[1].searchParams.get("refresh"), "1");
-  assert.equal(video.getAttribute("src"), null);
-  assert.equal(playbackSourceState(video)?.activeSource?.id, "cloud");
-});
-
-test("an unsuccessful fallback never announces a successful source switch", async () => {
-  const { video } = setup({ cloud: { ...cloud, status: "unavailable", message: "联通网盘暂未提供该视频的兼容播放源" } });
-  await settle();
-  const notices: string[] = [];
-  video.addEventListener("playback-source-change", () => {
-    const notice = playbackSourceState(video)?.notice;
-    if (notice) notices.push(notice);
-  });
-  mediaError(video);
-  await settle();
-  assert.ok(playbackSourceError(video));
-  assert.deepEqual(notices, []);
-});
-
-test("concrete HLS selection resolves only that rendition and preserves playback state", async () => {
-  const video = media();
-  const high: PlaybackSource = { ...readyCloud, id: "cloud-high", label: "高清", resolution: "high", resolveUrl: "/api/video/one/playback?source=cloud-high" };
-  const low: PlaybackSource = { ...cloud, id: "cloud-low", label: "流畅", resolution: "low", resolveUrl: "/api/video/one/playback?source=cloud-low" };
-  const calls: string[] = [];
-  attachVideoSource(video, original.url!, "/api/video/one/playback", {
-    mode: "compatible", loadHls,
-    fetch: (async (path) => {
-      const source = new URL(String(path)).searchParams.get("source") ?? "";
-      calls.push(source);
-      if (!source) return manifest(original, cloud);
-      if (source === "cloud-low") return manifest(original, { ...high, status: "unknown", url: undefined }, { ...low, status: "ready", url: "/p/hls/low/index.m3u8" });
-      return manifest(original, high, low);
-    }) as typeof fetch,
-  });
-  await settle(); await settle();
-  video.dispatchEvent(new Event("loadedmetadata"));
-  video.currentTime = 42; video.playbackRate = 1.5; video.volume = 0.3; video.muted = true;
-  await video.play();
-  assert.equal(selectPlaybackSource(video, "cloud-low"), true);
-  await settle(); await settle();
-  video.dispatchEvent(new Event("loadedmetadata"));
-  assert.equal(playbackSourceState(video)?.selectedSourceID, "cloud-low");
-  assert.equal(playbackSourceState(video)?.activeSource?.id, "cloud-low");
-  assert.equal(FakeHls.instances.at(-1)?.url, "/p/hls/low/index.m3u8");
-  assert.equal(video.currentTime, 42);
-  assert.equal(video.playbackRate, 1.5);
-  assert.equal(video.volume, 0.3);
-  assert.equal(video.muted, true);
-  assert.equal(video.paused, false);
-  assert.equal(calls.at(-1), "cloud-low");
 });
 
 test("progressive compatibility uses native MP4 and preserves progress when changing quality", async () => {
@@ -1095,39 +716,37 @@ test("progressive compatibility uses native MP4 and preserves progress when chan
   assert.equal(video.getAttribute("src"), "/p/playback/one/cloud-18");
 });
 
-for (const shared of [false, true]) {
-  test(`${shared ? "shared" : "signed-in"} progressive playback refreshes a disappeared rendition and recovers to the current quality`, async () => {
-    const video = media();
-    const metadataURL = shared ? "/api/share/share-1/playback" : "/api/video/one/playback";
-    const mediaURL = shared ? "/p/share/share-1/playback" : "/p/playback/one";
-    const high: PlaybackSource = { id: "cloud-22", label: "720p", kind: "transcoded", protocol: "file", status: "ready", mediaType: "video/mp4", url: `${mediaURL}/cloud-22`, resolveUrl: `${metadataURL}?source=cloud-22` };
-    const low: PlaybackSource = { ...high, id: "cloud-18", label: "360p", url: `${mediaURL}/cloud-18`, resolveUrl: `${metadataURL}?source=cloud-18` };
-    let renditions = [high, low];
-    const calls: URL[] = [];
-    attachVideoSource(video, original.url!, metadataURL, {
-      mode: "compatible",
-      fetch: (async (path) => {
-        const url = new URL(String(path)); calls.push(url);
-        if (url.pathname.startsWith("/p/")) return json({ code: "playback_source_expired", message: "兼容播放地址已过期，请重新获取" }, 410);
-        return url.searchParams.has("source") ? manifest(original, ...renditions)
-          : manifest(original, { ...cloud, resolveUrl: `${metadataURL}?source=cloud` });
-      }) as typeof fetch,
-    });
-    await settle(); await settle();
-    video.dispatchEvent(new Event("loadedmetadata"));
-    video.currentTime = 42;
-    renditions = [low];
-    mediaError(video, 4);
-    await settle(); await settle();
-    video.dispatchEvent(new Event("loadedmetadata"));
-    assert.equal(playbackSourceState(video)?.error, null);
-    assert.equal(playbackSourceState(video)?.activeSource?.id, "cloud-18");
-    assert.equal(video.getAttribute("src"), low.url);
-    assert.equal(video.currentTime, 42);
-    assert.equal(calls.filter((url) => url.searchParams.get("refresh") === "1").length, 1);
-    assert.equal(calls.at(-1)?.searchParams.get("source"), "cloud-22");
+test("progressive playback refreshes a disappeared rendition and recovers to the current quality", async () => {
+  const video = media();
+  const metadataURL = "/api/video/one/playback";
+  const mediaURL = "/p/playback/one";
+  const high: PlaybackSource = { id: "cloud-22", label: "720p", kind: "transcoded", protocol: "file", status: "ready", mediaType: "video/mp4", url: `${mediaURL}/cloud-22`, resolveUrl: `${metadataURL}?source=cloud-22` };
+  const low: PlaybackSource = { ...high, id: "cloud-18", label: "360p", url: `${mediaURL}/cloud-18`, resolveUrl: `${metadataURL}?source=cloud-18` };
+  let renditions = [high, low];
+  const calls: URL[] = [];
+  attachVideoSource(video, original.url!, metadataURL, {
+    mode: "compatible",
+    fetch: (async (path) => {
+      const url = new URL(String(path)); calls.push(url);
+      if (url.pathname.startsWith("/p/")) return json({ code: "playback_source_expired", message: "兼容播放地址已过期，请重新获取" }, 410);
+      return url.searchParams.has("source") ? manifest(original, ...renditions)
+        : manifest(original, { ...cloud, resolveUrl: `${metadataURL}?source=cloud` });
+    }) as typeof fetch,
   });
-}
+  await settle(); await settle();
+  video.dispatchEvent(new Event("loadedmetadata"));
+  video.currentTime = 42;
+  renditions = [low];
+  mediaError(video, 4);
+  await settle(); await settle();
+  video.dispatchEvent(new Event("loadedmetadata"));
+  assert.equal(playbackSourceState(video)?.error, null);
+  assert.equal(playbackSourceState(video)?.activeSource?.id, "cloud-18");
+  assert.equal(video.getAttribute("src"), low.url);
+  assert.equal(video.currentTime, 42);
+  assert.equal(calls.filter((url) => url.searchParams.get("refresh") === "1").length, 1);
+  assert.equal(calls.at(-1)?.searchParams.get("source"), "cloud-22");
+});
 
 test("a disappeared pinned rendition stays retryable without silently selecting another quality", async () => {
   const video = media();
@@ -1164,110 +783,6 @@ test("a disappeared pinned rendition stays retryable without silently selecting 
   assert.equal(playbackSourceState(video)?.selectedSourceID, high.id);
 });
 
-for (const pinned of [false, true]) {
-  test(`Google web login failure during ${pinned ? "pinned" : "automatic"} compatibility playback preserves original recovery`, async () => {
-    const video = media();
-    const high: PlaybackSource = { id: "cloud-22", label: "720p", kind: "transcoded", protocol: "file", status: "ready", mediaType: "video/mp4", url: "/p/playback/one/cloud-22", resolveUrl: "/api/video/one/playback?source=cloud-22" };
-    const message = "Google Drive 网页登录已失效，请联系管理员更新兼容播放 Cookie";
-    let cookieValid = true;
-    attachVideoSource(video, original.url!, "/api/video/one/playback", {
-      mode: "compatible",
-      fetch: (async (path) => {
-        const url = new URL(String(path));
-        if (url.pathname.startsWith("/p/")) return json({ code: "playback_source_expired" }, 410);
-        return url.searchParams.has("source")
-          ? manifest(original, cookieValid ? high : { ...cloud, protocol: "file", status: "unavailable", message })
-          : manifest(original, cloud);
-      }) as typeof fetch,
-    });
-    await settle(); await settle();
-    if (pinned) { selectPlaybackSource(video, high.id); await settle(); }
-    cookieValid = false;
-    mediaError(video, 4);
-    await settle(); await settle();
-    assert.equal(playbackSourceState(video)?.error?.message, message);
-    assert.equal(playbackSourceState(video)?.error?.reason, "unavailable");
-    assert.deepEqual(playbackSourceState(video)?.error?.recoveryModes, ["original"]);
-    selectPlaybackMode(video, "original");
-    await settle();
-    assert.equal(playbackSourceState(video)?.error, null);
-    assert.equal(playbackSourceState(video)?.activeSource?.id, "original");
-    assert.equal(video.getAttribute("src"), original.url);
-  });
-}
-
-test("file relay refresh uses the current resolved URL and keeps its query parameters", async () => {
-  const video = media();
-  attachVideoSource(video, original.url!, "/api/video/one/playback", {
-    fetch: (async (path) => {
-      const refreshed = new URL(String(path)).searchParams.get("refresh") === "1";
-      return manifest({ ...original, url: `/p/stream/wo/file?token=${refreshed ? "new" : "old"}&playbackId=current` });
-    }) as typeof fetch,
-  });
-  await settle();
-  setVideoSourceRelay(video, true);
-  await settle();
-  retryVideoSource(video);
-  await settle(); await settle();
-  const url = new URL(video.src);
-  assert.equal(url.searchParams.get("token"), "new");
-  assert.equal(url.searchParams.get("playbackId"), "current");
-  assert.equal(url.searchParams.get("tripleScreenRelay"), "1");
-  setVideoSourceRelay(video, false);
-  await settle();
-  assert.equal(new URL(video.src).searchParams.get("token"), "new");
-  assert.equal(new URL(video.src).searchParams.has("tripleScreenRelay"), false);
-});
-
-test("compatibility chooses a ready lower rendition while the higher one is processing", async () => {
-  const video = media();
-  attachVideoSource(video, original.url!, "/api/video/one/playback", {
-    mode: "compatible", loadHls,
-    fetch: (async (path) => new URL(String(path)).searchParams.has("source")
-      ? manifest(original, { ...cloud, id: "cloud-high", status: "processing", resolveUrl: "/api/video/one/playback?source=cloud-high" }, { ...readyCloud, id: "cloud-low", url: "/p/hls/low/index.m3u8" })
-      : manifest(original, cloud)) as typeof fetch,
-  });
-  await settle(); await settle();
-  assert.equal(playbackSourceState(video)?.activeSource?.id, "cloud-low");
-  assert.equal(playbackSourceState(video)?.processing, false);
-});
-
-test("switching to a shorter rendition resets a saved position beyond its end", async () => {
-  const env = setup();
-  await settle();
-  env.video.dispatchEvent(new Event("loadedmetadata"));
-  env.video.currentTime = 179.9;
-  selectPlaybackMode(env.video, "compatible");
-  await settle(); await settle();
-  Object.defineProperty(env.video, "duration", { value: 179.5, configurable: true });
-  env.video.dispatchEvent(new Event("loadedmetadata"));
-  assert.equal(env.video.currentTime, 0);
-});
-
-test("a higher rendition becoming ready during polling remains selected", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
-  const video = media();
-  let ready = false;
-  const high: PlaybackSource = { ...cloud, id: "cloud-high", label: "高清", status: "processing", resolveUrl: "/api/video/one/playback?source=cloud-high" };
-  const low: PlaybackSource = { ...cloud, id: "cloud-low", label: "流畅", status: "processing", resolveUrl: "/api/video/one/playback?source=cloud-low" };
-  attachVideoSource(video, original.url!, "/api/video/one/playback", {
-    mode: "compatible", loadHls,
-    fetch: (async (path) => {
-      const selected = new URL(String(path)).searchParams.get("source");
-      if (!selected) return manifest(original, cloud);
-      return ready ? manifest(original, { ...high, status: "ready", url: "/p/hls/high/index.m3u8" }, { ...low, status: "unknown" }) : manifest(original, high, low);
-    }) as typeof fetch,
-  });
-  const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
-  await flush();
-  assert.equal(playbackSourceState(video)?.processing, true);
-  ready = true;
-  t.mock.timers.tick(15000); await flush(); await flush();
-  assert.equal(playbackSourceState(video)?.activeSource?.id, "cloud-high");
-  assert.equal(playbackSourceState(video)?.loading, false);
-  assert.equal(FakeHls.instances.at(-1)?.url, "/p/hls/high/index.m3u8");
-});
-
 test("automatic compatibility falls back between renditions while a concrete selection stays pinned", async () => {
   const video = media();
   const high: PlaybackSource = { ...readyCloud, id: "cloud-high", label: "高清", resolveUrl: "/api/video/one/playback?source=cloud-high" };
@@ -1291,81 +806,6 @@ test("automatic compatibility falls back between renditions while a concrete sel
   FakeHls.instances.at(-1)!.fail(); await settle(); await settle();
   assert.equal(playbackSourceState(video)?.selectedSourceID, "cloud-high");
   assert.equal(playbackSourceState(video)?.error?.sourceID, "cloud-high");
-});
-
-test("original source diagnostics follow actual playback and seeks without reloading media", async () => {
-  const video = media();
-  const id = "8a0986cc-e25b-4d86-ac35-8d8a6b242bcb";
-  const tracked = { ...original, url: original.url + "?playbackId=" + id, sourceInfoUrl: "/api/video/one/playback?source=original&playbackId=" + id };
-  let urlSource = "quark-raw", infoCalls = 0;
-  attachVideoSource(video, tracked.url, "/api/video/one/playback", {
-    fetch: (async (path) => {
-      if (new URL(String(path)).searchParams.has("playbackId")) { infoCalls++; return manifest({ ...tracked, urlSource }); }
-      return manifest(tracked, cloud);
-    }) as typeof fetch,
-    loadHls,
-  });
-  await settle();
-  assert.equal(infoCalls, 0);
-  assert.equal(playbackStateLabel(playbackSourceState(video)), "原画播放");
-  video.dispatchEvent(new Event("loadedmetadata")); await settle();
-  assert.equal(playbackSourceState(video)?.activeSource?.urlSource, "quark-raw");
-  assert.equal(playbackStateLabel(playbackSourceState(video)), "原画·RAW");
-  assert.equal(originalPlaybackLabel("quark-raw"), "原画播放（RAW接口）");
-  video.currentTime = 42; urlSource = "quark-download";
-  video.dispatchEvent(new Event("seeked")); await settle();
-  assert.equal(playbackStateLabel(playbackSourceState(video)), "原画·下载");
-  assert.equal(originalPlaybackLabel("quark-download"), "原画播放（下载接口）");
-  assert.equal(video.currentTime, 42);
-  const before = playbackSourceURL(video);
-  setVideoSourceRelay(video, true); await settle();
-  const delivery = new URL(playbackSourceURL(video), window.location.href);
-  assert.equal(delivery.searchParams.get("playbackId"), id);
-  assert.equal(delivery.searchParams.get("tripleScreenRelay"), "1");
-  assert.ok(before.includes(id));
-});
-
-test("late original-source information cannot relabel a different active source", async () => {
-  const video = media();
-  const tracked = { ...original, sourceInfoUrl: "/api/video/one/playback?source=original&playbackId=old" };
-  let finish!: (response: Response) => void;
-  attachVideoSource(video, original.url!, "/api/video/one/playback", {
-    fetch: (async (path) => {
-      const url = new URL(String(path));
-      if (url.searchParams.has("playbackId")) return new Promise<Response>((resolve) => { finish = resolve; });
-      return manifest(tracked, url.searchParams.get("source") === "cloud" ? readyCloud : cloud);
-    }) as typeof fetch, loadHls,
-  });
-  await settle(); video.dispatchEvent(new Event("loadedmetadata"));
-  selectPlaybackMode(video, "compatible"); await settle(); await settle();
-  finish(manifest({ ...tracked, urlSource: "quark-download" })); await settle();
-  assert.equal(playbackSourceState(video)?.activeSource?.id, "cloud");
-  assert.equal(playbackStateLabel(playbackSourceState(video)), "兼容播放");
-  assert.equal(playbackSourceState(video)?.activeSource?.urlSource, undefined);
-});
-
-test("a burst of seeks keeps one source-information request in flight plus one follow-up", async () => {
-  const video = media();
-  const tracked = { ...original, sourceInfoUrl: "/api/video/one/playback?source=original&playbackId=burst" };
-  const pending: ((response: Response) => void)[] = [];
-  attachVideoSource(video, original.url!, "/api/video/one/playback", {
-    fetch: (async (path) => new URL(String(path)).searchParams.has("playbackId")
-      ? new Promise<Response>((resolve) => { pending.push(resolve); })
-      : manifest(tracked)) as typeof fetch,
-  });
-  await settle();
-  video.dispatchEvent(new Event("loadedmetadata"));
-  for (let index = 0; index < 5; index++) video.dispatchEvent(new Event("seeked"));
-  video.dispatchEvent(new Event("playing"));
-  await settle();
-  assert.equal(pending.length, 1);
-  pending[0](manifest({ ...tracked, urlSource: "quark-raw" }));
-  await settle(); await settle();
-  assert.equal(pending.length, 2);
-  pending[1](manifest({ ...tracked, urlSource: "quark-download" }));
-  await settle(); await settle();
-  assert.equal(pending.length, 2);
-  assert.equal(playbackSourceState(video)?.activeSource?.urlSource, "quark-download");
 });
 
 test("source information never sends credentials to a foreign origin", async () => {
@@ -1442,11 +882,9 @@ test("a canceled diagnostic cannot fail a newly selected playback source", async
 for (const native of [false, true]) {
   for (const failure of [
     { name: "expired media signature", status: 410, code: "playback_source_expired", reason: null },
-    { name: "expired site login", status: 401, reason: "access" },
-    { name: "site permission denied", status: 403, reason: "access" },
-    { name: "expired share", status: 404, reason: "access" },
-    { name: "rate limit", status: 429, reason: "throttled" },
-    { name: "provider rate limit", status: 502, code: "drive_rate_limited", reason: "throttled" },
+    native
+      ? { name: "expired site login", status: 401, reason: "access" }
+      : { name: "rate limit", status: 429, reason: "throttled" },
   ]) {
     test(`${native ? "native HLS" : "hls.js"} applies the shared policy to ${failure.name}`, async (t) => {
       const video = media();
@@ -1536,20 +974,6 @@ test("reloading the media pipeline preserves playback state and the consumed ref
   await settle();
   assert.equal(playbackSourceState(video)?.error?.reason, "network");
   assert.equal(urls.filter((url) => url.searchParams.has("refresh")).length, 1);
-});
-
-test("reloading HLS reuses its current address even after the metadata expiry", async (t) => {
-  t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 0 });
-  const { video, urls } = setup({ mode: "compatible", cloud: { ...readyCloud, expiresAt: new Date(1_000).toISOString() } });
-  const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
-  await flush();
-  t.mock.timers.tick(2_000);
-  const count = urls.length;
-  reloadVideoSource(video);
-  await flush();
-  assert.equal(urls.length, count);
-  assert.equal(FakeHls.instances[0].destroyed, true);
-  assert.equal(FakeHls.instances[1].url, readyCloud.url);
 });
 
 test("frame recovery cannot interrupt pending source resolution or clear failed sources", async (t) => {

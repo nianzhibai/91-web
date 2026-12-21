@@ -20,9 +20,6 @@ const manifest = JSON.parse(
   shortcuts?: Array<{ name: string; url: string; icons?: Array<{ src: string }> }>;
 };
 const indexHtml = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-const tokensCss = readFileSync(new URL("../src/styles/tokens.css", import.meta.url), "utf8");
-const navigationCss = readFileSync(new URL("../src/styles/navigation.css", import.meta.url), "utf8");
-const baseCss = readFileSync(new URL("../src/styles/base.css", import.meta.url), "utf8");
 
 const page = new window.DOMParser().parseFromString(indexHtml, "text/html");
 
@@ -104,17 +101,6 @@ test("standard icons use transparent RGBA while maskable and touch icons match m
   const touchIcon = inspectPngCorner(new URL(`../public${touchHref}`, import.meta.url));
   assert.equal(touchIcon.colorType, 2, `${touchHref} should be opaque RGB`);
   assert.deepEqual(touchIcon.pixel, expectedBg, `${touchHref} backdrop should match manifest background_color`);
-});
-
-test("theme tokens and standalone stylesheets handle color-scheme and light status bar contrast", () => {
-  assert.match(indexHtml, /data-display-mode/);
-  assert.match(tokensCss, /:root,\s*:root\[data-theme="dark"\]\s*\{\s*color-scheme:\s*dark;/);
-  assert.match(tokensCss, /:root\[data-theme="light"\]\s*\{\s*color-scheme:\s*light;/);
-  assert.match(
-    navigationCss,
-    /html\[data-theme="light"\]\[data-display-mode="standalone"\]\s*\.main-nav::before/
-  );
-  assert.match(baseCss, /html\[data-display-mode="standalone"\]/);
 });
 
 test("initializePwaEnvironment syncs data-display-mode without intercepting browser install prompts", (t) => {

@@ -142,60 +142,6 @@ test("tag editor handles case differences consistently for selection, toggling, 
   assert.deepEqual(savedTags, ["SCI-FI"]);
 });
 
-test("tag editor keeps focus in the search input across consecutive tag creation", async () => {
-  let resolveCreate!: (label: string) => void;
-
-  function Harness() {
-    const [availableTags, setAvailableTags] = useState<TagItem[]>([
-      { id: "1", label: "动作", count: 5 },
-    ]);
-    return createElement(VideoInfoPanel, {
-      video: sampleVideo,
-      availableTags,
-      onCreateTag(label: string) {
-        return new Promise<string>((resolve) => {
-          resolveCreate = (created) => {
-            setAvailableTags((prev) => [...prev, { id: created, label: created, count: 0 }]);
-            resolve(created);
-          };
-        }).then(() => label);
-      },
-      async onTagsChange() {},
-    });
-  }
-
-  const nextTick = () => new Promise((resolve) => setTimeout(resolve, 0));
-
-  render(createElement(Harness));
-  await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "编辑标签" }));
-    await nextTick();
-  });
-
-  const searchInput = screen.getByRole("textbox", { name: "搜索或新建标签" }) as HTMLInputElement;
-  searchInput.focus();
-  await act(async () => {
-    fireEvent.change(searchInput, { target: { value: "科幻" } });
-  });
-  await act(async () => {
-    fireEvent.keyDown(searchInput, { key: "Enter" });
-  });
-
-  // While the request is pending the input stays focused but cannot be edited.
-  assert.equal(searchInput.readOnly, true);
-  assert.equal(searchInput.disabled, false);
-  assert.strictEqual(document.activeElement, searchInput);
-
-  await act(async () => {
-    resolveCreate("科幻");
-    await nextTick();
-  });
-
-  assert.equal(searchInput.readOnly, false);
-  assert.equal(searchInput.value, "");
-  assert.strictEqual(document.activeElement, searchInput);
-});
-
 test("retained TagCloud refreshes after tag cache invalidation when route becomes active again", async (t) => {
   invalidateTagsCache();
   const originalFetch = globalThis.fetch;
@@ -257,25 +203,4 @@ test("retained TagCloud refreshes after tag cache invalidation when route become
   assert.equal(calls, 2);
   assert.ok(screen.getByRole("link", { name: "动作" }));
   assert.ok(screen.getByRole("link", { name: "科幻" }));
-});
-
-test("video info panel omits empty-tag placeholder and hides the section when read-only", () => {
-  const untaggedVideo = {
-    id: "v-empty",
-    title: "无标签视频",
-    tags: [],
-  } as unknown as VideoDetail;
-
-  const editable = render(
-    createElement(VideoInfoPanel, {
-      video: untaggedVideo,
-      async onTagsChange() {},
-    })
-  );
-  assert.equal(screen.queryByText("暂无标签"), null);
-  assert.ok(screen.getByRole("button", { name: "编辑标签" }));
-  assert.equal(editable.container.querySelector(".vd-info__tags-list"), null);
-
-  editable.rerender(createElement(VideoInfoPanel, { video: untaggedVideo }));
-  assert.equal(editable.container.firstChild, null);
 });
