@@ -155,6 +155,10 @@
     black calc(100% - var(--fade-end)), transparent calc(100% - var(--fade-end) / 2));
 }
 
+.home-primary-section .tag-cloud__strip {
+  justify-content: safe center;
+}
+
 .tag-cloud__strip::-webkit-scrollbar {
   display: none;
 }
