@@ -10,8 +10,8 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { Selector } from "@astryxdesign/core/Selector";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { AdminSelector } from "./AdminSelector";
 import * as api from "./api";
 import { useToast } from "@/components/ToastContext";
 import { NEW_PASSWORD_PLACEHOLDER, validatePassword } from "@/lib/passwordRules";
@@ -377,7 +377,7 @@ export function UsersPage() {
             />
           </div>
           <div className="admin-form__row">
-            <Selector
+            <AdminSelector
               label="角色"
               value={createRole}
               options={[

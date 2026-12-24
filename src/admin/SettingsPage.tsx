@@ -26,10 +26,10 @@ import {
   type NumberInputEntryError,
 } from "@astryxdesign/core/NumberInput";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { Selector } from "@astryxdesign/core/Selector";
 import { Switch } from "@astryxdesign/core/Switch";
 import { Tab, TabList } from "@astryxdesign/core/TabList";
 import { TimeInput, type ISOTimeString } from "@astryxdesign/core/TimeInput";
+import { AdminSelector } from "./AdminSelector";
 import { TelegramIcon } from "@/components/icons/TelegramIcon";
 import { useSearchParams } from "react-router";
 import { TelegramSettingsSection } from "./settings/TelegramSettingsSection";
@@ -674,7 +674,7 @@ export function SettingsPage() {
                       layout="inline"
                     >
                       <div className="admin-config-control admin-config-control--picker">
-                        <Selector
+                        <AdminSelector
                           id="nightly-timezone"
                           label="时区配置"
                           isLabelHidden
@@ -731,11 +731,12 @@ export function SettingsPage() {
                     layout="inline"
                   >
                     <div className="admin-config-control admin-config-control--picker">
-                      <Selector
+                      <AdminSelector
                         id="generationConcurrency"
                         label="生成并发"
                         isLabelHidden
                         size="sm"
+                        width={96}
                         value={String(draft.generationConcurrency)}
                         isDisabled={controlsDisabled}
                         status={!generationConcurrencyValid ? { type: "error" } : undefined}

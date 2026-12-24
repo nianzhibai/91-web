@@ -1,9 +1,9 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
-import { Selector } from "@astryxdesign/core/Selector";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { AdminSelector } from "../AdminSelector";
 import { DRIVE_KIND_META, DRIVE_KIND_ORDER } from "@/lib/driveKinds";
 import { DriveQRLogin, supportsDriveQRLogin } from "./DriveQRLogin";
 import {
@@ -239,7 +239,7 @@ export function DriveForm({
               )}
               <div className="admin-form__row">
                 {f.type === "select" ? (
-                  <Selector
+                  <AdminSelector
                     id={`${idPrefix}-credential-${f.key}`}
                     label={f.label}
                     value={form.creds[f.key] ?? f.defaultValue ?? ""}

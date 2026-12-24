@@ -14,7 +14,7 @@ import {
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
-import { Selector } from "@astryxdesign/core/Selector";
+import { AdminSelector } from "./AdminSelector";
 import * as api from "./api";
 import { AdminPagination } from "./AdminPagination";
 import { useAdminRouteActive } from "./AdminRouteCache";
@@ -231,7 +231,7 @@ function TelegramWorkspace() {
           <h3 id="tg-jobs">
             <History size={16} aria-hidden="true" />最近导入
           </h3>
-          <Selector
+          <AdminSelector
             label="任务状态"
             isLabelHidden
             size="sm"

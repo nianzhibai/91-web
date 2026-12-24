@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Selector } from "@astryxdesign/core/Selector";
+import { AdminSelector } from "../AdminSelector";
 import { kindLabel } from "./constants";
 import * as api from "../api";
 
@@ -25,7 +25,7 @@ export function CrawlerUploadTargetField({
 
   return (
     <div className="admin-form__row">
-      <Selector
+      <AdminSelector
         id={targetId}
         label="视频上传目标"
         value={value}

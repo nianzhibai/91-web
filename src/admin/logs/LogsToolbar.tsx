@@ -4,10 +4,10 @@ import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { MultiSelector } from "@astryxdesign/core/MultiSelector";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { Selector } from "@astryxdesign/core/Selector";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { Token } from "@astryxdesign/core/Token";
+import { AdminSelector } from "../AdminSelector";
 import { MOBILE_NAV_QUERY, useMediaQuery } from "@/lib/responsive";
 import type { AdminLogLevel, AdminLogMethod } from "../api";
 import {
@@ -129,7 +129,6 @@ export function LogsToolbar({
               size="sm"
               variant="secondary"
               placeholder="组件"
-              presentation="adaptive"
               hasSearch={componentOptions.length > 10}
               searchPlaceholder="搜索组件…"
               emptyText="暂无可选组件"
@@ -154,7 +153,7 @@ export function LogsToolbar({
           {/* Same order as the row reads: level, method, then status. */}
           {filters.source === "http" && (
             <>
-              <Selector
+              <AdminSelector
                 label="请求方法"
                 isLabelHidden
                 size="sm"
@@ -167,7 +166,7 @@ export function LogsToolbar({
                 ]}
                 onChange={(next) => update({ method: next === ALL ? "" : (next as AdminLogMethod) })}
               />
-              <Selector
+              <AdminSelector
                 label="状态码"
                 isLabelHidden
                 size="sm"

@@ -13,8 +13,8 @@ import {
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
-import { Selector } from "@astryxdesign/core/Selector";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { AdminSelector } from "./AdminSelector";
 import * as api from "./api";
 import { editorFormChanged, editorFormFromCrawler, editorFormWithImportedScript, type CrawlerEditorForm } from "./crawlerEditor";
 import { Modal } from "./Modal";
@@ -884,7 +884,7 @@ function CrawlerEditorModal({
             <div className="admin-crawler-params">
               <div className="admin-crawler-params__main">
                 <div className="admin-form__row">
-                  <Selector
+                  <AdminSelector
                     id="crawler-feed"
                     label="抓取栏目"
                     value={selectedFeed ? form.selectedFeedId : undefined}

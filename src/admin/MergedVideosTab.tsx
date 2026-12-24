@@ -3,8 +3,8 @@ import { RefreshCw, Trash2 } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
-import { Selector } from "@astryxdesign/core/Selector";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
+import { AdminSelector } from "./AdminSelector";
 import * as api from "./api";
 import { useToast } from "@/components/ToastContext";
 import { ConfirmModal } from "./ConfirmModal";
@@ -200,7 +200,7 @@ export function MergedVideosTab({
           ))}
         </div>
         <div className="admin-merged-filters__source-wrap">
-          <Selector
+          <AdminSelector
             label="按来源盘筛选已合并视频"
             isLabelHidden
             size="sm"

@@ -3,9 +3,9 @@ import {
   NumberInput,
   type NumberInputEntryError,
 } from "@astryxdesign/core/NumberInput";
-import { Selector } from "@astryxdesign/core/Selector";
 import { Switch } from "@astryxdesign/core/Switch";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { AdminSelector } from "../AdminSelector";
 import { TelegramIcon } from "@/components/icons/TelegramIcon";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
 import type { SettingsDraft, VisualField } from "./configYaml";
@@ -305,7 +305,7 @@ export function TelegramSettingsSection({
               </SettingsRow>
             </div>
             <div className="tg-fields tg-fields--thirds">
-              <Selector
+              <AdminSelector
                 label="最高分辨率"
                 value={String(draft.ytdlpMaxHeight)}
                 options={ytdlpHeightOptions(draft.ytdlpMaxHeight)}
@@ -313,7 +313,7 @@ export function TelegramSettingsSection({
                 onChange={(next) => onChange("ytdlpMaxHeight", Number(next))}
                 width="100%"
               />
-              <Selector
+              <AdminSelector
                 label="同时下载"
                 value={String(draft.ytdlpConcurrency)}
                 options={ytdlpConcurrencyOptions(draft.ytdlpConcurrency)}

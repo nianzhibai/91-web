@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Activity } from "lucide-react";
 import { Badge, type BadgeVariant } from "@astryxdesign/core/Badge";
-import { Selector } from "@astryxdesign/core/Selector";
+import { AdminSelector } from "../AdminSelector";
 import { useToast } from "@/components/ToastContext";
 import { syncPreviewSettings } from "@/lib/previewSettings";
 import { usePreviewPolicy } from "@/lib/usePreviewEnabled";
@@ -141,7 +141,7 @@ export function DriveGenerationPanel({
           >
             <span className="admin-drive-parallelism__label" aria-hidden="true">生成并发</span>
             <div className="admin-drive-parallelism__select-wrap">
-              <Selector
+              <AdminSelector
                 label="单盘生成并发"
                 isLabelHidden
                 size="sm"

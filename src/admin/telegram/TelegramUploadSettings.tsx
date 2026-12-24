@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CloudUpload } from "lucide-react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { Button } from "@astryxdesign/core/Button";
-import { Selector } from "@astryxdesign/core/Selector";
 import { TextInput } from "@astryxdesign/core/TextInput";
+import { AdminSelector } from "../AdminSelector";
 import * as api from "../api";
 import { useAdminRouteActive } from "../AdminRouteCache";
 import {
@@ -144,7 +144,7 @@ export function TelegramUploadSettings() {
       <form id="tg-upload-form" onSubmit={(event) => void save(event)}>
         <fieldset disabled={disabled}>
           <div className="tg-fields tg-fields--thirds">
-            <Selector
+            <AdminSelector
               label="目标网盘"
               value={draft?.telegramUploadDriveId ?? ""}
               isDisabled={disabled}
