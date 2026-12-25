@@ -405,6 +405,8 @@ body.admin-mobile-nav-open {
     right: var(--space-3);
     bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
     max-width: calc(100vw - (var(--space-3) * 2));
+    padding-inline: var(--space-3);
+    box-shadow: var(--shadow-md);
   }
 }
 
