@@ -173,6 +173,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.tg-cookie-list .is-confirming strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .tg-cookie-editor {
   display: grid;
   gap: 16px;

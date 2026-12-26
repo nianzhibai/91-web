@@ -335,11 +335,13 @@ test("YTDLPPanel cookies dialog supports saving immediately and deleting", async
   await act(async () => {
     fireEvent.click(within(document.body).getByRole("button", { name: "删除 youtube.com" }));
   });
-  const confirmModal = document.querySelector(".admin-modal--confirm");
-  assert.ok(confirmModal);
+  const dialog = within(view.getByRole("dialog", { name: "Cookies" }));
+  fireEvent.click(dialog.getByRole("button", { name: "取消" }));
+  assert.equal(deletedDomain, "");
+  fireEvent.click(dialog.getByRole("button", { name: "删除 youtube.com" }));
 
   await act(async () => {
-    fireEvent.click(within(confirmModal as HTMLElement).getByRole("button", { name: "删除" }));
+    fireEvent.click(dialog.getByRole("button", { name: "确认删除" }));
   });
   assert.equal(deletedDomain, "youtube.com");
   assert.ok(view.getByRole("button", { name: "添加" }));

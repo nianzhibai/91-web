@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Check, Link2, Trash2 } from "lucide-react";
 import { Button } from "@astryxdesign/core/Button";
-import { IconButton } from "@astryxdesign/core/IconButton";
 import { Link } from "@astryxdesign/core/Link";
 import { TextArea } from "@astryxdesign/core/TextArea";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import * as api from "../api";
 import { useAdminRouteActive } from "../AdminRouteCache";
-import { ConfirmModal } from "../ConfirmModal";
 import { Modal } from "../Modal";
 import { useAdminResource } from "../useAdminResource";
 import { useToast } from "@/components/ToastContext";
@@ -226,7 +224,12 @@ function CookiesDialog({
   const [error, setError] = useState("");
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState("");
+  const cancelDelete = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (pendingDelete) cancelDelete.current?.focus();
+  }, [pendingDelete]);
+
   const showForm = adding || cookies.length === 0;
 
   function resetForm() {
@@ -240,7 +243,6 @@ function CookiesDialog({
     resetForm();
     setAdding(false);
     setPendingDelete(null);
-    setDeleteError("");
     onClose();
   }
 
@@ -275,127 +277,138 @@ function CookiesDialog({
     if (!pendingDelete) return;
     const target = pendingDelete;
     setDeleting(true);
-    setDeleteError("");
+    setError("");
     try {
       await api.deleteYTDLPCookie(target);
       setPendingDelete(null);
       onDeleted(target);
     } catch (err) {
-      setDeleteError(errorMessage(err, "删除失败"));
+      setError(errorMessage(err, "删除失败"));
     } finally {
       setDeleting(false);
     }
   }
 
   return (
-    <>
-      <Modal
-        open={open}
-        title={showForm ? "添加 Cookies" : "Cookies"}
-        onClose={close}
-        error={error}
-        footer={
-          showForm ? (
-            <>
-              <Button
-                variant="ghost"
-                label="从文件读取"
-                className="tg-cookie-file"
-                isDisabled={saving}
-                onClick={() => fileInput.current?.click()}
-              />
-              <Button
-                variant="secondary"
-                label={cookies.length ? "返回" : "取消"}
-                isDisabled={saving}
-                onClick={() => {
-                  resetForm();
-                  if (cookies.length) setAdding(false);
-                  else close();
-                }}
-              />
-              <Button
-                variant="primary"
-                label="保存"
-                isLoading={saving}
-                isDisabled={saving || !domain.trim() || !content.trim()}
-                onClick={() => void save()}
-              />
-            </>
-          ) : (
-            <>
-              <Button variant="secondary" label="关闭" onClick={close} />
-              <Button variant="primary" label="添加" onClick={() => setAdding(true)} />
-            </>
-          )
-        }
-      >
-        {showForm ? (
-          <div className="tg-cookie-editor">
-            <TextInput
-              label="域名"
-              value={domain}
-              onChange={setDomain}
-              placeholder="youtube.com"
-              autoComplete="off"
-              hasSpellCheck={false}
+    <Modal
+      open={open}
+      title={showForm ? "添加 Cookies" : "Cookies"}
+      onClose={close}
+      error={error}
+      footer={
+        showForm ? (
+          <>
+            <Button
+              variant="ghost"
+              label="从文件读取"
+              className="tg-cookie-file"
               isDisabled={saving}
-              width="100%"
+              onClick={() => fileInput.current?.click()}
             />
-            <TextArea
-              label="内容"
-              value={content}
-              onChange={setContent}
-              placeholder="粘贴 cookies.txt"
-              autoComplete="off"
-              hasSpellCheck={false}
+            <Button
+              variant="secondary"
+              label={cookies.length ? "返回" : "取消"}
               isDisabled={saving}
-              width="100%"
+              onClick={() => {
+                resetForm();
+                if (cookies.length) setAdding(false);
+                else close();
+              }}
             />
-            <input
-              ref={fileInput}
-              type="file"
-              accept=".txt,text/plain"
-              onChange={(event) => void chooseFile(event)}
-              hidden
+            <Button
+              variant="primary"
+              label="保存"
+              isLoading={saving}
+              isDisabled={saving || !domain.trim() || !content.trim()}
+              onClick={() => void save()}
             />
-          </div>
+          </>
         ) : (
-          <ul className="tg-cookie-list">
-            {cookies.map((entry) => (
-              <li key={entry.domain}>
-                <strong>{entry.domain}</strong>
-                <time dateTime={entry.updatedAt}>
-                  {new Date(entry.updatedAt).toLocaleDateString()}
-                </time>
-                <IconButton
+          <>
+            <Button variant="secondary" label="关闭" isDisabled={deleting} onClick={close} />
+            <Button
+              variant="primary"
+              label="添加"
+              isDisabled={deleting}
+              onClick={() => {
+                setPendingDelete(null);
+                setError("");
+                setAdding(true);
+              }}
+            />
+          </>
+        )
+      }
+    >
+      {showForm ? (
+        <div className="tg-cookie-editor">
+          <TextInput
+            label="域名"
+            value={domain}
+            onChange={setDomain}
+            placeholder="youtube.com"
+            autoComplete="off"
+            hasSpellCheck={false}
+            isDisabled={saving}
+            width="100%"
+          />
+          <TextArea
+            label="内容"
+            value={content}
+            onChange={setContent}
+            placeholder="粘贴 cookies.txt"
+            autoComplete="off"
+            hasSpellCheck={false}
+            isDisabled={saving}
+            width="100%"
+          />
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".txt,text/plain"
+            onChange={(event) => void chooseFile(event)}
+            hidden
+          />
+        </div>
+      ) : (
+        <ul className="tg-cookie-list">
+          {cookies.map((entry) => {
+            const confirming = pendingDelete === entry.domain;
+            return (
+              <li key={entry.domain} className={confirming ? "is-confirming" : undefined}>
+                <strong title={entry.domain}>{entry.domain}</strong>
+                {confirming ? (
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    label="确认删除"
+                    isLoading={deleting}
+                    isDisabled={deleting}
+                    onClick={() => void confirmDelete()}
+                  />
+                ) : (
+                  <time dateTime={entry.updatedAt}>
+                    {new Date(entry.updatedAt).toLocaleDateString()}
+                  </time>
+                )}
+                <Button
+                  ref={confirming ? cancelDelete : undefined}
                   variant="ghost"
                   size="sm"
-                  label={`删除 ${entry.domain}`}
-                  tooltip="删除"
-                  icon={<Trash2 size={14} aria-hidden="true" />}
+                  label={confirming ? "取消" : `删除 ${entry.domain}`}
+                  isIconOnly={!confirming}
+                  icon={confirming ? undefined : <Trash2 size={14} aria-hidden="true" />}
+                  isDisabled={deleting}
                   onClick={() => {
-                    setDeleteError("");
-                    setPendingDelete(entry.domain);
+                    setError("");
+                    setPendingDelete(confirming ? null : entry.domain);
                   }}
                 />
               </li>
-            ))}
-          </ul>
-        )}
-      </Modal>
-      <ConfirmModal
-        open={pendingDelete !== null}
-        title="删除 Cookies"
-        message={`删除 ${pendingDelete ?? ""} 的 Cookies？`}
-        confirmText="删除"
-        hideIcon
-        danger
-        loading={deleting}
-        error={deleteError}
-        onCancel={() => setPendingDelete(null)}
-        onConfirm={() => void confirmDelete()}
-      />
-    </>
+            );
+          })}
+        </ul>
+      )}
+    </Modal>
   );
 }
