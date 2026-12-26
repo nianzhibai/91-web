@@ -17,6 +17,7 @@ import { TextInput } from "@astryxdesign/core/TextInput";
 import { AdminSelector } from "./AdminSelector";
 import * as api from "./api";
 import { editorFormChanged, editorFormFromCrawler, editorFormWithImportedScript, type CrawlerEditorForm } from "./crawlerEditor";
+import { EditorFooter } from "./EditorFooter";
 import { Modal } from "./Modal";
 import { ConfirmModal } from "./ConfirmModal";
 import { formatBytes } from "./storageFormat";
@@ -540,11 +541,12 @@ function CrawlerEditorModal({
 
   function requestClose() {
     if (busy) return;
-    if (editorFormChanged(form, initialForm)) setDiscardConfirmOpen(true);
+    if (editorFormChanged(form, initialForm)) setDiscardConfirmOpen((open) => !open);
     else onClose();
   }
 
   function set<K extends keyof CrawlerEditorForm>(key: K, value: CrawlerEditorForm[K]) {
+    setDiscardConfirmOpen(false);
     setForm((prev) => ({ ...prev, [key]: value }));
     setDialogError("");
   }
@@ -583,6 +585,7 @@ function CrawlerEditorModal({
   }
 
   function applyImportedScript(script: api.ImportCrawlerScriptResult) {
+    setDiscardConfirmOpen(false);
     setForm((prev) => editorFormWithImportedScript(prev, script));
     clearTest();
     setReplacingScript(false);
@@ -720,8 +723,12 @@ function CrawlerEditorModal({
       error={dialogError}
       className="admin-modal--crawler"
       footer={
-        <>
-          <Button variant="secondary" label="取消" onClick={requestClose} isDisabled={busy} />
+        <EditorFooter
+          confirmDiscard={discardConfirmOpen}
+          onCancel={requestClose}
+          onDiscard={onClose}
+          disabled={busy}
+        >
           <Button
             variant="primary"
             label={saving ? "保存中..." : "确认"}
@@ -729,10 +736,10 @@ function CrawlerEditorModal({
             isDisabled={busy || !form.scriptPath || !!feedError}
             onClick={save}
           />
-        </>
+        </EditorFooter>
       }
     >
-      <div className="admin-crawler-editor">
+      <div className="admin-crawler-editor" onFocusCapture={() => setDiscardConfirmOpen(false)}>
         <div className="admin-crawler-editor__grid">
           <section className="admin-crawler-panel admin-crawler-panel--script" aria-labelledby="crawler-script-heading">
             <header className="admin-crawler-panel__head">
@@ -982,17 +989,6 @@ function CrawlerEditorModal({
           )}
         </section>
       </div>
-      <ConfirmModal
-        open={discardConfirmOpen}
-        title="放弃未保存更改"
-        message="当前爬虫配置有未保存的更改，确定要放弃吗？"
-        confirmText="放弃更改"
-        danger
-        centerMessage
-        modalClassName="admin-modal--delete-confirm"
-        onCancel={() => setDiscardConfirmOpen(false)}
-        onConfirm={onClose}
-      />
     </Modal>
   );
 }

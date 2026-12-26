@@ -18,7 +18,7 @@ import * as api from "./api";
 import { AdminPageActions } from "./AdminPageActions";
 import { useToast } from "@/components/ToastContext";
 import { Modal } from "./Modal";
-import { ConfirmModal } from "./ConfirmModal";
+import { EditorFooter } from "./EditorFooter";
 import { formatBytes } from "./storageFormat";
 import { makeUniqueDriveId } from "./driveId";
 import {
@@ -119,6 +119,7 @@ export function DrivesPage() {
   function refreshDriveList() { return refresh(); }
 
   function openDriveModal(nextForm: FormState) {
+    setDiscardConfirmOpen(false);
     setForm(nextForm);
     setInitialForm(nextForm);
     setFormErrors({});
@@ -157,7 +158,7 @@ export function DrivesPage() {
   function requestCloseDriveModal() {
     if (saving) return;
     if (formDirty) {
-      setDiscardConfirmOpen(true);
+      setDiscardConfirmOpen((open) => !open);
       return;
     }
     setModalOpen(false);
@@ -170,6 +171,7 @@ export function DrivesPage() {
   }
 
   function handleFormChange(nextForm: FormState) {
+    setDiscardConfirmOpen(false);
     setForm(nextForm);
     setFormErrors((errors) => withoutChangedFieldErrors(errors, form, nextForm));
     setDriveDialogError("");
@@ -179,6 +181,7 @@ export function DrivesPage() {
   }
 
   function handleTypeSelected(selected: boolean) {
+    setDiscardConfirmOpen(false);
     setCreateDriveTypeSelected(selected);
     setDriveDialogError("");
   }
@@ -365,9 +368,13 @@ export function DrivesPage() {
         className="admin-modal--drive-form"
         onClose={requestCloseDriveModal}
         error={driveDialogError}
-        footer={form.id || createDriveTypeSelected ? (
-          <>
-            <Button variant="secondary" label="取消" onClick={requestCloseDriveModal} />
+        footer={discardConfirmOpen || form.id || createDriveTypeSelected ? (
+          <EditorFooter
+            confirmDiscard={discardConfirmOpen}
+            onCancel={requestCloseDriveModal}
+            onDiscard={discardDriveChanges}
+            disabled={saving}
+          >
             <Button
               variant="primary"
               label={saving ? "保存中..." : editingExistingDrive ? "保存更改" : "保存"}
@@ -375,7 +382,7 @@ export function DrivesPage() {
               isDisabled={saving}
               onClick={handleSave}
             />
-          </>
+          </EditorFooter>
         ) : undefined}
       >
         <DriveForm
@@ -393,17 +400,6 @@ export function DrivesPage() {
         error={deleteError}
         onCancel={() => selectDeleteTarget(null)}
         onConfirm={confirmDeleteDrive}
-      />
-      <ConfirmModal
-        open={discardConfirmOpen}
-        title="放弃未保存更改"
-        message="当前网盘配置有未保存的更改，确定要放弃吗？"
-        confirmText="放弃更改"
-        danger
-        centerMessage
-        modalClassName="admin-modal--delete-confirm"
-        onCancel={() => setDiscardConfirmOpen(false)}
-        onConfirm={discardDriveChanges}
       />
     </>
   );
