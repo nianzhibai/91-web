@@ -1557,6 +1557,14 @@ function BlacklistTab({
                   </td>
                   <td className="is-actions" data-label="操作">
                     <div className="admin-blacklist-actions">
+                      {sourceDeletable && (
+                        <VideoDeleteIconButton
+                          onClick={() => setSourceDeleteTarget(v)}
+                          disabled={sourceDeleteRunning}
+                          title="删除"
+                          ariaLabel={`删除 ${v.fileName || v.id}`}
+                        />
+                      )}
                       {v.restorePolicy !== "none" ? (
                         <Button
                           variant="secondary"
@@ -1570,14 +1578,6 @@ function BlacklistTab({
                         <span className="admin-blacklist-unavailable">
                           不可恢复
                         </span>
-                      )}
-                      {sourceDeletable && (
-                        <VideoDeleteIconButton
-                          onClick={() => setSourceDeleteTarget(v)}
-                          disabled={sourceDeleteRunning}
-                          title="删除"
-                          ariaLabel={`删除 ${v.fileName || v.id}`}
-                        />
                       )}
                     </div>
                   </td>
