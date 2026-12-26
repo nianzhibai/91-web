@@ -5,6 +5,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { IconButton } from "@astryxdesign/core/IconButton";
 import { ToggleButton } from "@astryxdesign/core/ToggleButton";
 import { AdminSelector } from "./AdminSelector";
+import { MOBILE_NAV_QUERY, useMediaQuery } from "@/lib/responsive";
 import * as api from "./api";
 import { useToast } from "@/components/ToastContext";
 import { ConfirmModal } from "./ConfirmModal";
@@ -99,6 +100,7 @@ export function MergedVideosTab({
   setPage: PageSetter;
 }) {
   const routeActive = useAdminRouteActive();
+  const compact = useMediaQuery(MOBILE_NAV_QUERY);
   const { show } = useToast();
   const [driveId, setDriveId] = useState("");
   const [sourceState, setSourceState] = useState<SourceStateFilter>("");
@@ -188,22 +190,37 @@ export function MergedVideosTab({
       />
 
       <div className="admin-page__actions admin-merged-filters">
-        <div className="admin-merged-filters__group" role="group" aria-label="源文件状态筛选">
-          {SOURCE_STATE_OPTIONS.map((option) => (
-            <ToggleButton
-              key={option.value || "all"}
+        {compact ? (
+          <div className="admin-merged-filters__select-wrap">
+            <AdminSelector
+              label="按源文件状态筛选"
+              isLabelHidden
               size="sm"
-              label={option.label}
-              isPressed={sourceState === option.value}
-              onPressedChange={() => handleStateChange(option.value)}
+              width="100%"
+              value={sourceState}
+              options={SOURCE_STATE_OPTIONS}
+              onChange={(next) => handleStateChange(next as SourceStateFilter)}
             />
-          ))}
-        </div>
+          </div>
+        ) : (
+          <div className="admin-merged-filters__group" role="group" aria-label="源文件状态筛选">
+            {SOURCE_STATE_OPTIONS.map((option) => (
+              <ToggleButton
+                key={option.value || "all"}
+                size="sm"
+                label={option.label}
+                isPressed={sourceState === option.value}
+                onPressedChange={() => handleStateChange(option.value)}
+              />
+            ))}
+          </div>
+        )}
         <div className="admin-merged-filters__source-wrap">
           <AdminSelector
             label="按来源盘筛选已合并视频"
             isLabelHidden
             size="sm"
+            width={compact ? "100%" : undefined}
             value={driveId}
             options={sourceOptions}
             onChange={handleDriveChange}
@@ -252,31 +269,33 @@ export function MergedVideosTab({
                 const canDeleteSource = item.sourceState === "recorded" && !item.sharedSource;
                 return (
                   <tr key={item.videoId}>
-                    <td data-label="文件名">
-                      <div className="admin-blacklist-filecell">
-                        <span className="admin-blacklist-filename" title={item.fileName || item.videoId}>
+                    <td className="admin-merged-table__file" data-label="文件名">
+                      <div className="admin-merged-filecell">
+                        <span className="admin-merged-filename" title={item.fileName || item.videoId}>
                           {item.fileName || <span className="admin-text-faint">（无文件名）</span>}
                         </span>
-                        <Badge
-                          variant={item.sourceState === "gone" ? "neutral" : item.sourceState === "replaced" ? "warning" : item.sharedSource ? "info" : "success"}
-                          label={sourceStateLabel(item)}
-                        />
-                        <Badge variant="neutral" label={mergeReasonLabel(item.mergeReason)} />
+                        <div className="admin-merged-badges">
+                          <Badge
+                            variant={item.sourceState === "gone" ? "neutral" : item.sourceState === "replaced" ? "warning" : item.sharedSource ? "info" : "success"}
+                            label={sourceStateLabel(item)}
+                          />
+                          <Badge variant="neutral" label={mergeReasonLabel(item.mergeReason)} />
+                        </div>
                       </div>
                     </td>
-                    <td data-label="来源" className="admin-mono-cell admin-blacklist-source-cell">
-                      <span className="admin-blacklist-source-name" title={sourceName}>
+                    <td data-label="来源" className="admin-mono-cell admin-merged-table__meta admin-merged-table__source">
+                      <span className="admin-merged-source-name" title={sourceName}>
                         {sourceName}
                       </span>
                     </td>
-                    <td data-label="大小" className="admin-mono-cell">
+                    <td data-label="大小" className="admin-mono-cell admin-merged-table__meta admin-merged-table__size">
                       {item.sizeBytes > 0 ? formatBytes(item.sizeBytes) : "—"}
                     </td>
-                    <td data-label="合并时间" className="admin-mono-cell">
+                    <td data-label="合并时间" className="admin-mono-cell admin-merged-table__meta admin-merged-table__time">
                       {formatMergedAt(item.mergedAt)}
                     </td>
-                    <td className="is-actions" data-label="操作">
-                      <div className="admin-blacklist-actions">
+                    <td className="is-actions admin-merged-table__actions" data-label="操作">
+                      <div className="admin-merged-actions">
                         <Button
                           variant="secondary"
                           size="sm"
