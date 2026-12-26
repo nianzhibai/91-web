@@ -1,6 +1,6 @@
 import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Link } from "react-router";
-import { ExternalLink, Image, RefreshCw } from "lucide-react";
+import { Image, RefreshCw } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { Button } from "@astryxdesign/core/Button";
 import * as api from "./api";
@@ -198,13 +198,13 @@ export function DuplicateReviewsTab({
                         variant={evidence.verdict === "strong" ? "error" : evidence.verdict === "probable" ? "warning" : "neutral"}
                         label={verdictLabel(evidence.verdict)}
                       />
-                      <span>
-                        窗口 {evidence.matchedWindows}/{evidence.windows}
+                      <span title={`窗口 ${evidence.matchedWindows}/${evidence.windows} · 帧 ${evidence.matchedFrames}/${evidence.frames} · 距离中位数 ${evidence.medianDistance}`}>
+                        {evidence.frames > 0
+                          ? `抽样画面匹配 ${Math.round(100 * evidence.matchedFrames / evidence.frames)}%`
+                          : evidence.windows > 0
+                            ? `匹配片段 ${evidence.matchedWindows}/${evidence.windows}`
+                            : "暂无匹配数据"}
                       </span>
-                      <span>
-                        帧 {evidence.matchedFrames}/{evidence.frames}
-                      </span>
-                      <span>距离中位数 {evidence.medianDistance}</span>
                       {evidence.static && (
                         <Badge variant="neutral" label="静态画面" />
                       )}
@@ -296,7 +296,13 @@ function ReviewVideoSide({
 }) {
   return (
     <div className="admin-review-side">
-      <div className="admin-review-side__main">
+      <Link
+        className="admin-review-side__main"
+        to={`/video/${encodeURIComponent(video.id)}`}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={`在新标签页打开「${video.title}」播放页`}
+      >
         <div className="admin-review-side__thumb" aria-hidden="true">
           {video.thumbnailUrl ? (
             <img src={video.thumbnailUrl} alt="" loading="lazy" decoding="async" />
@@ -307,21 +313,9 @@ function ReviewVideoSide({
           )}
         </div>
         <div className="admin-review-side__body">
-          <div className="admin-review-side__title-row">
-            <strong className="admin-review-side__title" title={video.title}>
-              {video.title}
-            </strong>
-            <Link
-              className="admin-review-side__play"
-              to={`/video/${encodeURIComponent(video.id)}`}
-              target="_blank"
-              rel="noreferrer"
-              title="打开播放页对比"
-              aria-label={`打开「${video.title}」播放页`}
-            >
-              <ExternalLink size={14} aria-hidden="true" />
-            </Link>
-          </div>
+          <strong className="admin-review-side__title" title={video.title}>
+            {video.title}
+          </strong>
           <div className="admin-review-side__filename" title={video.fileName}>
             {video.fileName}
           </div>
@@ -332,13 +326,13 @@ function ReviewVideoSide({
             {video.ext && <span>{video.ext.replace(/^\./, "").toUpperCase()}</span>}
           </div>
         </div>
-      </div>
+      </Link>
       <div className="admin-review-side__actions">
         <Button
           variant="primary"
           size="sm"
           isDisabled={disabled}
-          label="保留此视频并合并另一项"
+          label="保留此项"
           onClick={onKeep}
         />
       </div>
