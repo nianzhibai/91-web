@@ -541,7 +541,7 @@ export function MobileVideoCollection({ videoId, collection }: Props) {
                   className="vd-collection-sheet__close"
                   onClick={() => closeSheet()}
                   label="关闭合集"
-                  icon={<XIcon size={18} aria-hidden="true" />}
+                  icon={<XIcon size={22} aria-hidden="true" />}
                 />
               </header>
               <div className="vd-collection-sheet__toolbar">
