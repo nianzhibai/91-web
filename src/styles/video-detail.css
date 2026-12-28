@@ -37,8 +37,6 @@
 .vd-page {
   position: relative;
   isolation: isolate;
-  /* The ambient glow is scaled beyond the page edges; clip without creating
-   * a scroll container so sticky descendants keep working. */
   overflow-x: clip;
 }
 
@@ -47,38 +45,6 @@
   z-index: 1;
   padding-top: var(--space-5);
   padding-bottom: var(--space-9);
-}
-
-/* Ambient glow: the poster, heavily blurred, bleeds softly around the player
- * and fades into the page before the content below. */
-.vd-ambient {
-  position: absolute;
-  top: 0;
-  /* Inset so the blur fades out inside the column instead of being clipped
-   * into a hard edge beside the navigation rail. */
-  left: 10%;
-  right: 10%;
-  z-index: 0;
-  height: min(72vh, 700px);
-  background-position: center 30%;
-  background-size: cover;
-  background-repeat: no-repeat;
-  filter: blur(90px) saturate(1.5);
-  opacity: 0.22;
-  pointer-events: none;
-  /* Large blur radii are clipped to the element box in some engines; the
-   * radial mask guarantees the glow fades out on every side. */
-  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 40%, #000 25%, transparent 100%);
-  mask-image: radial-gradient(ellipse 50% 50% at 50% 40%, #000 25%, transparent 100%);
-  animation: vd-ambient-in 900ms var(--ease-out) both;
-}
-
-:root[data-theme="light"] .vd-ambient {
-  opacity: 0.14;
-}
-
-@keyframes vd-ambient-in {
-  from { opacity: 0; }
 }
 
 /* ---------- Layout ---------- */
@@ -1052,10 +1018,6 @@
 
   .vd-summary {
     padding: 0;
-  }
-
-  .vd-ambient {
-    display: none;
   }
 
   .vd-header {
