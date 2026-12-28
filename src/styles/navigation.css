@@ -257,8 +257,7 @@ dialog.nav-drawer:not([open]) {
 
 .nav-account-popover {
   margin-inline-start: var(--anchor-offset);
-  border-radius: var(--radius-md);
-  border-start-end-radius: 0;
+  border-radius: var(--radius-lg) 0 var(--radius-lg) var(--radius-lg);
 }
 
 .nav-panel {
@@ -279,7 +278,6 @@ dialog.nav-drawer:not([open]) {
 
 .nav-browse-popover .nav-panel__row {
   padding-inline: var(--space-2);
-  background: var(--bg-hover);
 }
 
 .nav-account-popover .nav-panel {
@@ -300,13 +298,23 @@ dialog.nav-drawer:not([open]) {
   line-height: var(--line-tight);
 }
 
+.nav-panel__header .main-nav__logo {
+  min-width: auto;
+  justify-content: flex-start;
+}
+
 .nav-panel__header > button {
   margin-inline-start: auto;
+  margin-inline-end: calc(-1 * var(--space-2));
   width: var(--space-8);
   height: var(--space-8);
   border-radius: var(--radius-pill);
   color: var(--text-muted);
-  background: var(--bg-hover);
+  background: transparent;
+}
+
+.nav-panel__header > button:active {
+  color: var(--text-strong);
 }
 
 .nav-panel__header > button span:has(> svg),
@@ -333,11 +341,11 @@ dialog.nav-drawer:not([open]) {
 
 .nav-panel__row {
   min-height: 52px;
-  padding-inline: var(--space-5);
-  gap: var(--space-4);
+  padding-inline: var(--space-4);
+  gap: var(--space-3);
   font-weight: var(--weight-semibold);
   color: var(--text-default);
-  background: var(--bg-surface);
+  background: var(--bg-hover);
 }
 
 .nav-panel__row > svg {
@@ -407,16 +415,31 @@ dialog.nav-drawer:not([open]) {
   gap: var(--space-2);
   padding-block: var(--space-1);
   border-radius: var(--radius-md);
+  color: var(--text-default);
   font-size: var(--font-sm);
   font-weight: var(--weight-semibold);
+  transition: color var(--transition-fast);
+}
+
+.nav-panel__shortcut:active,
+.nav-panel__shortcut[aria-current] {
+  color: var(--text-strong);
+}
+
+.nav-panel__shortcut[aria-current] {
+  font-weight: var(--weight-bold);
 }
 
 .nav-panel__shortcut-icon {
   width: var(--space-9);
   height: var(--space-9);
   background: var(--bg-hover);
-  color: var(--text-default);
+  color: var(--text-strong);
   transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.nav-panel__shortcut:active:not([aria-current]) .nav-panel__shortcut-icon {
+  background: var(--bg-active);
 }
 
 .nav-panel__shortcut:only-child {
@@ -427,41 +450,42 @@ dialog.nav-drawer:not([open]) {
 
 .nav-panel__logout {
   flex-shrink: 0;
+  width: calc(100% + var(--space-4));
   min-height: 44px;
-  padding-inline: var(--space-4);
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
   gap: var(--space-3);
   font-weight: var(--weight-medium);
   color: var(--text-muted);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .nav-panel__header > button:hover,
+  .nav-panel__header > button:hover {
+    background: var(--bg-hover);
+    color: var(--text-strong);
+  }
+
   .nav-panel__row:not([aria-current]):hover,
   .nav-panel__shortcut:not([aria-current]):hover .nav-panel__shortcut-icon {
     background: var(--bg-active);
+    color: var(--text-strong);
+  }
+
+  .nav-panel__shortcut:not([aria-current]):hover {
     color: var(--text-strong);
   }
 }
 
 @media (max-width: 768px) {
   .nav-drawer .nav-panel {
-    padding-top: calc(var(--space-4) + env(safe-area-inset-top, 0px));
-    padding-inline: max(var(--space-5), env(safe-area-inset-left, 0px))
-      max(var(--space-5), env(safe-area-inset-right, 0px));
-  }
-
-  .nav-drawer .nav-panel--browse {
-    padding-top: env(safe-area-inset-top, 0px);
+    padding-top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
     padding-inline: max(var(--space-4), env(safe-area-inset-left, 0px))
       max(var(--space-4), env(safe-area-inset-right, 0px));
   }
 
-  .nav-panel--browse .nav-panel__header {
-    min-height: var(--space-9);
-    margin-bottom: var(--space-2);
-  }
-
-  .nav-panel--browse .nav-panel__header > button {
-    background: transparent;
+  .nav-drawer .nav-panel__header {
+    min-height: 48px;
+    margin-bottom: var(--space-4);
   }
 }
