@@ -57,6 +57,7 @@
 .video-card {
   --video-card-bg: transparent;
   --video-card-title: var(--video-link-color);
+  --video-card-title-hover: var(--video-link-hover);
   --video-card-meta: var(--text-muted);
   position: relative;
   display: block;
@@ -95,20 +96,15 @@
     color: inherit;
   }
 
-  .video-card__title-link:hover {
-    color: var(--video-card-title);
-  }
-
+  .video-card__title-link:hover,
   .video-card__title-link:hover .video-title {
-    color: var(--video-card-title);
-    text-decoration-line: underline;
+    color: var(--video-card-title-hover);
   }
 }
 
-.video-card__title-link[data-pressed="true"] .video-title,
 .video-card__title-link:focus-visible .video-title,
 .video-card__link:focus-visible + .video-card__body .video-title {
-  text-decoration-line: underline;
+  color: var(--video-card-title-hover);
 }
 
 /* =========================================================
@@ -393,11 +389,6 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  text-decoration-line: none;
-  text-decoration-style: solid;
-  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
   transition: color var(--transition-fast);
 }
 

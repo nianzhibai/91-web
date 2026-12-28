@@ -365,7 +365,7 @@
   .vd-collection-item__title {
     margin: 0;
     overflow: hidden;
-    color: var(--text-strong);
+    color: var(--video-link-color);
     display: -webkit-box;
     font-size: var(--font-md);
     font-weight: var(--weight-semibold);

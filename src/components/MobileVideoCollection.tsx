@@ -643,7 +643,6 @@ const CollectionItem = forwardRef<HTMLLIElement, CollectionItemProps>(
     { video, current, navigationState, replaceHistory, onSelect },
     forwardedRef
   ) {
-    const [titleClicked, setTitleClicked] = useState(false);
     const rootRef = useRef<HTMLLIElement | null>(null);
     const inView = useInViewport(rootRef, { rootMargin: "0px" });
     const {
@@ -661,12 +660,6 @@ const CollectionItem = forwardRef<HTMLLIElement, CollectionItemProps>(
       },
       [forwardedRef]
     );
-
-    useEffect(() => {
-      if (!titleClicked) return;
-      const timeout = window.setTimeout(() => setTitleClicked(false), 180);
-      return () => window.clearTimeout(timeout);
-    }, [titleClicked]);
 
     function handlePointerEnter(event: React.PointerEvent<HTMLDivElement>) {
       if (event.pointerType !== "touch") startPreview();
@@ -687,7 +680,6 @@ const CollectionItem = forwardRef<HTMLLIElement, CollectionItemProps>(
           replace={replaceHistory}
           state={navigationState}
           className="vd-collection-item__link"
-          data-title-clicked={titleClicked || undefined}
           aria-current={current ? "page" : undefined}
           onClick={(event) => {
             stopPreview();
@@ -726,10 +718,7 @@ const CollectionItem = forwardRef<HTMLLIElement, CollectionItemProps>(
             )}
           </div>
           <div className="vd-collection-item__body">
-            <h3
-              className="vd-collection-item__title"
-              onClick={() => setTitleClicked(true)}
-            >
+            <h3 className="vd-collection-item__title">
               {video.title}
             </h3>
             <div className="vd-collection-item__meta">

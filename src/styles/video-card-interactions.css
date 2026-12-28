@@ -1,4 +1,4 @@
-/* Cards use title underlines for feedback without moving their thumbnails. */
+/* Keep tap feedback clean without native mobile highlight boxes. */
 .video-card__link,
 .video-card__title-link,
 .vd-rail__link,
@@ -6,22 +6,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.vd-rail__title,
-.vd-collection-item__title {
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
-}
-
 .vd-rail__link:focus-visible .vd-rail__title,
-.vd-rail__link[data-title-clicked="true"] .vd-rail__title,
-.vd-collection-item__link:focus-visible .vd-collection-item__title,
-.vd-collection-item__link[data-title-clicked="true"] .vd-collection-item__title {
-  text-decoration-line: underline;
+.vd-collection-item__link:focus-visible .vd-collection-item__title {
+  color: var(--video-link-hover);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .vd-rail__title:hover,
-  .vd-collection-item__title:hover {
-    text-decoration-line: underline;
+  .vd-rail__link:hover .vd-rail__title,
+  .vd-collection-item__link:hover .vd-collection-item__title {
+    color: var(--video-link-hover);
   }
 }

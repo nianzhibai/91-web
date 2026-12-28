@@ -1,4 +1,4 @@
-import { memo, useRef, useState } from "react";
+import { memo, useRef } from "react";
 import { EyeIcon } from "@phosphor-icons/react/dist/csr/Eye";
 import { ThumbsUpIcon } from "@phosphor-icons/react/dist/csr/ThumbsUp";
 import { Link, useLocation } from "react-router";
@@ -32,7 +32,6 @@ export const VideoCard = memo(function VideoCard({
   eager = false,
   highPriority = false,
 }: Props) {
-  const [titlePressed, setTitlePressed] = useState(false);
   const badges = video.badges ?? [];
   const hasOriginalBadge = badges.some((badge) => badge === "91" || badge === "原创");
   const location = useLocation();
@@ -155,15 +154,8 @@ export const VideoCard = memo(function VideoCard({
           to={video.href}
           state={linkState}
           className="video-card__title-link"
-          data-pressed={titlePressed || undefined}
           onPointerEnter={preloadVideoDetailPage}
-          onPointerDown={() => {
-            setTitlePressed(true);
-            prepareDetailNavigation();
-          }}
-          onPointerUp={() => setTitlePressed(false)}
-          onPointerCancel={() => setTitlePressed(false)}
-          onPointerLeave={() => setTitlePressed(false)}
+          onPointerDown={prepareDetailNavigation}
           onFocus={preloadVideoDetailPage}
           onClick={handleDetailNavigation}
         >

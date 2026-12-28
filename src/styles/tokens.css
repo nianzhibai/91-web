@@ -136,7 +136,8 @@
   --text-disabled: #5c5c64;
   --text-on-accent: #0c0c0e;
   --text-on-dark: #ffffff;
-  --video-link-color: var(--text-strong);
+  --video-link-color: var(--text-default);
+  --video-link-hover: var(--accent-hover);
 
   /* ----- 主操作色（单色：近白） ----- */
   --accent: #f4f4f5;
@@ -230,7 +231,8 @@
   --text-disabled: #a1a1aa;
   --text-on-accent: #ffffff;
   --text-on-dark: #ffffff;
-  --video-link-color: var(--text-strong);
+  --video-link-color: var(--text-default);
+  --video-link-hover: var(--accent-hover);
 
   /* ----- 主操作色（单色：近黑） ----- */
   --accent: #18181b;

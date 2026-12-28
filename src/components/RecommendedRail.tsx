@@ -350,7 +350,6 @@ function RecommendedItemContent(
   }: RailItemProps,
   forwardedRef: React.ForwardedRef<HTMLLIElement>
 ) {
-  const [titleClicked, setTitleClicked] = useState(false);
   const [thumbnailActivated, setThumbnailActivated] = useState(
     variant !== "collection"
   );
@@ -380,14 +379,6 @@ function RecommendedItemContent(
     if (nearView) setThumbnailActivated(true);
   }, [nearView]);
 
-  // Wait for a confirmed click so touching or scrolling over a title has no
-  // feedback. Clear it even when this is the current video and navigation stops.
-  useEffect(() => {
-    if (!titleClicked) return;
-    const timeout = window.setTimeout(() => setTitleClicked(false), 180);
-    return () => window.clearTimeout(timeout);
-  }, [titleClicked]);
-
   function handlePointerEnter(event: React.PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "touch") startPreview();
   }
@@ -410,7 +401,6 @@ function RecommendedItemContent(
         to={video.href}
         state={navigationState}
         className="vd-rail__link"
-        data-title-clicked={titleClicked || undefined}
         aria-current={current ? "page" : undefined}
         onClick={(event) => {
           stopPreview();
@@ -448,11 +438,7 @@ function RecommendedItemContent(
           )}
         </div>
         <div className="vd-rail__body">
-          <h3
-            className="vd-rail__title"
-            title={video.title}
-            onClick={() => setTitleClicked(true)}
-          >
+          <h3 className="vd-rail__title" title={video.title}>
             {video.title}
           </h3>
           <div className="vd-rail__meta">
