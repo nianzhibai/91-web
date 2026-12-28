@@ -440,7 +440,7 @@ function CrawlerDetail({
           ]}
         />
         <GenStageCard
-          label="预览视频"
+          label="预览"
           status={crawler.previewGenerationStatus}
           counts={[
             { label: "已生成", value: crawler.teaserReadyCount },
@@ -449,7 +449,7 @@ function CrawlerDetail({
           ]}
         />
         <GenStageCard
-          label="视频指纹"
+          label="指纹"
           status={crawler.fingerprintGenerationStatus}
           counts={[
             { label: "已生成", value: crawler.fingerprintReadyCount },

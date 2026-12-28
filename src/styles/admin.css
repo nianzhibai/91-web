@@ -6191,6 +6191,18 @@ body.admin-mobile-nav-open {
 }
 
 @media (max-width: 640px) {
+  .admin-gen-head.admin-detail-card__title {
+    row-gap: var(--space-3);
+  }
+  .admin-gen-controls {
+    flex-basis: 100%;
+  }
+  .admin-drive-parallelism__select-wrap {
+    min-width: 5rem;
+  }
+  .admin-gen-controls .admin-generation-trigger {
+    margin-inline-start: auto;
+  }
   .admin-gen-columns {
     grid-template-columns: 1fr;
   }

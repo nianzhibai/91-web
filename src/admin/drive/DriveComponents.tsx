@@ -139,7 +139,7 @@ export function DriveGenerationPanel({
             className="admin-drive-parallelism"
             title="单盘并发生成数（默认：云盘 1，本地不限），立即生效"
           >
-            <span className="admin-drive-parallelism__label" aria-hidden="true">生成并发</span>
+            <span className="admin-drive-parallelism__label" aria-hidden="true">并发</span>
             <div className="admin-drive-parallelism__select-wrap">
               <AdminSelector
                 label="单盘生成并发"
@@ -179,7 +179,7 @@ export function DriveGenerationPanel({
           failed={d.thumbnailFailedCount}
         />
         <DriveGenCol
-          label="预览视频"
+          label="预览"
           status={d.previewGenerationStatus}
           loading={runtimeLoading}
           countsLoading={countsLoading}
@@ -190,7 +190,7 @@ export function DriveGenerationPanel({
           failed={d.teaserFailedCount}
         />
         <DriveGenCol
-          label="视频指纹"
+          label="指纹"
           status={d.fingerprintGenerationStatus}
           loading={runtimeLoading}
           countsLoading={countsLoading}
