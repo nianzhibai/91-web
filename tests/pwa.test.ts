@@ -33,7 +33,7 @@ test("manifest declares stable id, theme colors, shortcuts and existing relative
   assert.equal(manifest.id, "/");
   assert.equal(manifest.display, "standalone");
   assert.deepEqual(manifest.display_override, ["standalone", "minimal-ui"]);
-  assert.equal(manifest.orientation, "any");
+  assert.equal(manifest.orientation, undefined);
   assert.equal(manifest.background_color, "#0c0c0e");
   assert.equal(manifest.theme_color, "#0c0c0e");
 
