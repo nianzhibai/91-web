@@ -681,13 +681,13 @@
 }
 
 @media (max-width: 767px) {
-  /* Align the liked videos heading with single-column card text. */
+  /* Align the liked videos heading with single-column cards. */
   .listing-primary-section:has(> .section-header) {
     padding-top: 0;
   }
 
   .listing-primary-section > .section-header {
-    margin-inline: calc(var(--space-2) - var(--container-pad-x));
+    margin-inline: calc(var(--space-3) - var(--container-pad-x));
     padding-block: var(--space-3);
   }
 }

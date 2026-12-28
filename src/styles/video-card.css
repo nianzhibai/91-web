@@ -21,7 +21,7 @@
 @media (max-width: 767px) {
   .video-grid-loading,
   .video-grid {
-    --video-grid-gap: var(--space-6);
+    --video-grid-gap: var(--space-4);
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -378,7 +378,7 @@
  * Card text
  * ========================================================= */
 .video-title,
-.skeleton-card__title {
+.skeleton-card__body {
   font-size: var(--font-md);
   line-height: 1.45;
 }
@@ -526,20 +526,27 @@
   border-radius: var(--radius-md);
 }
 
+.skeleton-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
 /* Two bars under the thumbnail: a full-width title and a shorter, thinner
  * metadata line. A small radius keeps them reading as bars, not pills. */
 .skeleton-card__title {
   width: 100%;
   height: 16px;
-  /* Same total height as a card: the meta bar sits below one title line. */
-  margin-bottom: calc(1lh - 16px);
+  /* Center inside the title line box so the top inset matches real text. */
+  margin-top: calc((1lh - 16px) / 2);
   border-radius: 4px;
 }
 
 .skeleton-card__meta {
   width: 48%;
   height: 12px;
-  margin-top: 12px;
+  /* Reserve the rest of the title and 20px meta line height to prevent shift. */
+  margin-bottom: calc((1lh - 16px) / 2 + var(--space-1));
   border-radius: 4px;
 }
 
@@ -552,51 +559,16 @@
     font-size: var(--font-xs);
   }
 
-  /* Single-column cards bleed thumbnails edge to edge while card text aligns
-   * with the 8px thumbnail corner inset, matching the mobile detail player. */
-  .video-card__link {
-    width: calc(100% + var(--container-pad-x) * 2);
-    margin-inline: calc(var(--container-pad-x) * -1);
-    border-radius: 0;
-  }
-
-  .thumb-frame {
-    border-radius: 0;
-  }
-
-  .video-card .thumb-frame::after {
-    box-shadow: none;
-  }
-
-  /* Keep keyboard focus inside the full-bleed frame so it does not clip at
-   * the viewport edges. */
-  .video-card__link:focus-visible {
-    outline: none;
-    box-shadow: none;
-  }
-
-  .video-card__link:focus-visible .thumb-frame::after {
-    box-shadow: inset 0 0 0 2px var(--border-accent);
-  }
-
-  /* Include the full-bleed thumbnail in the card's sweep region. */
-  .skeleton-card {
-    width: calc(100% + var(--container-pad-x) * 2);
-    margin-inline: calc(var(--container-pad-x) * -1);
-  }
-
-  .skeleton-card__thumb {
-    border-radius: 0;
-  }
-
-  .video-card__body {
-    width: calc(100% + var(--container-pad-x) * 2);
-    margin-inline: calc(var(--container-pad-x) * -1);
+  /* Align single-column cards with the 12px mobile header icon inset while
+   * keeping the rounded thumbnail style shared with desktop grids. */
+  .video-grid-loading,
+  .video-grid-region {
+    margin-inline: calc(var(--space-3) - var(--container-pad-x));
   }
 
   .video-card__body,
   .skeleton-card__body {
-    padding: var(--space-2) var(--space-2) 0;
+    padding: var(--space-2) 2px 0;
   }
 }
 

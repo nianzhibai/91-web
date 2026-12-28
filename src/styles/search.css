@@ -243,19 +243,16 @@
     margin-bottom: var(--space-3);
   }
 
-  /* Let the row scroll to the screen edges while keeping a small end gap. */
-  .tag-cloud-container:has(> .tag-cloud__strip) {
-    margin-inline: calc(var(--container-pad-x) * -1);
-  }
-
-  .tag-cloud__strip {
-    padding-inline: max(var(--space-1), env(safe-area-inset-left, 0px))
-      max(var(--space-1), env(safe-area-inset-right, 0px));
-  }
-
   .tag-cloud__link {
     padding-inline: var(--space-3);
     font-size: var(--font-sm);
+  }
+}
+
+@media (max-width: 767px) {
+  /* Match single-column video card edges so scrolled tags clip and fade inside them. */
+  .tag-cloud-container {
+    margin-inline: calc(var(--space-3) - var(--container-pad-x));
   }
 }
 
